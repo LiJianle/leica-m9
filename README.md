@@ -1,4 +1,4 @@
-# Leica M9 固件增强
+# Leica M9 Pro Max
 
 <p align="center"><img src="docs/readme/hero.png" alt="m9-plus 的 INFO 页、菜单和白平衡偏移面板" width="100%"></p>
 
