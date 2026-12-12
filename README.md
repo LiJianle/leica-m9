@@ -11,7 +11,7 @@
 > [!WARNING]
 > 这是非官方固件，和徕卡公司没有任何关系，刷机风险自负。动手之前请先读一遍 [风险与恢复](#风险与恢复)。
 
-[下载与安装](#下载与安装) · [功能](#功能) · [界面预览](#界面预览) · [坏点屏蔽](#坏点屏蔽怎么用) · [常见问题](#常见问题) · [English](#english)
+[下载与安装](#下载与安装) · [功能](#功能) · [界面预览](#界面预览) · [坏点屏蔽](#坏点屏蔽怎么用) · [常见问题](#常见问题)
 
 ## 下载与安装
 
@@ -171,28 +171,3 @@ python3 tools/m9fw.py build mods/m9-plus/mod-menu29.json -o build/M9-1_216.UPD
 - 本仓库的代码和文档采用 MIT 许可，见 [LICENSE](LICENSE)。
 - Releases 里的升级文件包含修改过的徕卡固件。徕卡固件的版权归 Leica Camera AG 所有，这些文件只供 M9 机主自用。
 - Leica 和 M9 是 Leica Camera AG 的商标。本项目和徕卡公司没有任何关系。
-
-## English
-
-**Leica M9 Pro Max** is an unofficial enhanced firmware for the Leica M9, based on the official firmware 1.216.
-
-**What's new**
-- **Interface**: a redesigned menu, INFO page, dialogs and playback screens.
-- **Image options**, all switchable at the bottom of MENU; switched off, the camera behaves exactly like stock:
-  - auto white balance refinement;
-  - white balance shift, ±9 steps on the amber/blue and green/magenta axes;
-  - a softer highlight tone curve for JPEG;
-  - chroma-only high-ISO noise reduction for JPEG;
-  - **in-camera pixel mapping**: shoot 3 defocused DNGs of a white wall, then run the detection; the hot pixels found are masked in every DNG and JPEG.
-- **Other**: fast DNG playback, which shows the embedded preview first, and 5 newer lenses added to the lens table.
-
-The new settings follow the camera language: Chinese for Simplified and Traditional Chinese, English for all other languages.
-
-**Install**
-1. Download [`M9-1_216.UPD`](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-1_216.UPD) and copy it to the root of an SD card. Keep the file name.
-2. Turn the camera on and confirm the update.
-3. Wait about 3 minutes. Don't power off during the update.
-
-Flashing Leica's official 1.216 the same way restores stock.
-
-Every build is tested in a custom M9 emulator first: boot, menus, full update, back to stock. Use at your own risk. This project is not affiliated with Leica Camera AG.
