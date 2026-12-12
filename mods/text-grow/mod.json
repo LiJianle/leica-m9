@@ -1,0 +1,16 @@
+{
+  "name": "第二次上机测试：译文变长。翻译表变大，GUI 里排在它后面的图片和字库整体后移。保留繁体错字修正。",
+  "base": "../../firmware/stock/m9-1_216.upd",
+  "base_sha256": "c3d30d7124abe6a3674cf2095719c178454b8773b1454cb70cf54ae468024da4",
+  "text": {
+    "zh_s": {
+      "Advance": "快门上弦",
+      "Firmware": "固件(自制)"
+    },
+    "zh": {
+      "Point camera\n at white surface\nand release shutter": "將相機對準\n白色表面拍攝",
+      "Advance": "快門上弦",
+      "Firmware": "韌體(自製)"
+    }
+  }
+}

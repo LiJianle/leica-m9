@@ -1,0 +1,417 @@
+37fd4	acq_count_busy_buffers	capture	counts the 7 acquisition buffer slots (0x57c bytes each) whose state is not 2/3; a second loop at 0x3801c counts slots in state 4	medium	loop over 7 x 0x57c records, field +0x354; called by updatebody shell cmd
+38058	brm_finish_request	capture	black-reference manager: completes or aborts a pending black-reference request via the stream object at +0x38 (virtual calls 0x2c/0x30/0x34)	low	same object layout as brm ctor 0x382d4; caller 0x36498
+38110	brm_is_active	capture	returns byte +0x10f of the acquisition record (black-reference active flag); tail at 0x38120 attaches the brm request to the record	low	tiny getter, used by 0x38374/0x383dc
+3815c	brm_setup_blackref_shot	capture	fills the brm request (+0x3c) from the acquisition record (exposure +0x34c, mode) and marks the record for a black-reference exposure	low	writes rec+0x354=1 and timing fields at +0x360+0x140..
+381c4	brm_cancel_request	capture	clears a pending brm request and returns the record (state 3) to its owner via 0x37db8	low	flag +0x4c, rec+0x354=3
+381f4	brm_blackref_needed	capture	decides whether a black-reference frame is needed from exposure time and sensor temperature bands (<=19, <=39, above) via table 0xe3148	medium	temperature thresholds 0x13/0x27 on rec+0x43c, table lookup
+382d4	brm_ctor	capture	constructor of the black-reference manager object (debug module "brm", vtable 0xfbb84)	high	string "brm", named-module base ctor 0x90b70
+38324	brm_ctor_dup	capture	second (base-object) copy of the brm constructor	high	identical to 0x382d4
+38374	brm_after_capture	capture	after a capture copies temperature into the record and posts UI event (0x14,5) when the black-reference wait is long	low	posts via 0x5326c
+383dc	brm_before_capture	capture	before a capture: decides whether a black-reference exposure must follow and prepares it	medium	calls 0x381f4/0x3815c/0x38120
+3844c	card_get_free_bytes	drv-sd	returns the 64-bit free-space value of the storage object at [0xe2f7c]+0xc/+0x10	medium	64-bit return R0:R1, used by remaining-shots code
+38464	sd_card_detect_pin	drv-gpio	returns 1 when a card is inserted (PH2 low)	high	PORTH data bit 2 inverted; README: PH2 card detect
+38480	cardstate_get_flag_8548	drv-sd	returns byte at obj+0x8548 of the card-state object	low	trivial getter
+38498	sd_write_protect_pin	drv-gpio	returns PH0 (card write-protect switch)	high	PORTH data bit 0; README: PH0 write protect
+384b0	cardstate_start_mount_timer	drv-sd	under the object lock, starts the 5-tick mount timeout if not running	low	stores cyg_current_time()+5 at +0x854c
+384f4	cardstate_wait_ready	drv-sd	waits up to 100 ticks for the card to become ready to mount, printing a timeout message	high	string "Timeout waiting for card to become ready to mount!"
+385a0	image_size_estimate	capture	estimates the file size of one picture for the current profile's file format (DNG/JPEG variants, switch on profile+0x9c)	medium	profile index +0x488 x 0xac, jump table 0xe3198, calls 0x600xx size helpers
+38708	card_update_remaining_shots	ui-info	computes how many more pictures fit on the card and posts the count to the UI	medium	free bytes 0x3844c / size 0x385a0, 64-bit divide, posts events
+38898	cardstate_post_check	drv-sd	callback: posts message 0x2724 to the card-state thread mailbox [0xe2fd4]	medium	registered by cardstate ctor as function pointer
+388d0	card_unmount	drv-sd	unmounts the card filesystem (storage vtbl+0x10 with 0), optionally notifies the USB/PTP side (msg 0x4e22, 0x1000) and invalidates FS caches	medium	msg_post to [0xe2fd8], 0x7d9dc(...,0), 0xa8f54
+38980	card_mount	drv-sd	mounts the card, runs the debug script \M9DbgCmd.ini from it, reads volume info and notifies UI and USB side	high	string "\M9DbgCmd.ini" passed to 0x7889c (execfile)
+38a84	card_mount_fs	drv-sd	initialises emFile once and mounts the card volume, then calls card_mount	medium	0xa7740 (init) 0xa95b8 (mount), flag +0x41
+38ab8	cardstate_update	drv-sd	card-state machine: polls card detect/write-protect, mounts/unmounts and sets state (1 ok, 2 none, 3, 4 protected, 5 forced off), posts UI events	high	uses PH2/PH0 readers, 0x388d0/0x38a84/0x38708
+38bf4	card_format	drv-sd	formats the SD card (emFile format), remounts it and writes volume label "LEICA M9"	high	string "LEICA M9", 0xa6574 format, 0xa9224 set label
+38cf4	cardstate_force_recheck	drv-sd	if a card is mounted, sets the force-unmount flag (+0x43) and reruns cardstate_update	medium	sets B[+0x43]=1
+38d20	cardstate_init_thread	drv-sd	starts the "initcard" thread of the card-state object	medium	string "initcard", 0x8088c thread start
+38d50	cardstate_ctor	drv-sd	constructor of the card-state object (debug module "cardstate", vtable 0xfbba8); registers card-detect callback 0x38898	high	string "cardstate"; stores itself in [0x250600]
+38e04	cardstate_ctor_dup	drv-sd	second copy of the cardstate constructor	high	identical to 0x38d50
+38eb8	cardstate_remount	drv-sd	unmounts a mounted card and reruns the state machine (used before/after format)	medium	0x388d0 then 0x38ab8
+38ef4	cardstate_unmount_locked	drv-sd	under the object lock unmounts the card if mounted and sets state 0	medium	vtable lock/unlock 0x8/0xc, 0x388d0
+38f34	card_overwrite_fill	drv-sd	fills the card with files \OVWRTn containing a repeated text pattern until it is full, reporting MB written and speed	high	strings "\OVWRT", "CardStatus::overwriteCard: Starting new file..."/"Written %d MB..."
+39170	card_overwrite_and_format	drv-sd	secure-erase: formats the card, overwrites all free space via card_overwrite_fill, then formats again	high	calls 0xa6574 format, 0x38f34, card_format; pattern string
+392b8	imgw_base_set_source	image-file	image-file writer base: stores source/geometry pointers (+0x8/+0xc/+0x14); followed by small base methods (get size via vtbl+0x18, has-data flag +0x194, geometry calc)	low	vtable 0xfc044 entries 0x392e0/0x39304/0x3931c live inside this function
+39358	mdma1_wait_idle	drv-dma	busy-waits until MDMA stream 1 source and destination are no longer running	high	polls DMA status 0xffc00fa8/0xffc00fe8 bit 3
+3938c	dng_compress_line	image-file	converts a line of 16-bit raw samples to 8 bits through the companding LUT at +0x19c (4 samples per loop); tail 0x393ec selects uncompressed mode	medium	table lookups, LUT 0xec358 is a square-root curve
+39410	mdma1_reset	drv-dma	clears MDMA stream 1 config registers; tail 0x39480 selects the compressed-DNG LUT 0xec358 and resets	medium	writes 0xffc00fd4..fdc and -0x40 copies
+394a0	imgw_dng_header_size	image-file	DNG writer: lazily computes header/IFD length via the TIFF builder (0x8b2a8) and caches it at +0x1a0	low	vtable 0xfc04c slot, fields +0x194/+0x198/+0x1a0
+394f0	imgw_dng_begin	image-file	DNG writer: initialises the TIFF/IFD structure for the image (0x8b3d4), computes raw strip size and writes the header	low	vtable 0xfc044 first slot; calls 0x392b8, 0x8b3d4, 0x911e8
+395c0	imgw_dng_ctor_dup	image-file	second copy of the DNG raw writer constructor (vtables 0xfc034/0xfc070/0xfc080, EXIF table 0xe971c)	medium	identical to 0x39614
+39614	imgw_dng_ctor	image-file	constructor of the DNG raw writer object (vtables 0xfc034/0xfc070/0xfc080, EXIF tag table 0xe971c)	medium	called from static init 0x3b4ac
+39668	imgw_dng_write_strip	image-file	copies raw image data through L1 bounce buffers with MDMA stream 1, optionally compressing to 8 bit, into the output buffer	medium	MDMA1 0xffc00f88/fc8/fe0, L1 0xff800000/0xff900000, calls 0x3938c
+39988	imgw_jpeg_ctor	image-file	constructor of the JPEG writer object (vtable 0xfc148); also holds small methods and the static-init helper for L1 scratch object	low	vtable 0xfc148, 0xffb00000 scratchpad object
+39a18	imgw_static_init_l1	image-file	static constructor: builds the codec helper object placed in L1 scratchpad 0xffb00000	low	calls 0x399dc(1,0xffff) pattern, vtable 0xfc184
+39a4c	imgw_jpeg_encode_block	image-file	JPEG writer: runs the encoder (0x64020) with L1 work buffers	low	vtable 0xfc174 slot, ff900000 work area size 0x4000
+39a9c	imgw_jpeg_begin	image-file	JPEG writer: encodes the picture as JPEG (quality 95) via 0x83fd0 and records the size	medium	constant 0x5f, vtable 0xfc158 first slot
+39ba4	imgw_raw_begin_tiff	image-file	third writer type: TIFF-style header via 0x8b3d4 and data-size computation	low	called from 0x39d08 (format 2)
+39c68	imgw_raw_write_header44	image-file	third writer type: builds a 44-byte little header (magic 0xffff, 0x0c, 0x16, image size, 3 bytes from the record)	low	memset 0x2c, writes W fields
+39d08	imgw_raw_begin	image-file	third writer type: begins output in format 1 (44-byte header) or format 2 (TIFF) depending on the record	low	vtable 0xfc1e8 first slot
+39d8c	imgw_raw_ctor	image-file	constructor of the third image writer (vtables 0xfc1d8/0xfc214/0xfc224)	low	same pattern as 0x39614
+39de0	imgw_raw_ctor_dup	image-file	second copy of the third writer constructor	low	identical to 0x39d8c
+39e34	nop_39e34	misc	empty function (single RTS)	high	1 instruction
+39e36	return_zero_39e36	misc	returns 0	high	5 instructions
+39e44	fsf_select_buffer	capture	file-save fifo: returns the buffer descriptor (+0x4430 or +0xc9e0) for record type 1/2	low	switch on rec+0xf4
+39e78	fsf_job_alloc	capture	file-save fifo: pops a job from the free list (+0x4234)	medium	singly linked list, next at +0x14
+39e90	fsf_job_append	capture	file-save fifo: appends a job to the pending list (head +0x422c, tail +0x4230)	medium	list append
+39ecc	fsf_job_remove	capture	file-save fifo: unlinks a job from the pending list and returns it to the free list	medium	list remove
+39f34	fsf_map_file_type	capture	maps a capture file kind (1,2,4,5) to a file-type code 2/3	low	small switch
+39f66	return_zero_39f66	misc	returns 0	high	5 instructions
+39f74	fsf_job_fill_fileinfo	capture	fills the settings block of a save job (file type, slot, nMode) and, for JPEG (byte 4 == 3), waits for flag 0x2505e8 (AWB done) and copies the WB gains from rec+0x40c/0x414/0x41c into settings bytes 0xf/0x11/0x13, then sends command 4 to the BF561s	high	acqrec_wait_flag_5e8, bfif_send_capture_settings; see docs/awb-path.md
+3a068	fsf_enqueue	capture	creates a save job (record, kind, stream), appends it and fills its file info	medium	0x39e78/0x39e90/0x39f74
+3a0a8	fsf_is_busy	capture	returns the busy bit of the file-save event flags	low	cyg_flag_peek on +0x4345*4 bit 1
+3a0d0	fsf_wait_idle	capture	waits up to 2000 ticks for the file-save fifo to become idle; returns -18 on timeout	medium	cyg_flag_timed_wait, constant 0x7d0
+3a134	fsf_stream_size_to_record	capture	asks the output stream for its size (vtbl+0x30) and stores it in the record (0x37260)	low	small helper
+3a168	fsf_queue_blr	capture	queues the black-level-reference block ("BLR") of a record as an extra save job	low	string "BLR", memcpy of 0x80 bytes
+3a23c	fsf_service	capture	file-save fifo: starts the next pending job when its stream is ready and updates the card-busy indicator / UI	medium	semaphore +0x4341, vtbl calls, posts (4,x)
+3a324	fsf_kick	capture	wrapper: runs fsf_service on the global file-save object	medium	tail call 0x3a23c
+3a34c	fsf_handle_record	capture	file-save thread: turns a finished acquisition record into save jobs (image, BLR) and notifies the card-state thread (msg 0x2712)	low	calls 0x39e44/0x3a168/0x3a068, msg 0x2712
+3a438	fsf_init_sync	capture	virtual init of the file-save object: creates semaphore and event flags and initialises bf2sd/bf2usb parts	medium	cyg_semaphore_init/flag_init, calls 0x3c844/0x3c3b0
+3a4b8	fsf_ctor	capture	constructor of the file-save thread object (debug module "fsf"), embedding bf2sd and bf2usb sub-objects	high	string "fsf", thread base 0x80a1c
+3a5a0	fsf_post_request	capture	puts a request into the file-save request queue and signals the thread	low	semaphore + flag 0x4343 bit 0
+3a618	fsf_has_pending	capture	returns 1 if save jobs are pending	medium	reads +0x422c under semaphore
+3a64c	fsf_ctor_dup	capture	second copy of the fsf constructor, followed by the thread main loop (0x3a734) waiting for requests	medium	string "fsf"; vtable 0xfc260 slot 0x3a734
+3a7bc	fsf_job_done	capture	called when a save job finished: removes it, signals idle, restarts the fifo and notifies the card-state thread	low	0x39ecc, msg 0x2712
+3a888	sdwrite_ring_peek	drv-sd	SD write-behind ring: returns pointer/length of the next contiguous block to write	low	ring fields +0x10/+0x14/+0x18
+3a8bc	sdwrite_ring_wait_space	drv-sd	waits for free space in the SD write ring and returns the write pointer and contiguous length; tail 0x3a900 signals start	low	cyg_flag_wait +0x24
+3a928	sdwrite_ring_init	drv-sd	initialises the SD write ring (buffer, size rounded to 512 bytes, pointers) and signals it	low	size >>9 <<9
+3a964	sdwrite_stop	drv-sd	stops the SD writer; waits up to 1000 ticks for it to drain unless forced	low	flags 0x4238, timeout 0x3e8
+3a9dc	sdwrite_ring_consume	drv-sd	advances the ring read pointer after a block was written	low	mutex +0x2c
+3aa3c	sdwrite_thread_main	drv-sd	SD writer thread: waits for data in the ring and writes it to the open file	medium	vtable 0xfc2c0 slot; calls 0xa96c8 (fs write)
+3aaf8	sdwrite_ring_reset	drv-sd	resets ring pointers under the mutex	low	mutex lock/unlock only
+3ab3c	sdwrite_ring_ctor_dup	drv-sd	second copy of the ring constructor (mutex + flag init)	low	identical to 0x3ac6c
+3ab5c	sdwrite_ctor_dup	drv-sd	second copy of the "sdwrite" thread constructor	high	string "sdwrite"
+3abe4	sdwrite_ctor	drv-sd	constructor of the SD write-behind thread object (debug module "sdwrite")	high	string "sdwrite", thread base 0x80a1c
+3ac6c	sdwrite_ring_ctor	drv-sd	ring buffer constructor: initialises its mutex and event flag	medium	cyg_mutex_init + cyg_flag_init
+3ac8c	sdwrite_ring_put	drv-sd	copies data into the SD write ring under the mutex, waiting for space	low	memcpy, mutex, ring wrap
+3adfc	nop_3adfc	misc	empty function (single RTS)	high	1 instruction
+3adfe	return_zero_3adfe	misc	returns 0	high	5 instructions
+3ae0c	acqsh_pick_state	capture	acquisition state handler: chooses between candidate states using the attribute table 0xe3214	low	2-byte attribute table lookups, caller 0x3b118
+3ae88	acqsh_state_led_mode	capture	returns status-LED mode 2 or 7 depending on the attribute of the current state; tail 0x3aeac clears pending flags	low	table 0xe3214, state +0x48
+3aed0	acqsh_clear_busy	capture	clears bit 16 of the state flags and posts UI events (0x16,3,1)/(0x14,...)	low	posts via 0x5326c; vtable slot
+3af1c	acqsh_set_led_state	capture	maps the acquisition state to a status-LED pattern (card state aware) and applies it via 0x3d9d4	medium	calls 0x3d9d4 (LED), reads cardstate +0x34
+3af80	acqsh_ctor	capture	constructor of the acquisition state handler (debug module "acqsh", vtable 0xfbbec)	high	string "acqsh"
+3afec	acqsh_ctor_dup	capture	second copy of the acqsh constructor	high	identical to 0x3af80
+3b058	acqsh_unlock_release	capture	in state 2 clears the release-lock byte (+0x59); tail 0x3b07c sets it	low	returns -14 otherwise
+3b0a0	acqsh_enter_state_12	capture	sets flag +0x58 and switches the handler to state 12	low	calls 0x3af1c(…,0xc)
+3b0cc	acqsh_set_pending	capture	stores a pending request (+0x5c) when the handler is idle (state 2 and not busy)	low	small setter
+3b0fc	acqsh_led_mode_busy	capture	returns LED mode 2 when the camera is busy, else 7	low	reads +0x34 -> +0x41f8
+3b118	acqsh_set_state	capture	main state transition of the acquisition state handler: runs exit/entry handlers from table 0xe31ec/0xe3230 and updates LED/UI	medium	called from ~15 capture functions, method-pointer table
+3b2a8	bf2x_job_init	bf561-comm	BF561 image transfer: prepares the job descriptor (record, buffer pointers, kinds 0x19/0x24) for the current job	low	caller 0x3c0ac, fields +0x4230..+0x4244
+3b328	nop_3b328	misc	empty function (single RTS)	high	1 instruction
+3b32a	return_zero_3b32a	misc	returns 0	high	5 instructions
+3b338	bf2x_job_open_output	bf561-comm	BF561 image transfer: configures the image writer for the job (geometry, compression) through its virtual methods	low	indirect calls vtbl+0x40/+0x10/+0x18/+0x44/+0x48
+3b3e0	bf2x_job_compute_blocks	bf561-comm	BF561 image transfer: queries header/data sizes from the writer and computes block counts	low	divide by 5 (0xcccccccd), fields +0x4264..+0x4280
+3b490	bf2x_irq1_dtor	bf561-comm	static destructor of the second transfer interrupt object (0x250648)	low	vtable 0xfe7bc, registered from 0x3b4ac
+3b4ac	bf2x_static_init	bf561-comm	static constructor: builds the three image writers (0x250698/0x25083c/0x250854) and the two EPPI/DMA interrupt objects (vectors 0x33/0x34)	medium	calls 0x39614/0x39988/0x39d8c, 0x907a4
+3b57c	bf2x_static_init_entry	bf561-comm	static-init entry calling bf2x_static_init(1,0xffff)	medium	6 insns, listed in ctor table
+3b590	bf2x_wait_dma_done	bf561-comm	waits (300 or 1000 ticks) for both EPPI DMA channels (13/14) to finish, then stops EPPI1/EPPI2 and clears PA11; tail 0x3b6c4 is the DMA DSR	high	MMRs DMA13/14 status, EPPI1 0xffc01320, EPPI2 0xffc02920, PORTA_CLEAR
+3b6e4	bf2x_start_dma	bf561-comm	programs DMA13/DMA14 and enables EPPI1/EPPI2 to receive one block from the two BF561s, then signals PA11	medium	MMRs 0xffc01c60..ca8, EPPI control, PORTA
+3b8a0	bf2x_setup_eppi	bf561-comm	configures EPPI1/EPPI2 (line/frame counts, control) and the handshake line for an image transfer	medium	MMRs 0xffc01318/1320/2918/2920, PORTA
+3bb08	bf2x_signal	bf561-comm	virtual: signals the transfer thread (flag +0x4248) under the mutex +0x4250	low	vtable slot fc33c/fc3c0/fc444
+3bb40	bf2x_init_irq	bf561-comm	initialises the transfer event flag 0x250688 and attaches the EPPI DMA interrupt objects	medium	cyg_flag_init, 0x90630 attach
+3bba8	bf2x_base_ctor_dup	bf561-comm	second copy of the BF561-transfer base thread constructor (vtables 0xfc308/0xfc368)	medium	identical to 0x3bc84
+3bc84	bf2x_base_ctor	bf561-comm	constructor of the BF561 image-transfer thread base class used by bf2sd and bf2usb	medium	thread base 0x80a1c, vtables 0xfc308/0xfc368, writer pointers
+3bd60	bf2x_irq0_dtor	bf561-comm	static destructor of the first transfer interrupt object (0x250608)	low	vtable 0xfe7bc, registered from 0x3b4ac
+3bd7c	bf2x_transfer_image	bf561-comm	transfers one image from the BF561s block by block (start DMA, wait, hand blocks to the writer/sink), timing with timer 9	medium	calls 0x3b6e4/0x3b590, 16 indirect calls, 0xffc01614
+3c0ac	bf2x_run_job	bf561-comm	executes one transfer job: init, open writer, compute blocks, set up EPPI, transfer, then reports to fsf	medium	calls 0x3b2a8/0x3b338/0x3b3e0/0x3b8a0/0x3bd7c/0x3a7bc
+3c154	bf2x_thread_main	bf561-comm	transfer thread loop: waits on flag +0x4248 and runs jobs	medium	vtable slot shared by bf2sd/bf2usb
+3c18c	imgw_static_dtor	image-file	static destructor for the three image writer objects	low	resets vtables 0xfc034/0xfc1d8..., registered via 0x2da80
+3c298	bf2sd_stop	bf561-comm	bf2sd virtual: stops the SD write-behind writer	low	wrapper of 0x3a964
+3c2ac	bf2sd_put_data	bf561-comm	bf2sd virtual: puts received data into the SD write ring and starts the writer	low	wrapper of 0x3ac8c/0x3a900
+3c2dc	bf2sd_get_buffer	bf561-comm	bf2sd virtual: waits for ring space and returns the write pointer	low	wrapper of 0x3a8bc
+3c300	bf2sd_start	bf561-comm	bf2sd virtual: initialises the write ring for a new file and starts the sdwrite thread	low	calls 0x3a928/0x3aaf8
+3c3b0	bf2sd_init	bf561-comm	bf2sd virtual init: calls bf2x_init_irq	medium	3 insns
+3c3bc	bf2sd_ctor_dup	bf561-comm	second copy of the bf2sd constructor	high	string "bf2sd"
+3c44c	bf2sd_prepare_card	bf561-comm	bf2sd virtual: waits for the card to be ready, updates the card state and notifies the card thread (msg 0x2776)	medium	calls cardstate_wait_ready/cardstate_update
+3c4d8	bf2sd_ctor	bf561-comm	constructor of the BF561-to-SD transfer object (debug module "bf2sd") with its write ring and sdwrite thread	high	string "bf2sd", calls 0x3bc84/0x3ac6c/0x3abe4
+3c5a4	bf2sd_open_file	bf561-comm	bf2sd virtual: builds the file name and creates the output file on the card ("wb")	medium	string "wb", fs open 0xa7c8c
+3c6c0	bf2sd_close_file	bf561-comm	bf2sd virtual: stops the writer, closes the file, updates directory/card info and notifies the card thread (msg 0x272c)	medium	fs close 0xa7a0c, msg 0x272c
+3c80e	return_one_3c80e	misc	returns 1 (bf2usb virtual stub)	high	3 insns
+3c81e	return_zero_3c81e	misc	returns 0 (bf2usb virtual stub); tail 0x3c82c returns field +0x431c	high	small
+3c844	bf2usb_init	bf561-comm	bf2usb virtual init: attaches transfer IRQs and prepares the USB PTP object	medium	calls 0x3bb40, 0x8812c
+3c87c	bf2usb_ctor_dup	bf561-comm	second copy of the bf2usb constructor	high	string "bf2usb"
+3c8dc	bf2usb_ctor	bf561-comm	constructor of the BF561-to-USB transfer object (debug module "bf2usb")	high	string "bf2usb"
+3c97c	bf2usb_advance	bf561-comm	bf2usb virtual: advances the USB send window and hands the next block to the PTP sender	low	fields +0x4314..0x4320, usb object [0xe2f88]
+3ca08	bf2usb_send_header	bf561-comm	bf2usb virtual: sends the object header/data of an image to the USB PTP stack	low	calls 0x88178/0x880e8/0x8859c/0x88528
+3cba0	bf2usb_wait_mdma	bf561-comm	bf2usb virtual: waits for the MDMA stream 3 copy and frees the USB buffer	low	MMR 0xffc01f48
+3cc14	thumb_fpga_dma_setup	image-file	arms handshake MDMA (HMDMA0 0xffc04500 + MDMA stream 2 0xffc01f00/40, descriptor arrays at obj+0x41f8/+0x4210) to pull the FPGA preview window 0x24001000: 960x214 u16 (320x214 RGB) into 0x181c700+slot*0x64500, then 1856 u16 (30x20 RGB AWB grid) into 0x1adaa00+slot*0xe80	high	MMR writes; descriptor fields; not PIXC
+3cde8	thumbproc_finish	image-file	thumbproc: marks the job done and hands the result to the thumbnail loader	low	calls 0x3d504, flag bits
+3ce20	thumbproc_wait_done	image-file	thumbproc: waits for the conversion completion flags	low	cyg_flag_wait
+3ce70	thumbproc_convert	image-file	thumbproc: arms the FPGA preview/statistics DMA (thumb_fpga_dma_setup) and attaches the FPGA completion IRQ (handler 0x3ce0c sets flag bit 0x10)	medium	calls 0x3cc14, fpga_attach_irq
+3ceb8	thumbproc_thread_main	image-file	thumbnail processing thread loop; tail 0x3cf1c requests a stop and waits 100 ticks	medium	vtable slot 0xfc4a0, flag +0x422c
+3cf70	thumbproc_request	image-file	asks the thumbnail processor to run and waits up to 100 ticks	low	flag set/wait
+3cfc4	thumbproc_init	image-file	initialises thumbproc flags and DMA interrupt	low	vtable slot 0xfc4a4
+3cffc	thumbproc_ctor_dup	image-file	second copy of the thumbproc thread constructor	medium	identical to 0x3d080
+3d03c	thumb_threads_start	image-file	starts the "thumbproc" (prio 9) and "thumbload" (prio 4) threads	high	strings "thumbproc"/"thumbload"
+3d080	thumbproc_ctor	image-file	constructor of the thumbnail processing thread object (vtable 0xfc494)	medium	thread base 0x80a1c
+3d0c0	mdma0_start_desc	drv-dma	starts MDMA stream 0 with descriptors in L1 (0xff800068/0xff800078)	medium	MMRs 0xffc00f08/f48/f60
+3d128	mdma0_copy_lines	drv-dma	sets up an MDMA0 2D copy of image lines and starts it	low	calls 0x3d0c0
+3d1a4	mdma0_wait_done	drv-dma	waits for MDMA stream 0 to finish	medium	MMRs 0xffc00f28/f68
+3d1e0	thumb_line_sub_black	image-file	subtracts a black row (or a constant) from 960 samples of a raw line with clamping at 0; tail resets DMA	medium	saturating subtract + MAX 0
+3d2c0	mdma0_setup_irq	drv-dma	configures MDMA0 interrupt/registers for line copies	low	MMRs 0xffc00f58/f5c/f68
+3d344	thumb_set_geometry	image-file	sets thumbnail geometry fields for the current record	low	caller 0xb0004, calls 0x612d0
+3d398	thumbload_process	image-file	thumbload: binds the record and its preview buffers (0x181c700+slot*0x64500, shading area 0x1adaa00+0x6580) and calls thumbproc vslot 0x28 (thumbproc_compute_awb) then 0x30 (thumbproc_render_rgb)	medium	vtable 0xff548 calls
+3d4b4	thumbload_init	image-file	thumbload virtual init (flags, helpers)	low	vtable slot 0xfc4d4
+3d504	thumbload_post	image-file	queues a thumbnail for the loader and signals it	low	mutex +0x4210, flag +0x4258
+3d578	thumbload_ctor_dup	image-file	second copy of the thumbload thread constructor	medium	identical to 0x3d6a8
+3d608	thumbload_thread_main	image-file	thumbnail loader thread loop	medium	vtable slot 0xfc4d0
+3d6a8	thumbload_ctor	image-file	constructor of the thumbnail loader thread object (vtable 0xfc4c4)	medium	thread base 0x80a1c
+3d738	mdma0_build_desc	drv-dma	builds the L1 MDMA0 descriptor for one image line (pitch 0x780)	low	writes 0xff800068
+3d788	mdma0_copy_line_wait	drv-dma	copies one line by MDMA0 and waits	low	calls 0x3d738/0x3d0c0/0x3d1a4
+3d7bc	mdma0_copy_block	drv-dma	copies a block of lines into buffer 0x250a00 using MDMA0	low	calls 0x3d0c0
+3d8ac	body_link_global	controller	stores the global body-controller object 0x250a00 into the camera object; tails: 0x3d8cc lens-type name lookup ("Unknown" table 0xe33b0), 0x3d8e4 static init of the body object	medium	constants 0x250a00, string table 0xe33b0
+3d920	body_static_init_entry	controller	static-init entry calling the body-object initialiser (1,0xffff)	medium	6 insns, ctor-table reference
+3d934	body_set_option_45c8	controller	body ioctl helper: stores a byte option (+0x45c8) of the body object	low	calls 0x3e6f4
+3d9a0	body_update_firmware	controller	updates the top-cover controller program: sends command 06 (restart into bootloader) and waits for the bootloader to finish	high	emu m9hle.c comment ("update body", 0x3d9a0); calls 0x3e2a4/0x3e0f0
+3d9d4	body_send_camera_state	controller	maps the acquisition/LED state to a controller state code and sends it (command 13 n, sometimes 10)	medium	calls 0x3eba4 (cmd 0x13) and 0x3f118 (cmd 0x10)
+3da50	body_ioctl_3e9c0	controller	wrapper calling the parameter helper 0x3e9c0	low	5 insns
+3da60	body_write_param	controller	writes one controller parameter (command 23 idx lo hi) via 0x3fd38	high	called by shell_cmd_wparam
+3da70	body_get_status	controller	copies the cached controller status block (0x4c bytes at +0x453c) under the mutex	medium	tail call 0x3fb48
+3da80	body_start	controller	starts the body thread and writes parameter 8 at start-up	medium	calls 0x3f484 and 0x3fd38
+3daac	body_ioctl	controller	command dispatcher of the body-controller object: maps request codes 0x1..0x6005 to controller commands and lens/status helpers	high	switch on 0x3007/0x5005/0x6002/... with ~20 callees
+3dd18	body_static_dtor	controller	static destructor of the global body object 0x250a00 (resets vtables, destroys mutex)	medium	registered via 0x2da80 from 0x3d8e4
+3dda4	lensdb_init	controller	initialises the lens-database sub-object (+0x200 pointer, +0x204 valid)	low	3 stores
+3ddc0	lensdb_entry	controller	returns the 64-byte lens entry for a 6-bit lens code from table 0xe4184 (code 0xff -> default)	medium	table 0xe4184, index <<6
+3ddf4	lensdb_find_lens_data	controller	finds the detailed lens data record (0xb8 bytes, table 0xe4010) for a lens code, default 0xe3490	medium	loop comparing 16-bit ids
+3dea4	lensdb_get_field_a	controller	returns a field of the current lens entry	low	tiny wrapper of 0x3ddc0
+3deb8	lensdb_get_field_b	controller	returns a field of the lens database object	low	5 insns
+3dec8	lensdb_get_field_c	controller	returns a field of the current lens entry	low	tiny wrapper of 0x3ddc0
+3dedc	lensdb_get_field_d	controller	returns a field of the current lens entry	low	tiny wrapper of 0x3ddc0
+3def0	lensdb_get_flags	controller	returns flag bytes of the lens entry for a code	low	wrapper of 0x3ddc0, many callers
+3df10	lensdb_get_name	controller	copies the lens name of a lens code into a buffer	medium	0x3ddc0 then string copy 0xbb574
+3df50	lensdb_clear	controller	clears the lens database cache	low	memset
+3dfd0	lensdb_load	controller	loads/refreshes the lens database for the current lens	low	uses 0x3df50, table 0xe4184
+3e048	bodyif_dispatch_message	controller	looks up the handler for a message from the controller (first byte, length range) in the list at +0x4310 and calls it	high	emu comment: handler list at manager+0x4310
+3e0f0	body_wait_bootloader_done	controller	waits up to 6 s for the controller bootloader to report completion (-10104 on timeout)	high	emu comment (0x3e0f0), timeout 0x1770
+3e13c	body_boot_msg_e2_status	controller	handler of bootloader message e2: records the programming status and wakes the updater	high	handler table 0x101e8c, emu comment
+3e194	body_transact	controller	sends a command to the top-cover controller and reads the answer, up to 5 attempts	high	emu comment (wrapper 0x3e194), vtbl+0x2c of SPI protocol object
+3e220	body_cmd_status	controller	sends a command and expects a [id, status] answer; maps nonzero status to an error	medium	wrapper of 0x3e194
+3e260	body_cmd1	controller	sends a one-byte command and checks the status	medium	wrapper of 0x3e194, length 1
+3e2a4	body_cmd06_enter_bootloader	controller	sends command 06 (restart the controller into its bootloader) and arms the update flags	high	emu comment: 06 restarts into the bootloader
+3e2d8	body_cmd2	controller	sends a two-byte command (id, arg)	medium	wrapper of 0x3e194, length 2
+3e320	body_cmd3	controller	sends a three-byte command (id, 16-bit arg)	medium	wrapper of 0x3e194, length 3
+3e370	body_boot_msg_e1_data	controller	handler of bootloader message e1: answers with a chunk of the "body" partition at the requested offset	high	handler table 0x101e78, emu comment
+3e3f8	bodyif_receive_message	controller	reads one message from the controller, dispatches it and sends the 2-byte reply	high	calls 0x6d920/0x3e048/0x6da64
+3e490	bodyif_rx_thread_main	controller	controller receive thread: waits on the attention semaphore and processes messages	high	emu comment (thread 0x3e490)
+3e4bc	bodyif_ctor	controller	constructor of the controller interface thread (debug module "bodyif"): SPI protocol object, semaphores, handler list	high	string "bodyif"
+3e58c	body_boot_msg_e0_length	controller	handler of bootloader message e0: answers with the length of the "body" flash partition	high	string "body", handler table 0x101e64, emu comment
+3e624	bodyif_ctor_dup	controller	second copy of the bodyif constructor	high	identical to 0x3e4bc
+3e6f4	body_set_byte_45c8	controller	stores a byte at +0x45c8 of the body object	low	setter
+3e70a	body_msg_ff_ignore	controller	handler of controller message ff: does nothing, returns 0	medium	handler table entry ff -> 0x3e708
+3e718	body_decode_ev_rounded	controller	status decoder: converts a signed 1/128 value to a rounded EV field	low	add 0x40, >>7, <<15
+3e738	body_decode_12bit	controller	status decoder: 12-bit value <<8, error if out of range	low	limit 0xfff
+3e75c	body_decode_byte_a	controller	status decoder: signed value <<8	low	tiny
+3e770	body_decode_byte_b	controller	status decoder: signed value <<8	low	tiny
+3e784	body_decode_mode3	controller	status decoder: maps 1..3 to mode codes 1/2	low	small switch
+3e7bc	body_decode_exposure_mode	controller	status decoder: maps the exposure mode byte to +0x453c	low	small switch
+3e804	body_param_from_table	controller	parameter encoder: looks up a 16-bit value in table 0xe5170	low	used by 0x3fd38
+3e824	body_param_hi_byte	controller	parameter encoder: takes the high byte of a value	low	used by 0x3fd38
+3e838	body_param_enc_a	controller	parameter encoder (small signed range)	low	used by 0x3fd38
+3e878	body_param_enc_b	controller	parameter encoder (table 0xe5044, values 0x300..0x700)	low	used by 0x3fd38
+3e8c4	body_param_enc_c	controller	parameter encoder	low	used by 0x3fd38
+3e8ec	body_param_enc_d	controller	parameter encoder (table 0xe505c)	low	used by 0x3fd38
+3e970	body_param_enc_e	controller	parameter encoder (0x100/0x101 modes); tail 0x3e9c0 helper	low	used by 0x3fd38
+3e9fc	body_ioctl_unsupported	controller	ioctl helper returning -14 for unsupported cases	low	constant -0xe
+3ea20	body_msg_d1_print	controller	handler of controller message d1: prints a text message from the controller ("Body: %s")	high	string, handler table entry d1 -> 0x3ea2c
+3ea48	format_shutter_speed	ui-info	formats the shutter speed reported by the controller ("Bulb", "1/%ds", "%d.%ds", "---")	high	strings
+3eb80	body_cmd18	controller	sends command 18 with one argument byte	medium	bytes 0x18,arg via 0x3e220
+3eba4	body_cmd13_set_state	controller	sends command 13 n (camera state: 00 at start, 05 at shutdown) unless unchanged	high	emu comment, byte 0x13
+3ec08	body_cmd19_send_table	controller	reads a 32-entry table and sends it to the controller with command 19 (tables sent at start)	high	emu comment, byte 0x19
+3ec74	body_post_ui_event	controller	posts message 0x4e24 (with time stamp) to the UI thread	medium	msg_post to [0xe2fd8]
+3ecc4	body_msg_a0_power_switch_off	controller	handler of controller message a0 (main switch OFF): posts power-off message 0x190	high	handler table a0 -> 0x3ecc4, README
+3ed10	body_cmd28_eeprom_write	controller	writes a block of the controller's non-volatile memory (command 28 lo hi + data)	high	strings "EepromWrite Failed..." / "Result of BodyRequest for EepromWrite"
+3eda4	body_cmd08_read	controller	sends command 08 and returns a 4-byte answer	low	byte 0x08
+3edf8	body_cmd07_read	controller	sends command 07 and returns a 6-byte answer	low	byte 0x07
+3ee54	body_cmd03_read	controller	sends command 03 and copies the answer data	low	byte 0x03
+3eebc	body_cmd33_read_info	controller	reads the 27-byte version/info and exposure block (command 33) and decodes it	high	emu comment (0x3eebc), byte 0x33
+3f048	body_cmd29_read_nvram	controller	reads controller non-volatile memory (command 29 lo hi n) with retry	high	emu comment (0x3f048), byte 0x29
+3f0f4	body_cmd05	controller	sends command 05 with one argument	low	wrapper of 0x3e2d8
+3f104	body_cmd04	controller	sends command 04 with a 16-bit argument	low	wrapper of 0x3e320
+3f118	body_cmd10	controller	sends the one-byte command 10	low	wrapper of 0x3e260
+3f128	body_lens_flags	controller	returns lens flags of the current lens (+0x4330 database)	low	wrapper
+3f13c	body_param_enc_lens	controller	parameter encoder using lens database flags	low	used by 0x3fd38
+3f1b4	body_param_enc_setting	controller	parameter encoder reading a camera setting via 0x70e6c	low	used by 0x3fd38
+3f1f4	body_msg_handlers_c_d	controller	status decoder plus controller message handlers: c2 0x3f214 (lens/aperture), d0 0x3f260 (shutter fault), c3 0x3f298 (shutter speed), c1 0x3f2bc (battery), a1 0x3f2e0 (power-save warnings)	high	handler table 0x101ec0.., README message list
+3f3e0	body_msg_c0_lens	controller	handler of controller message c0 (lens attached, 6-bit code): looks up lens data and replies with 50 bytes	high	handler table c0 -> 0x3f3e0, README
+3f484	body_thread_start	controller	clears the lens cache and starts the "body" thread (priority 6)	high	string "body", 0x8088c
+3f4bc	body_ctor_dup	controller	second copy of the body-controller object constructor	medium	same as 0x3faa8
+3f55c	body_msg_91_status	controller	handler of controller message 91 (status: exposure values, modes); tail 0x3f7cc is the handler of message 90 (button/shutter control events, jump table 0xe50f0)	high	emu comment (handler 0x3f55c), handler table
+3f9c0	body_cmd12_reset	controller	sends command 12; when the controller is busy, posts 0x2775/0x44c/0x2711 and resets the cached status	low	byte 0x12
+3faa8	body_ctor	controller	constructor of the body-controller object (bodyif base, vtable 0xfc500, lens database, mutex)	medium	called from 0x3d8e4 with 0x250a00
+3fb48	body_status_copy	controller	copies the cached status block under the body mutex	medium	memcpy 0x4c from +0x453c
+3fba0	body_send_tables	controller	sends the start-up tables to the controller (several command 19 blocks)	low	byte 0x19, caller 0x3fcbc
+3fcbc	body_param_enc_mode	controller	parameter encoder mapping a mode to 0x0f/0x10/0x11/0x12	low	used by 0x3fd38
+3fd38	body_cmd23_write_param	controller	writes controller parameter idx (command 23 idx lo hi) after encoding the value; tail 0x3ff28.. are RGB888 framebuffer pixel helpers (put/get pixel, pixel address, clip)	high	emu comment (0x3fd40), fb2png.py (pixel writer 0x3ff28)
+3ffdc	canvas_get_bgcolor	graphics	returns the background colour word (+0xe8) of the LCD canvas	medium	getter, canvas layout from ctor 0x400ec
+3ffec	canvas_copy_lines	graphics	copies a rectangle of 24-bit lines from a source surface into the canvas using its line-pointer virtuals	low	memcpy per line, 3 bytes/pixel
+4005c	canvas_draw_image	graphics	draws a GUI image (16-byte header, RGB888) at a position with clipping; tail 0x400a8 sets the canvas mode on the LCD device (0x6a300)	medium	calls gfx_blit_variant3
+400cc	canvas_lcd_query	graphics	queries the LCD device of the canvas (0x6a2d8 with +0xe8)	low	used by shell_cmd_sdtest
+400ec	canvas_ctor	graphics	constructor of the 320x240 LCD canvas (vtable 0xfc5d8) on the font manager base, sets the default font	high	0x140 x 0xf0, fontmgr_ctor2
+40140	canvas_ctor_dup	graphics	second copy of the canvas constructor followed by a small draw helper	medium	same constants as 0x400ec
+401d4	ui_post_key_repeat	ui-core	key auto-repeat callback: posts message 0x4e25 (key, time stamp) to the UI thread	high	task landmark 0x401d4, msg 0x4e25
+4021c	ui_load_fonts	ui-text	loads fonts FONT1 and FONT2 from the GUI archive into the font manager	high	strings "FONT1"/"FONT2", guires_load_font
+40288	ui_active_dialog_has_focus	ui-core	returns whether the active dialog of the dialog manager [0xe2f84] has a valid focus item	low	calls 0x59ab8 three times, field +0xf4
+402d0	beep_melody_a	beeper	plays a three-tone sequence (2011/809/507 Hz) if acoustic signals are enabled	medium	beep_sequence, setting check in profile
+40334	beep_melody_b	beeper	plays a tone sequence (30/1015 Hz pattern) if enabled	medium	beep_sequence
+40390	beep_melody_c	beeper	plays a three-tone sequence (338/507/1015 Hz) if enabled	medium	beep_sequence
+403f4	beep_short_2011hz	beeper	queues a 20 ms 2011 Hz beep	medium	beep_task(0x7db,0x14)
+40418	beep_key_click	beeper	key-click beep (2860 Hz) when key sounds are enabled	medium	called from the key handler 0x40804, beep_task
+40464	beep_error	beeper	queues a 50 ms 675 Hz error beep	medium	beep_task(0x2a3,0x32)
+40488	ui_load_startup_image	ui-screens	loads GUI image 0x70 and posts UI event (0x14,0x2e)	low	guires_image_ensure_loaded
+404b8	ui_thread_ctor_dup	ui-core	second copy of the UI thread constructor; tail 0x40544 is the hidden key-sequence callback printing "Mastermode activated"	high	string "Mastermode activated\n", key sequence table 0xe5a24
+40570	ui_tr	ui-text	returns the translated text for a string id via the global translation object 0x2adf34; tails: 0x4058c handler of message 0x190 (power off), 0x4061c handler of 0x4e21 (redraw)	medium	jump to 0x8a1d0, message table 0x101fcc
+40638	ui_show_assert	ui-screens	draws an "ASSERT" screen with file/line/text on the LCD	high	string "ASSERT %s\n%s(%d)\n%s"
+406fc	ui_msg_key_repeat	ui-core	handler of message 0x4e25 (key auto-repeat): forwards the key to the screen manager if still valid	medium	message table 0x101fcc -> 0x406fc
+40770	ui_post_key_press	ui-core	key press callback: posts message 0x4e24 (key, down, time stamp) to the UI thread	high	task landmark 0x40770
+407b8	ui_post_key_release	ui-core	key release callback: posts message 0x4e24 (key, up) to the UI thread	high	task landmark 0x407b8
+40804	ui_msg_key_event	ui-core	handler of message 0x4e24: key click, power-save timer reset, passes the key to the screen manager; tails 0x40944 (msg 0x4e22 -> dialog manager) and 0x4096c (msg 0x4e20 -> menu event dispatcher 0x48e84)	high	message table 0x101fbc
+40990	beep_test_a	beeper	debug: selects a profile setting and plays melody A	low	caller 0x44cd0 (debug screen)
+409cc	beep_test_b	beeper	debug: selects a profile setting and plays melody B	low	caller 0x44cd0
+40a08	beep_test_c	beeper	debug: selects a profile setting and plays melody C	low	caller 0x44cd0
+40a44	ui_thread_init	ui-core	UI thread start-up: reads hardware id, opens the GUI archive, loads translations/fonts/settings and builds the menu state	high	calls factory_get_hw_id, guires_open_archive, guires_load_trans, ui_load_fonts
+40bc8	beep_warning	beeper	plays a warning beep sequence (2011/675 Hz)	medium	beep_sequence
+40c2c	ui_thread_ctor	ui-core	constructor of the UI thread object: canvas, settings view, screen manager, GUI resources, master-mode key sequence	high	calls 0x400ec/0x43130/0x4acbc/guires_ctor/0x9dff8
+40cb8	msgbox_find_def	ui-screens	returns the index of a message-box definition by id in table 0x102068 (49 entries of 0x2c)	high	table contains "Attention"/"Battery low"...
+40ce8	msgbox_find_def_wrap	ui-screens	wrapper of msgbox_find_def	medium	tiny
+40d08	msgbox_find_style	ui-screens	returns the index of a message-box colour style in table 0x101fe8 (4 entries)	medium	table of colours
+40d38	msgbox_get_style	ui-screens	returns the style record for a message-box id; tail 0x40d78 key filter, 0x40da4 static init of two msgbox objects	medium	tables 0x102068/0x101fe8
+40e04	msgbox_static_init_entry	ui-screens	static-init entry for the message-box objects (1,0xffff)	medium	6 insns
+40e18	mainmenu_refresh_states	ui-menu	refreshes main-menu item states via 0x42628	low	caller 0x41614
+40e6c	msgbox_build	ui-screens	builds the message-box widget (icon image, texts) for a definition	low	guires_get_image, 0x55e64
+40f34	msgbox_open	ui-screens	looks up definition and style and opens the message box	medium	calls 0x40cb8/0x40d08/0x40e6c
+40fec	msgbox_show	ui-screens	shows message box id with priority handling, beeps and optional auto-close timer	medium	~11 callers, beep_error/beep_warning
+411cc	ui_usb_connect_state	ui-screens	handles USB connect/disconnect: shows "USB connected" and related boxes, switches screens, starts timers	low	msgbox ids 9/0xb, 0x81a6c timer
+41374	msgbox_progress_update	ui-screens	updates a progress/percentage message box	low	divide by 5, caller 0x41614
+414f8	msgbox_timeout	ui-screens	auto-close handling of timed message boxes	low	caller 0x41614
+41614	msgbox_on_answer	ui-screens	dispatcher for message-box answers (format card, overwrite, reset to basic settings, delete...)	medium	calls settings_reset_defaults/settings_store, msg 0x2723
+41b6c	yesno_draw	ui-screens	draws a Yes/No choice widget	medium	string "YesNo", vtable slot 0xfc648
+41c60	msgbox_draw	ui-screens	draws a message box (frame, title bar, text, buttons)	medium	gfx_fill_rect/draw_text, vtable 0xfc650
+420a0	yesno_dialog_init	ui-screens	builds the Yes/No dialog widgets	medium	strings "Yes"/"No"
+42178	msgbox_ctor	ui-screens	constructor of the message-box screen object and its child widgets	low	vtables 0xfc638/0xfce28/0xfd1e8
+424f8	msgbox_obj1_dtor	ui-screens	static destructor of a message-box object (vtable 0xfd230)	low	registered from 0x40da4
+42514	msgbox_obj0_dtor	ui-screens	static destructor of a message-box object (vtable 0xfd230)	low	registered from 0x40da4
+42530	menu_item_get_value	ui-menu	returns the value/availability of a menu setting id through table 0xe8214 (63 x 0x18, method pointers)	medium	ids 0x1001..0x5023
+4261a	return_zero_4261a	misc	returns 0; tail 0x42628 updates enable flags of main-menu entries in table 0x1029bc and posts (0x16,0,1)	medium	main menu table 0x1029b4
+426ac	settings_invalid_text	ui-menu	returns the "Invalid setting" text for bad values	low	string "Invalid setting"
+42724	ui_folder_command	ui-menu	handles folder-related system messages (new folder, folder name) with message boxes	low	dcim_get_folder_list, settings_set_folder_name
+42854	main_msg_dispatch	ui-menu	central dispatcher of menu/system setting messages (ids 0x1001..0x5023): applies settings, runs brm/dualout/debug actions	high	existing name; strings "brm"/"dualoutpcorr"
+42ab0	mainmenu_update_items	ui-menu	recomputes enable/visibility of main-menu entries (table 0x1029bc) from settings 0x1009/0x100b and posts a redraw	medium	menu_item_get_value, ui_post_event(0x16)
+42b9c	menu_apply_dependencies	ui-menu	updates dependent menu items/values for a changed setting id (0x1005..0x1030)	low	switch on setting ids, recursive dispatch
+42ed0	menu_refresh_for_mode	ui-menu	re-evaluates menu dependencies for the current mode (setting 0x4007)	medium	calls 0x42b9c/0x42ab0
+42f20	menu_switch_set	ui-menu	switches between the main menu (0x1029b4) and the SET menu (0x102dcc) and selects the settings profile	medium	tables 0x1029b4/0x102dcc, settings_select_profile6
+43000	menu_switch_set_wrap	ui-menu	wrapper of menu_switch_set with flag 1	medium	7 insns
+43014	menu_format_int	ui-menu	formats an integer menu value with "%d" (max 63 chars)	medium	string "%d"
+43058	profiles_init_names	settings	initialises the four user profile names "Profile 1".."Profile 4" and short names p1..p4	high	strings
+43130	settings_view_init	ui-core	initialises the settings view sub-object of the UI thread	low	calls 0x723d0, two modes
+43168	ui_settings_init	ui-core	waits for settings, selects menu, copies 20-byte setting records and dispatches 0x400b	medium	settings_wait_ready, memcpy, main_msg_dispatch
+4325c	menu_apply_user_profile	ui-menu	applies the selected user profile (0xac-byte record) through main_msg_dispatch 0x400a	medium	profile stride 0xac
+43304	datedlg_draw_field	ui-screens	draws one date field of the date-setting dialog, highlighted when focused	low	colour 0x9b9b9b, callers date dialog
+4337c	datedlg_key_field	ui-screens	date dialog: handles up/down on the focused field	low	caller 0x436c4
+4342c	datedlg_draw	ui-screens	date dialog draw method (messagebox_draw)	medium	vtable 0xfc6d0 slot
+43438	datedlg_update_spinners	ui-screens	updates the day/month/year spinners of the date dialog	low	spinner_set_value
+434b0	datedlg_validate	ui-screens	clamps day/month/year values (days per month, leap years)	medium	divide by 100, leap year logic
+43648	datedlg_apply	ui-screens	writes the edited date to the RTC	high	calls rtc_set_datetime
+436c4	datedlg_on_key	ui-screens	key handler of the date-setting dialog	medium	vtable slot, calls 0x434b0/0x43648
+43774	datedlg_draw_month_list	ui-screens	draws the month column ("Jan."..) of the date dialog	medium	month table 0xf4258
+439ec	datedlg_draw_body	ui-screens	draws the date dialog body	low	vtable 0xfc6d0 slot
+43a74	datedlg_init	ui-screens	builds the "Date Setting" dialog (Day/Month/Year spinners)	high	strings "Date" "Setting" "Day" "Month" "Year"
+43cc8	point3_clear	misc	clears three halfwords of a small struct	low	trivial
+43cdc	point_set	misc	sets two halfwords (x,y) of a small struct	low	trivial
+43cec	scroll_range_visible	ui-screens	returns whether a line is inside the visible scroll range; tail 0x43d18 debug page key filter	low	halfword compares
+43d5c	svcpage_on_key_close	ui-screens	service page: closes the page on key 0x13	low	vtable slot of service pages
+43d84	bodydbg_check_flags	ui-info	checks that body debug data flags (byte 0x46e) are valid	low	mask 0xf
+43da4	bodydbg_check_a	ui-info	validity check of body debug data block	low	caller 0x44160
+43dc4	bodydbg_check_b	ui-info	validity check of body debug data block	low	caller 0x44160
+43df4	word_clear	misc	stores 0 into a word	low	trivial
+43e04	prodtest_decode_status	ui-info	decodes body status bits (dials, switches, exposure mode) for the production test page	low	bit-field decoding, caller 0x4697c
+44130	bodydbg_status_valid	ui-info	checks status word/byte of body debug data	low	masks 0x7d/0x3f
+44160	bodydbg_data_valid	ui-info	returns 0 if the body debug data block is complete and valid	low	calls 0x43d84/0x43da4/0x43dc4/0x44130
+441b2	svcpage_on_key_scroll	ui-screens	service page key handler (scroll up/down, close)	low	keys 0x13/0x14
+44290	debug_mode_enabled	ui-info	queries the body/controller (ioctl 0x4001) whether debug data is available	low	body_ioctl via 0x34e20
+442bc	format_fixed_2dec	ui-info	formats a value as "%d,%02d"	medium	string
+44318	svcpage_draw_text_left	ui-info	draws a left-aligned text line on a service page	low	gfx_draw_text_in_rect
+44374	svcpage_draw_text_right	ui-info	draws a right-aligned text line on a service page	low	gfx_draw_text_in_rect
+443d0	svcpage_draw_line_scrolled	ui-info	draws a text line if inside the scroll window	low	calls 0x43cec
+44450	svcpage_graphic_init	ui-screens	init of an untitled graphical service page (vtable 0xfc808, draw 0x44fe4)	low	dialog_with_titlebar_init, widget_show
+44478	svcpage_dualout_temp_init	ui-screens	init of the "Dualoutput Temperatur Overwriter" service page	high	string, vtable 0xfc720
+444a4	svcpage_hwids_init	ui-screens	init of the "Hardware IDs" service page	high	string
+444d0	svcpage_eeprom_check_init	ui-screens	init of the "EEPROM Check" service page	high	string
+444fc	svcpage_sensor_test_init	ui-screens	init of the "Sensor Test" service page (draw 0x466e4 shows lens data)	medium	string, vtable 0xfc850
+44528	svcpage_body_debug_init	ui-screens	init of the "Body Debug Data" service page	high	string
+44554	svcpage_fwinfo_init	ui-screens	init of the "Firmware Info" service page and its widgets	high	string
+44664	prodtest_draw_keys	ui-info	draws the key test indicators (key codes '5'..'D') on the production test page	low	caller 0x4697c
+446ec	prodtest_draw_box_off	ui-info	draws an inactive indicator box	low	gfx_fill_rect
+4472c	prodtest_draw_box_on	ui-info	draws an active indicator box	low	gfx_fill_rect
+44790	prodtest_draw_indicator	ui-info	draws a framed indicator with state	low	gfx_draw_frame_thick
+447f0	prodtest_on_close	ui-screens	production test page: stops timers and sends ioctl 0x5003 to the body	low	vtable 0xfc898 slot, body_ioctl
+44834	prodtest_on_timer	ui-screens	production test page periodic update	low	vtable slot, cyg_current_time
+449a4	prodtest_draw_dial7	ui-info	draws dial label "7" state	low	string "7 "
+44a54	prodtest_draw_dial8	ui-info	draws dial label "8" state	low	string "8 "
+44b1c	prodtest_draw_history	ui-info	draws "History"/"StartUp" status lines	low	strings
+44cd0	prodtest_beep_test	ui-info	production test: draws the beeper test field and plays test melodies	low	calls beep_test_a/b/c
+44e14	prodtest_poll_inputs	ui-screens	production test: polls SD card detect/write protect pins and port H	medium	sd_card_detect_pin, sd_write_protect_pin, 0xffc014c0
+44f14	svcpage_prodtest_init	ui-screens	init of the production test page (title from body debug state)	low	last slot of vtable 0xfc8a0, headerbar_init
+44f98	svcpage_rawbuf_draw	ui-screens	draw method of the "Rawbuffer 0" service page	low	vtable 0xfc93c slot, canvas_get_bgcolor
+44fe4	svcpage_graphic_draw	ui-screens	draws a full-screen 320x240 graphical service page with computed (floating point) curves/bars	low	softfloat calls, gfx_draw_text_outlined
+452d4	svcpage_rawbuf_init	ui-screens	init of the "Rawbuffer 0" service page	high	string "Rawbuffer 0"
+4531c	svcpage_dualout_temp_draw	ui-screens	draws camera temperature and dual-output overwrite temperature; tails 0x4543c Hardware IDs page (CCD, CCD board, control board, M16C ids) and 0x45610 Firmware Info page	medium	strings "current camera temp", "CCD ID", "M16C ID", fpga_get_version
+459dc	svcpage_eeprom_check_draw	ui-screens	EEPROM check: writes 32 bytes to the body controller EEPROM (body ioctl 0x1002), reads them back (0x1001), compares and asks for restart	high	strings "Writing Data to EEPROM." ... "Please restart the Camera now.", memcmp
+45d14	prodtest_body_debug_draw	ui-screens	production test page method: shows body debug data (battery voltages, temperature, main switch, exposure); one case writes a factory-data field and commits it	medium	strings "BVIntern: Raw", factorydata_commit
+46500	prodtest_on_open	ui-screens	production test page: starts body debug data reporting (ioctl 0x5002)	low	body_ioctl, 0x70d74
+46580	svcpage_graphic_on_key	ui-screens	key handler of the graphical service page	low	vtable 0xfc808 slot
+466e4	svcpage_sensor_test_draw	ui-screens	draws lens detection data (lens name, aperture, lens code) on the sensor test page	medium	strings "Auto Lens Detection disabled", "LensCode: %d"
+4697c	prodtest_draw	ui-screens	draws the production test page: dials, keys, switches, self-timer, beeper, history	medium	strings "SelfTimer"/"Off"/"M9", many helper calls
+47078	bodydbg_page_ctor	ui-screens	constructor of the body debug data page (vtable 0xfc8e8)	medium	created in 0x4acbc
+47168	bodydbg_page_base_ctor	ui-screens	base constructor shared by the body-debug style service pages	medium	called by 0x47258/0x47298 ctors
+47258	sensortest_page_ctor	ui-screens	constructor of the sensor test page (vtable 0xfc850)	medium	created in 0x4acbc
+47278	sensortest_page_ctor_dup	ui-screens	second copy of the sensor test page constructor	medium	same vtable
+47298	prodtest_page_ctor	ui-screens	constructor of the "Production Test" page	high	string "Production Test", vtable 0xfc89c
+473c0	prodtest_page_ctor_dup	ui-screens	second copy of the production test page constructor	high	same string/vtable
+474e8	eepromchk_page_ctor	ui-screens	constructor of the EEPROM check page (vtable 0xfc7b8)	medium	created in 0x4acbc
+476c8	graphic_page_ctor	ui-screens	constructor of the graphical service page (vtable 0xfc804)	low	created in 0x4acbc
+47878	svcpage_ctor	ui-screens	constructor of the temperature/ID/firmware-info service pages (vtable 0xfc720)	low	created in 0x4acbc
+47988	deldlg_set_choice	ui-playback	delete dialog: stores the selected choice	low	caller 0x479fc
+479e0	deldlg_static_dtor	ui-playback	static destructor of the delete dialog object	low	vtable 0xfd230
+479fc	deldlg_on_key	ui-playback	key handler of the delete dialog (All/Single), posts UI events	medium	vtable 0xfc9e8, ui_post_event
+47af0	deldlg_draw_frame	ui-playback	draws the delete dialog frame	low	vtable 0xfc9e4
+47bb8	deldlg_init	ui-playback	builds the "Delete" dialog with "All"/"Single" choices	high	strings "All" "Single" "Delete"
+47cac	deldlg_on_confirm	ui-playback	delete confirmation answer: shows progress box and starts deletion	low	msgbox 0x22, playback_set_cells_flag
+47d54	deldlg_draw	ui-playback	draws the delete dialog contents	low	vtable 0xfc9dc
+47e14	deldlg_static_init	ui-playback	static constructor of the delete dialog object	medium	registers dtor 0x479e0 via 0x2da80
+47ea0	deldlg_static_init_entry	ui-playback	static-init entry calling 0x47e14	medium	6 insns
+47eb4	deldlg_static_dtor2	ui-playback	static destructor (vtable 0xfd230)	low	8 insns
+47ed0	uiroot_set_mode5	ui-core	sets root screen mode 5 and calls a virtual	low	field +0x14
+47ef0	uiroot_image_view_busy	ui-core	returns whether the root screen is busy (flags at +0x3270d/+0x2cf58)	low	caller playview_render_image
+47f36	return_zero_47f36	misc	returns 0	high	trivial
+47f44	uiroot_key_letter	ui-core	maps a key code to its letter code (m,r,e,x,t,i,v,u,d,l,c,w)	low	char immediates
+48038	uiroot_set_state	ui-core	stores the root screen state word (+0x32708) and the bit-13 flag; tail 0x48078 constructs a static object at 0x255bb4	medium	many callers
+480d4	uiroot_static_init_entry	ui-core	static-init entry for the object at 0x255bb4	medium	6 insns
+480e8	uiroot_folder_name_valid	ui-core	checks the current folder name	low	foldername_get
+48130	uiroot_route_histogram_key	ui-core	routes keys while the histogram is shown	low	caller histogram_compute
+481e0	uiroot_start_overlay_timer	ui-core	starts the 50-tick timer that hides the overlay	medium	timer 0x81a6c msg 0x4e20
+48244	uiroot_reset_screen	ui-core	resets the current screen via virtuals and restarts the overlay timer	medium	~20 callers
+4829c	uiroot_return_to_main	ui-core	resets the screen, clears the busy flag and returns to the main state	medium	calls 0x48244/0x48038
+482d4	uiroot_key_info	ui-core	root key helper for the info key	low	caller 0x497dc
+48378	uiroot_key_return	ui-core	root key helper returning to the main state	low	caller 0x497dc
+483a0	uiroot_key_overlay_a	ui-core	root key helper that toggles an overlay	low	caller 0x497dc
+483ec	uiroot_key_overlay_b	ui-core	root key helper that toggles an overlay	low	caller 0x497dc
+48460	uiroot_update_overlay_timer	ui-core	restarts or stops the overlay timer depending on visibility	low	timer 0x81a9c
+484e0	uiroot_set_main	ui-core	sets the main screen of the screen manager	medium	uimgr_set_main
+48500	uiroot_method_fca40	ui-core	root screen virtual method: updates option grid state	low	vtable 0xfca40
+4858c	uiroot_invalidate	ui-core	root screen invalidate method	medium	uimgr_invalidate
+485ac	uiroot_open_playback	ui-core	switches to playback view of the current image	low	playback_set_view_mode, gallery_dcf_find
+486d0	uiroot_toggle_histogram	ui-core	toggles the histogram view	low	playback_show_histogram
+48730	uiroot_invalid_setting_text	ui-core	vtable wrapper returning the "Invalid setting" text	low	jump to 0x426ac
+48740	uiroot_on_message	ui-core	root screen handler for system messages (settings changes, numbering reset, profile name)	medium	dcf_reset_numbering, main_msg_dispatch
+48af4	uiroot_key_optgrid	ui-core	root key helper for the option grid	low	optgrid_revert
+48ba0	uiroot_open_overlay	ui-core	opens a playback overlay	low	playback_open_overlay
+48cac	uiroot_build_menus	ui-menu	builds the main/SET/debug menus ("Asm Setup", "Debug", "SetAcq", "Settings")	medium	strings, tables 0x1029b4/0x102dcc/0x102ecc/0x10316c
+48e84	uiroot_on_event	ui-menu	menu event dispatcher (msg 0x4e20): opens sub-dialogs and applies selections	medium	called from 0x4096c, many dialogs
+493bc	uiroot_key_back	ui-core	root key helper for back/escape	low	caller 0x497dc
+49474	uiroot_open_screen	ui-screens	factory that opens screens by id, including service pages and "SD Registers"; registers the update progress callback 0x49708	medium	calls all svcpage_*_init
+49630	updlog_append	update	appends a formatted line to updlog.txt on the SD card	high	strings "updlog.txt" "a+", fs_fopen/fwrite
+49694	uiroot_method_fca3c	ui-core	root screen virtual method	low	vtable 0xfca3c
+49708	update_progress_cb	update	progress callback of the update/overwrite process: shows message boxes 0x23-0x25 with percentage and logs to updlog.txt	medium	calls updlog_append, msgbox_show
+497dc	uiroot_on_key	ui-core	root screen key handler routing keys to overlays, histogram and menus	medium	uimgr_route_key
+49bec	uiroot_ctor_dup	ui-core	second copy of the root screen constructor (never run)	medium	identical to 0x4acbc
+4acbc	uiroot_ctor	ui-core	constructor of the root screen: creates screen manager, playback, service pages and menu widgets	high	called by ui_thread_ctor

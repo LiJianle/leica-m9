@@ -1,0 +1,92 @@
+# BF547 1.216 function ledger: addr<TAB>name<TAB>subsystem<TAB>purpose<TAB>confidence<TAB>evidence
+# Per-range results of the naming pass are in docs/bf547-names/*.tsv (same columns).
+42854	main_msg_dispatch	ui-core	dispatches system messages by id (0x40xx/0x50xx), calls menu/update/power handlers	medium	code
+68a50	beep_stop	beeper	stop the tone	high	emulator
+68a74	beep_start	beeper	start a tone: timer 0 PWM, PB8 to timer function, PE8 volume	high	emulator
+68d50	beep_sequence	beeper	play a sequence of tones	medium	emulator
+68da4	beep_task	beeper	beeper task: queue of {freq, duration, volume}	high	emulator
+6ba70	rtc_cs_off	rtc	clear PJ8 (clock chip select)	high	emulator
+6baa0	rtc_cs_on	rtc	set PJ8 (clock chip select)	high	emulator
+71448	ccddata_add_blemish	factory-data	adds BLEMSUB (<=16 KB) and BLEMISH (<=64 KB) entries to the sensor-board archive	high	code
+71d34	ccddata_sync	factory-data	compares the ccddata flash copy with the sensor-board EEPROM and recopies when the check words differ	high	code
+71e9c	ccd_eeprom_write	factory-data	writes the 256 KB sensor-board EEPROM (checksum, erase, program)	high	code
+72b02	power_hold_release	power	releases the power-hold line PB2 at the end of shutdown	high	emulator
+78a0c	shell_cmd_mount	debug-shell	handler of debug shell command "mount" (table built by 0x7b4fc)	high	command table
+78a1c	shell_cmd_umount	debug-shell	handler of debug shell command "umount" (table built by 0x7b4fc)	high	command table
+78a2c	shell_cmd_ccmd	debug-shell	handler of debug shell command "ccmd" (table built by 0x7b4fc)	high	command table
+78a3c	shell_cmd_connect	debug-shell	handler of debug shell command "connect" (table built by 0x7b4fc)	high	command table
+78a58	shell_cmd_disconnect	debug-shell	handler of debug shell command "disconnect" (table built by 0x7b4fc)	high	command table
+78a74	shell_cmd_lcdcheck	debug-shell	handler of debug shell command "lcdcheck" (table built by 0x7b4fc)	high	command table
+78a84	shell_cmd_lsdbg	debug-shell	handler of debug shell command "lsdbg" (table built by 0x7b4fc)	high	command table
+78ab0	shell_cmd_bftiming	debug-shell	handler of debug shell command "bftiming" (table built by 0x7b4fc)	high	command table
+78fd4	shell_cmd_lcdw	debug-shell	handler of debug shell command "lcdw" (table built by 0x7b4fc)	high	command table
+79030	shell_cmd_stemp	debug-shell	handler of debug shell command "stemp" (table built by 0x7b4fc)	high	command table
+79068	shell_cmd_datasrc	debug-shell	handler of debug shell command "datasrc" (table built by 0x7b4fc)	high	command table
+790b4	shell_cmd_gpio	debug-shell	handler of debug shell command "gpio" (table built by 0x7b4fc)	high	command table
+79150	shell_cmd_ws	debug-shell	handler of debug shell command "ws" (table built by 0x7b4fc)	high	command table
+791f4	shell_cmd_ps	debug-shell	handler of debug shell command "ps" (table built by 0x7b4fc)	high	command table
+793cc	shell_cmd_relb	debug-shell	handler of debug shell command "relb" (table built by 0x7b4fc)	high	command table
+79440	shell_cmd_updatebody	debug-shell	handler of debug shell command "updatebody" (table built by 0x7b4fc)	high	command table
+7947c	shell_cmd_bfcheck	debug-shell	handler of debug shell command "bfcheck" (table built by 0x7b4fc)	high	command table
+79560	shell_cmd_bfluts	debug-shell	handler of debug shell command "bfluts" (table built by 0x7b4fc)	high	command table
+795ec	shell_cmd_bfstatus	debug-shell	handler of debug shell command "bfstatus" (table built by 0x7b4fc)	high	command table
+79654	shell_cmd_bfsdram	debug-shell	handler of debug shell command "bfsdram" (table built by 0x7b4fc)	high	command table
+79750	shell_cmd_bfwqm	debug-shell	handler of debug shell command "bfwqm" (table built by 0x7b4fc)	high	command table
+797e8	shell_cmd_bfwwm	debug-shell	handler of debug shell command "bfwwm" (table built by 0x7b4fc)	high	command table
+7986c	shell_cmd_bfwbm	debug-shell	handler of debug shell command "bfwbm" (table built by 0x7b4fc)	high	command table
+798ec	shell_cmd_sleep	debug-shell	handler of debug shell command "sleep" (table built by 0x7b4fc)	high	command table
+79948	shell_cmd_dmastat	debug-shell	handler of debug shell command "dmastat" (table built by 0x7b4fc)	high	command table
+79968	shell_cmd_bfread	debug-shell	handler of debug shell command "bfread" (table built by 0x7b4fc)	high	command table
+799e8	shell_cmd_bfsetimage	debug-shell	handler of debug shell command "bfsetimage" (table built by 0x7b4fc)	high	command table
+79a24	shell_cmd_bfrqm	debug-shell	handler of debug shell command "bfrqm" (table built by 0x7b4fc)	high	command table
+79b24	shell_cmd_bfrwm	debug-shell	handler of debug shell command "bfrwm" (table built by 0x7b4fc)	high	command table
+79c24	shell_cmd_bfrbm	debug-shell	handler of debug shell command "bfrbm" (table built by 0x7b4fc)	high	command table
+79d0c	shell_cmd_bfid	debug-shell	handler of debug shell command "bfid" (table built by 0x7b4fc)	high	command table
+79d54	shell_cmd_stb	debug-shell	handler of debug shell command "stb" (table built by 0x7b4fc)	high	command table
+79e7c	shell_cmd_slideshow	debug-shell	handler of debug shell command "slideshow" (table built by 0x7b4fc)	high	command table
+79f3c	shell_cmd_song	debug-shell	handler of debug shell command "song" (table built by 0x7b4fc)	high	command table
+7a0d0	shell_cmd_sdlock	debug-shell	handler of debug shell command "sdlock" (table built by 0x7b4fc)	high	command table
+7a114	shell_cmd_beep	debug-shell	handler of debug shell command "beep" (table built by 0x7b4fc)	high	command table
+7a170	shell_cmd_setled	debug-shell	handler of debug shell command "setled" (table built by 0x7b4fc)	high	command table
+7a1a8	shell_cmd_drv	debug-shell	handler of debug shell command "drv" (table built by 0x7b4fc)	high	command table
+7a1bc	shell_cmd_bufstat	debug-shell	handler of debug shell command "bufstat" (table built by 0x7b4fc)	high	command table
+7a320	shell_cmd_ep	debug-shell	handler of debug shell command "ep" (table built by 0x7b4fc)	high	command table
+7a520	shell_cmd_ldoc	debug-shell	handler of debug shell command "ldoc" (table built by 0x7b4fc)	high	command table
+7a61c	shell_cmd_pt	debug-shell	handler of debug shell command "pt" (table built by 0x7b4fc)	high	command table
+7a6a0	shell_cmd_wparam	debug-shell	handler of debug shell command "wparam" (table built by 0x7b4fc)	high	command table
+7a714	shell_cmd_power	debug-shell	handler of debug shell command "power" (table built by 0x7b4fc)	high	command table
+7a7f8	shell_cmd_key	debug-shell	handler of debug shell command "key" (table built by 0x7b4fc)	high	command table
+7a820	shell_cmd_setting	debug-shell	handler of debug shell command "setting" (table built by 0x7b4fc)	high	command table
+7ad48	shell_cmd_vers	debug-shell	handler of debug shell command "vers" (table built by 0x7b4fc)	high	command table
+7adc4	shell_cmd_updatear	debug-shell	handler of debug shell command "updatear" (table built by 0x7b4fc)	high	command table
+7addc	shell_cmd_updatesd	debug-shell	handler of debug shell command "updatesd" (table built by 0x7b4fc)	high	command table
+7adf4	shell_cmd_lscard	debug-shell	handler of debug shell command "lscard" (table built by 0x7b4fc)	high	command table
+7aff0	shell_cmd_format	debug-shell	handler of debug shell command "format" (table built by 0x7b4fc)	high	command table
+7b064	shell_cmd_ured	debug-shell	handler of debug shell command "ured" (table built by 0x7b4fc)	high	command table
+7b084	shell_cmd_fw	debug-shell	handler of debug shell command "fw" (table built by 0x7b4fc)	high	command table
+7b100	shell_cmd_fr	debug-shell	handler of debug shell command "fr" (table built by 0x7b4fc)	high	command table
+7b168	shell_cmd_setprio	debug-shell	handler of debug shell command "setprio" (table built by 0x7b4fc)	high	command table
+7b1bc	shell_cmd_ccdinit	debug-shell	handler of debug shell command "ccdinit" (table built by 0x7b4fc)	high	command table
+7b1d4	shell_cmd_senon	debug-shell	handler of debug shell command "senon" (table built by 0x7b4fc)	high	command table
+7b20c	shell_cmd_adcr	debug-shell	handler of debug shell command "adcr" (table built by 0x7b4fc)	high	command table
+7b280	shell_cmd_adcw	debug-shell	handler of debug shell command "adcw" (table built by 0x7b4fc)	high	command table
+7b2fc	shell_cmd_dbg	debug-shell	handler of debug shell command "dbg" (table built by 0x7b4fc)	high	command table
+7b4fc	shell_init_commands	debug-shell	C++ static constructor: builds the debug shell command table (66 commands, 32-byte records name/usage/help/handler)	high	code
+7cf68	shell_cmd_sdtest	debug-shell	handler of debug shell command "sdtest" (table built by 0x7b4fc)	high	command table
+7d518	shell_cmd_rel	debug-shell	handler of debug shell command "rel" (table built by 0x7b4fc)	high	command table
+7d5a0	shell_cmd_broff	debug-shell	handler of debug shell command "broff" (table built by 0x7b4fc)	high	command table
+7d5d4	shell_cmd_fsfstat	debug-shell	handler of debug shell command "fsfstat" (table built by 0x7b4fc)	high	command table
+7d624	shell_cmd_galbuf	debug-shell	handler of debug shell command "galbuf" (table built by 0x7b4fc)	high	command table
+7d738	shell_cmd_rtc	debug-shell	handler of debug shell command "rtc" (table built by 0x7b4fc)	high	command table
+80b5c	msg_send_wait	rtos	send a message to a thread and wait for the reply	high	emulator M9_MSG_LOG
+80c38	msg_post	rtos	post a message to a thread mailbox (R0 mailbox, R1 message; first word = id)	high	emulator M9_MSG_LOG
+8375a	shell_tty_thread	debug-shell	opens /dev/tty0 and reads command lines for the debug shell	medium	string /dev/tty0
+900f8	gptimer_start	hw-timer	start a GP timer in PWM mode with interrupt for a timed wait	high	emulator
+90234	gptimer_isr	hw-timer	GP timer interrupt handler	high	emulator
+9e3dc	redboot_update_stub	update	"update redboot": only prints a warning and returns -14; RedBoot cannot be rewritten by this firmware	high	code
+9e400	upd_crc_check	update	checks the CRC of the update file	high	README
+b2604	bitrev	lib	bit-reverse a field (used for the LCD panel words)	high	emulator
+b2760	lcd_panel_reg_name	lcd-panel	returns the name of an LCD panel controller register (BRIGHT, CONTRAST, VCOMDC...)	high	emulator
+bccac	printf	libc	printf to the console	high	strings
+bf61c	memcpy	libc	memcpy	medium	usage
+bf6b4	memset	libc	memset	medium	usage

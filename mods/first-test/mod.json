@@ -1,0 +1,13 @@
+{
+  "name": "首次上机测试：简体「高级」→「过片」（主菜单第 4 项 Advance），繁体错字「相繼」→「相機」。两处都保持字节长度不变，翻译表大小不变。",
+  "base": "../../firmware/stock/m9-1_216.upd",
+  "base_sha256": "c3d30d7124abe6a3674cf2095719c178454b8773b1454cb70cf54ae468024da4",
+  "text": {
+    "zh_s": {
+      "Advance": "过片"
+    },
+    "zh": {
+      "Point camera\n at white surface\nand release shutter": "將相機對準\n白色表面拍攝"
+    }
+  }
+}

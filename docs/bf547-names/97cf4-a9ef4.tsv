@@ -1,0 +1,625 @@
+97cf4	ptp_card_fill_handle_list	usb-ptp	Fills a PTP object-handle array for files found on the SD card.	medium	called by 97dc4; calls 874bc/865a0 dir scan
+97dc4	ptp_card_get_handles_inner	usb-ptp	Common worker for SD-card GetObjectHandles enumeration.	medium	callers 97f24/97f68; calls 97cf4
+97e34	ptp_card_get_thumb	usb-ptp	SD-card storage GetThumb vtable method (builds path, calls thumbnail reader).	medium	vtable ff0e0 slot; calls 97bfc path builder
+97ee0	ptp_card_storage_ctor	usb-ptp	Constructor for the PTP SD-card storage object.	high	stores vtable ff0e0; callers 7e044/7e250
+97f24	ptp_card_get_handles_next	usb-ptp	Continues SD-card object-handle enumeration.	medium	vtable ff0f8; calls 97dc4 under lock bfa3c/bfa24
+97f68	ptp_card_get_object_handles	usb-ptp	SD-card GetObjectHandles implementation.	medium	vtable ff0f4; mask 0x3fff1f; calls 8640c/86790
+980f8	ptp_card_get_num_objects	usb-ptp	SD-card GetNumObjects implementation.	medium	vtable ff0f0; calls 8647c
+98200	ptp_card_delete_object	usb-ptp	Deletes an image file on the SD card on PTP DeleteObject.	medium	vtable ff118; returns 0x200d/0x2012; calls 86f68/86cb8/858c0
+982ec	ptp_card_get_object_begin	usb-ptp	Opens an SD-card file and reads the first chunk for PTP GetObject.	medium	vtable ff104; FS_FOpen "rb", FS_GetFileSize, FS_Read
+983dc	ptp_card_get_object_size	usb-ptp	Returns the size of an SD-card file for PTP.	medium	vtable ff100; FS_FOpen "rb"+FS_GetFileSize
+98478	ptp_card_build_dcim_path	usb-ptp	Builds the \DCIM\ path for an object handle.	medium	string "\DCIM\"; caller 98604
+98530	ptp_card_get_storage_info	usb-ptp	Fills PTP StorageInfo for the SD card.	medium	vtable ff0ec; storage type 4 / fs type 3
+98604	ptp_card_get_object_info	usb-ptp	Builds a PTP ObjectInfo dataset for an SD-card file.	medium	vtable ff0fc; "\DCIM"; FS_GetFileTime
+988f4	ptp_ramdisk_storage_ctor	usb-ptp	Constructor for the PTP RAMDISK storage object.	high	stores vtable ff144; callers 7fe34/800a0
+98928	ptp_ramdisk_set_storage_id	usb-ptp	Sets RAMDISK storage id; adjacent code is its GetNumObjects method.	low	caller 7eb3c; vtable ff144 neighbourhood
+989b8	ptp_ramdisk_get_object_next_chunk	usb-ptp	Returns next data chunk of a RAMDISK object for GetObject.	medium	vtable ff16c; calls 880e8/883e8/883c0
+98ba4	ptp_ramdisk_delete_object	usb-ptp	Deletes an image held in the RAM disk.	medium	vtable ff17c; calls 88528
+98c08	ptp_ramdisk_storage_get_thumb	usb-ptp	GetThumb for a RAMDISK image.	medium	vtable ff174; calls 880e8
+98c64	ptp_ramdisk_get_object_begin	usb-ptp	Starts GetObject transfer of a RAMDISK image.	medium	vtable ff168; calls 883e8/880e8
+98d9c	ptp_ramdisk_get_object_handle	usb-ptp	Returns the RAMDISK object handle under lock.	low	lock bfa3c/bfa24 only
+98dd8	ptp_ramdisk_reset_store	usb-ptp	RAMDISK storage reset/clear vtable method.	low	vtable ff178; calls 88528
+98e2c	ptp_ramdisk_get_storage_info	usb-ptp	Fills PTP StorageInfo for the RAMDISK store.	medium	vtable ff150; storage type 3
+98f00	ptp_ramdisk_get_object_info	usb-ptp	Builds PTP ObjectInfo for a RAMDISK image with capture date string.	medium	"%d%02d%02dT%02d%02d%02d" "\RAMDISK"
+993f8	ptp_msg_4bd_complete	usb-ptp	Handler for message 0x4bd in the PTP thread message table.	medium	table entry 104b84
+99424	ptp_post_msg_4bd	usb-ptp	Sends or posts message 0x4bd to the PTP thread.	medium	calls 825d0 msg send
+9948c	ptp_post_msg_4bc	usb-ptp	Posts message 0x4bc to the PTP thread.	low	msg id 0x4bc
+994e8	ptp_post_msg_4bb	usb-ptp	Posts message 0x4bb to the PTP thread.	low	msg id 0x4bb
+99538	ptp_post_msg_4ba	usb-ptp	Posts message 0x4ba to the PTP thread.	low	msg id 0x4ba
+99588	ptp_responder_thread_ctor	usb-ptp	Constructs the PTP responder thread object (16K stack).	medium	vtable ff1ac; stack 0x4000
+995dc	ptp_responder_thread_ctor2	usb-ptp	Second PTP responder ctor; also builds storage list and GetStorageIDs.	medium	vtables ff1ac/ff1f0
+997f4	ptp_storagelist_reset_all	usb-ptp	Calls reset on all 8 registered PTP storages.	medium	loop over 8 slots, virtual +0x34
+99824	ptp_storagelist_find_by_handle	usb-ptp	Finds the storage owning an object handle.	medium	virtual +0x54 per storage
+99860	ptp_storagelist_find_by_id	usb-ptp	Finds a storage by PTP storage id (plus dispatch wrappers).	medium	vtable ff1e8 list
+999bc	ptp_storagelist_get_object_handles	usb-ptp	Aggregates GetObjectHandles over all storages.	medium	loops storages
+99b24	ptp_storagelist_find_by_handle_mask	usb-ptp	Selects storage from handle high bits; contains dispatch wrappers.	low	handle & 0xe0000000 style mask
+99c08	ptp_storagelist_dispatch_by_handle	usb-ptp	Forwards a handle-based PTP operation to the owning storage.	low	virtual dispatch
+99cdc	ptp_propdesc_write_header	usb-ptp	Writes the DevicePropDesc header fields.	medium	returns 5 bytes
+99d00	ptp_datatype_size	usb-ptp	Returns byte size of a PTP datatype code.	high	jump table over UINT8..UINT64
+99d38	ptp_range_prop_ctor	usb-ptp	Constructor for a range-form device property (also reset helpers).	medium	vtable ff298
+99ddc	ptp_string_prop_reset	usb-ptp	Resets a string device property; next is its setter returning 0x201c.	medium	0x201c InvalidDevicePropValue
+99e60	ptp_string_prop_get_value	usb-ptp	Serialises a string property value.	medium	string prop vtable ff24c
+99e7c	ptp_string_prop_write_desc	usb-ptp	Writes DevicePropDesc for a string property.	medium	string prop vtable
+99edc	ptp_enum_prop_get_value	usb-ptp	Serialises an enum-form property value.	medium	enum prop vtable ff26c
+99f4c	ptp_enum_prop_write_desc	usb-ptp	Writes DevicePropDesc with enumeration form.	medium	form flag 2
+9a07c	ptp_range_prop_get_value	usb-ptp	Serialises a range-form property value.	medium	vtable ff298
+9a0a4	ptp_range_prop_write_desc	usb-ptp	Writes DevicePropDesc with range form (min/max/step).	medium	form flag 1
+9a110	ptp_read_int_by_size	usb-ptp	Reads an integer of given PTP datatype size from a buffer.	medium	uses 99d00
+9a160	ptp_range_prop_set_value	usb-ptp	Validates and sets a range property value.	medium	min/max/step check
+9a1cc	ptp_enum_prop_set_value	usb-ptp	Validates value against enum list and sets it.	medium	memcmp over list
+9a298	ptp_post_prop_changed	usb-ptp	Posts a DevicePropChanged notification message.	low	msg 0x4b0
+9a2f0	ptp_range_prop_ctor2	usb-ptp	Alternate range property ctor; adjacent string property ctor.	medium	vtables ff298/ff24c
+9a3e8	ptp_enum_prop_ctor	usb-ptp	Constructor for enum-form device properties.	high	vtable ff26c; 18 callers
+9a434	ptp_xport_start_event_read	usb-ptp	Starts the interrupt/bulk read for the PTP transport.	low	transport vtable ff2c4
+9a484	ptp_xport_phase_machine	usb-ptp	PTP USB transport command/data/response phase state machine; includes class requests.	medium	phases 2-5; bmRequestType 0x21/0xa1
+9a7c0	ptp_xport_event_dequeue	usb-ptp	Removes next pending PTP event from the ring.	low	ring of 16 entries
+9a7fc	ptp_xport_shutdown_request	usb-ptp	Requests transport shutdown via message.	low	msg 0x190
+9a850	ptp_xport_event_enqueue	usb-ptp	Queues a PTP event in a 16-entry ring.	medium	ring index mask 0xf
+9a8c8	ptp_xport_msg_4b2_handler	usb-ptp	Handles message 0x4b2 in PTP transport thread.	medium	msg table
+9a928	ptp_xport_post_4b3	usb-ptp	Posts message 0x4b3 to the transport thread.	low	msg 0x4b3
+9a968	ptp_xport_thread_start	usb-ptp	Creates the "ptp" transport thread; contains msg 0x4b3 handler.	high	string "ptp"; calls 8088c/bfee0
+9aaec	ptp_xport_post_4b6	usb-ptp	Completion callback posting message 0x4b6.	low	msg 0x4b6
+9ab34	ptp_xport_post_4b5	usb-ptp	Completion callback posting message 0x4b5.	low	msg 0x4b5
+9ab7c	ptp_xport_post_4b4	usb-ptp	Completion callback posting message 0x4b4.	low	msg 0x4b4
+9abc4	ptp_xport_msg_4b7_handler	usb-ptp	Handles message 0x4b7, dispatching by code.	medium	msg 0x4b7
+9ac4c	ptp_xport_msg_4b4_handler	usb-ptp	Handles USB transfer-complete message 0x4b4.	medium	msg 0x4b4
+9acd8	ptp_xport_ctor	usb-ptp	Constructor of the PTP USB transport object.	high	vtable ff2c4
+9ad58	ptp_xport_ctor2	usb-ptp	Second constructor variant of the PTP transport.	medium	vtable ff2c4
+9add8	ptp_xport_class_request	usb-ptp	Handles still-image class control requests (cancel/reset/status).	low	class request codes
+9aef4	msc_next_lun_number	usb-msc	Returns the next free mass-storage LUN number.	low	global counter
+9af10	msc_sense_code_to_key	usb-msc	Maps an internal ASC code to a SCSI sense key.	medium	lookup of sense values
+9af90	msc_set_data_window	usb-msc	Sets data buffer pointer/length for a SCSI data phase (plus small helpers).	low	struct field stores
+9afec	msc_virtual_rw_read	usb-msc	Wrapper calling LUN virtual +0x34 with direction 0.	low	icall +0x34
+9b008	msc_virtual_rw_write	usb-msc	Wrapper calling LUN virtual +0x34 with direction 1.	low	icall +0x34
+9b024	msc_lun_field_wrapper_e0758	usb-msc	Thin wrapper into USB stack helper e0758.	low	calls e0758
+9b038	msc_lun_field_wrapper_e07a4	usb-msc	Thin wrapper into USB stack helper e07a4.	low	calls e07a4
+9b04c	msc_lun_field_wrapper_e07f4	usb-msc	Thin wrapper into USB stack helper e07f4.	low	calls e07f4
+9b060	msc_lun_field_wrapper_e0844	usb-msc	Thin wrapper into USB stack helper e0844.	low	calls e0844
+9b074	msc_lun_field_wrapper_e0894	usb-msc	Thin wrapper into USB stack helper e0894.	low	calls e0894
+9b0b8	msc_lun_base_init_vtbl	usb-msc	Installs the base LUN vtable.	medium	vtable ff308
+9b0d0	msc_build_mode_sense6	usb-msc	Builds a MODE SENSE(6) response header.	medium	4-byte header, WP bit
+9b110	msc_cmd_mode_sense	usb-msc	Handles SCSI MODE SENSE.	medium	calls 9b0d0
+9b160	msc_build_read_format_capacities	usb-msc	Builds READ FORMAT CAPACITIES response.	medium	capacity list header
+9b1f4	msc_cmd_read_format_capacities	usb-msc	Handles SCSI READ FORMAT CAPACITIES.	medium	calls 9b160
+9b250	msc_build_read_capacity10	usb-msc	Builds READ CAPACITY(10) response (last LBA, block size).	medium	big-endian store
+9b2f0	msc_cmd_read_capacity	usb-msc	Handles SCSI READ CAPACITY(10).	medium	calls 9b250
+9b34c	msc_build_request_sense	usb-msc	Builds fixed-format REQUEST SENSE data.	medium	response code 0x70
+9b3b0	msc_build_inquiry	usb-msc	Builds SCSI INQUIRY data with vendor/product/revision strings.	high	"%-*.*s%-*.*s%u%03u%-*.*s"
+9b4fc	msc_lun_init_buffers	usb-msc	Initialises LUN sense/data buffers.	low	field init
+9b56c	msc_lun_ctor	usb-msc	Mass-storage LUN constructor.	medium	vtable ff308
+9b5a0	msc_lun_ctor2	usb-msc	Second LUN constructor variant.	medium	vtable ff308
+9b5d4	msc_cmd_inquiry	usb-msc	Handles SCSI INQUIRY.	medium	calls 9b3b0
+9b5f8	msc_cmd_read_write10	usb-msc	Handles READ(10)/WRITE(10): computes LBA and block count, starts transfer.	low	CDB byte decoding
+9b754	msc_cmd_read_data	usb-msc	Continues a sector data transfer.	low	virtual sector I/O
+9b7e4	msc_cmd_test_unit_ready	usb-msc	Handles TEST UNIT READY, reporting no-medium/medium-changed.	medium	ASC 0x3a/0x28
+9b86c	msc_cmd_request_sense	usb-msc	Handles REQUEST SENSE; followed by SD sector write/read thunks.	medium	thunks to a877c/a8704
+9b8e8	msc_sd_get_num_sectors	usb-msc	SD LUN: returns sector count from emFile device info.	medium	FS_STORAGE_GetDeviceInfo
+9b924	msc_sd_get_sector_size	usb-msc	SD LUN: returns bytes per sector.	medium	FS_STORAGE_GetDeviceInfo
+9b960	msc_sd_get_capacity	usb-msc	SD LUN: returns capacity information.	medium	device info
+9b9bc	msc_sd_capacity_wrapper_a	usb-msc	Wrapper over SD LUN capacity query.	low	thin wrapper
+9b9d4	msc_sd_capacity_wrapper_b	usb-msc	Wrapper over SD LUN capacity query.	low	thin wrapper
+9b9ec	msc_sd_capacity_wrapper_c	usb-msc	Wrapper over SD LUN capacity query.	low	thin wrapper
+9ba04	msc_sd_is_mounted	usb-msc	SD LUN: checks whether the card volume is mounted.	medium	calls FS_IsVolumeMounted a905c
+9ba20	msc_sd_volume_exists	usb-msc	SD LUN: checks the volume name exists.	medium	calls FS__FindVolumeByName a83e4
+9ba3c	msc_sd_is_ready	usb-msc	SD LUN: medium present and ready check.	medium	combines 9ba04/9ba20
+9ba68	msc_sd_lun_dtor	usb-msc	SD LUN destructor.	medium	vtable ff378
+9baa8	msc_sd_lun_init_vtbl	usb-msc	Installs SD LUN vtable.	medium	vtable ff378
+9bac4	msc_sd_lun_ctor	usb-msc	SD-card LUN constructor.	medium	via 9b5a0
+9bae8	msc_sd_lun_ctor2	usb-msc	SD-card LUN constructor variant.	medium	via 9b5a0
+9bb0c	msc_set_global_flags	usb-msc	Sets mass-storage debug/global flags.	low	globals 0x2b6268/0x2b6264; called from shell_cmd_dbg
+9bb2c	msc_find_lun_by_number	usb-msc	Looks up a LUN object by number.	medium	list walk
+9bb64	msc_get_lun_or_sense	usb-msc	Gets LUN or sets sense "invalid LUN".	medium	ASC 0x25
+9bbb4	msc_get_lun_sense_ptr	usb-msc	Returns sense data pointer of a LUN.	low	field access
+9bbde	msc_add_lun_to_list	usb-msc	Registers a LUN in the dispatcher list.	low	list insert
+9bc30	msc_init_lun_array	usb-msc	Initialises the LUN array.	low	loop init
+9bc70	msc_reset_all_luns	usb-msc	Resets all LUNs; adjacent dispatcher dtor.	low	vtable ff3e8
+9bcdc	msc_dispatcher_ctor	usb-msc	Constructor of the SCSI command dispatcher.	medium	vtable ff3e8
+9bd0c	msc_lun_cmd_thunk_1	usb-msc	Finds LUN then calls write-direction wrapper.	low	9bb64+9b008
+9bd3c	msc_lun_cmd_thunk_2	usb-msc	Finds LUN then calls a LUN method wrapper.	low	9bb64
+9bd6c	msc_lun_cmd_thunk_3	usb-msc	Finds LUN then calls a LUN method wrapper.	low	9bb64
+9bd9c	msc_lun_cmd_thunk_4	usb-msc	Finds LUN then calls a LUN method wrapper.	low	9bb64
+9bdcc	msc_lun_cmd_thunk_5	usb-msc	Finds LUN then calls a LUN method wrapper.	low	9bb64
+9bdfc	msc_lun_cmd_thunk_6	usb-msc	Finds LUN then calls a LUN method wrapper.	low	9bb64
+9be2c	msc_lun_cmd_thunk_7	usb-msc	Finds LUN then calls a LUN method wrapper.	low	9bb64
+9be5c	msc_scsi_handler_e0a3c	usb-msc	SCSI command handler: parses CDB via e0a3c then calls LUN method.	low	vtable ff408; uses thunk 9bd6c
+9bef4	msc_scsi_handler_e09f8	usb-msc	SCSI command handler: parses CDB via e09f8 then calls LUN method.	low	vtable ff404
+9bfcc	msc_scsi_handler_e09b4	usb-msc	SCSI command handler: parses CDB via e09b4 then calls LUN method.	low	vtable ff400
+9c098	msc_scsi_handler_e0970	usb-msc	SCSI command handler: parses CDB via e0970 then calls LUN method.	low	vtable ff3f8
+9c184	msc_scsi_handler_e092c	usb-msc	SCSI command handler: parses CDB via e092c then calls LUN method.	low	vtable ff3fc
+9c238	msc_scsi_handler_e08e8	usb-msc	SCSI command handler checking a 32-bit CDB field before LUN call.	low	calls e08e8
+9c2bc	msc_scsi_handler_lun_list	usb-msc	SCSI handler that walks a LUN's sub-list for a matching code.	low	calls 9bb64
+9c40c	msc_scsi_handler_e0b4c	usb-msc	SCSI command handler: parses CDB via e0b4c.	low	calls e0b4c
+9c514	msc_scsi_handler_e0b08	usb-msc	SCSI command handler: parses CDB via e0b08.	low	vtable ff414
+9c5d8	msc_scsi_handler_e0ac4	usb-msc	SCSI command handler: parses CDB via e0ac4.	low	calls e0ac4
+9c6e4	msc_scsi_handler_e0a80	usb-msc	SCSI command handler: parses CDB via e0a80.	low	vtable ff40c
+9c7f8	msc_dispatcher_init_table	usb-msc	Initialises dispatcher with a 10-entry command table.	low	vtable ff3e8; table 0x104c60
+9c85c	msc_dispatcher_global_init	usb-msc	Global dispatcher init used by USB mode setup.	low	callers 94fe4/950a8; table 104c60
+9c8c0	usb_descriptor_obj_ctor	drv-usb	Constructor for a USB descriptor holder object (two copies).	low	vtable fbcbc; callers 7de64/7de9c
+9c908	usb_build_config_descriptor	drv-usb	Assembles a configuration descriptor from a 9-byte header plus interfaces.	low	memcpy 9 bytes; caller 9cae8
+9ca20	usb_build_string_descriptor	drv-usb	Builds a USB string descriptor (bLength=2n+2, type 3).	medium	type byte 3
+9cae8	usb_get_descriptor	drv-usb	Returns device/config/qualifier/other-speed descriptor by type.	medium	types 1,2,6,7
+9cb9c	usb_interface_ctor	drv-usb	Constructor of a USB interface object (two copies).	low	vtable ff428; callers 7da28/7dac4
+9cc0c	usb_interface_enable	drv-usb	Calls enable on interface then its endpoint object.	low	virtual +8 chain
+9cc54	usb_interface_reset_endpoints	drv-usb	Iterates interface endpoints calling a virtual reset.	low	loop over [+8] array
+9cc90	usb_find_endpoint_by_address	drv-usb	Finds endpoint object matching an endpoint address.	medium	compares [obj+4]
+9ccd2	usb_get_status_stub	drv-usb	Returns status bytes (1,0) / forwards to active config.	low	writes 1,0
+9cd1c	usb_set_configuration	drv-usb	Switches the active configuration object.	low	caller 7dac4; virtual +0x2c/+0x30
+9cdcc	usb_set_feature_flag	drv-usb	Sets a device feature flag, notifying controller.	low	calls 9ddd0
+9ce30	usb_interface_disconnect	drv-usb	Tears down the active configuration.	low	virtual +0x38
+9cea4	usb_endpoint_ctor	drv-usb	Constructor of a USB endpoint object (two copies).	medium	vtable ff470
+9cf80	usb_ep_set_stall	drv-usb	Sets/clears stall on an endpoint via controller.	low	virtual +0x34
+9cfd8	usb_ep_cancel_transfer	drv-usb	Cancels a pending endpoint transfer.	low	virtual +0x44
+9d02c	usb_ep_set_callback	drv-usb	Stores completion callback for an endpoint.	low	fields +0x30/+0x34
+9d060	usb_ep_set_halt	drv-usb	Sets endpoint halt state.	low	virtual +0x3c; byte +0xd
+9d0a8	usb_ep_start_transfer	drv-usb	Starts a transfer on an endpoint with buffer/length.	low	virtual +0x38
+9d130	usb_nop_stub	drv-usb	Empty stub.	low	1 instruction
+9d132	usb_return_zero_stub	drv-usb	Returns 0.	low	R0=0
+9d140	usb_ctrl_invoke_completion	drv-usb	Invokes a stored member-function completion for control transfer.	low	fields +0x78/+0x7c
+9d194	usb_ctrl_clear_completion	drv-usb	Clears stored control completion.	low	zeroes +0x38/+0x78/+0x7c
+9d1ac	usb_ctrl_set_state_wrapper	drv-usb	Wrapper to control state setter.	low	jumps 9d0f4
+9d1bc	usb_ctrl_handler_list_by_type	drv-usb	Returns handler list for standard/class/vendor/other requests.	medium	switch on 0..2
+9d1ec	usb_ctrl_dispatch_setup	drv-usb	Dispatches a SETUP packet to registered handlers by request type.	medium	bmRequestType>>5 & 3
+9d2fc	usb_ctrl_unregister_handler	drv-usb	Removes a handler from a request handler list.	low	list unlink
+9d348	usb_config_desc_iterate	drv-usb	Walks 9-byte interface descriptors in a configuration.	low	stride 9
+9d414	usb_ep_out_received_debug	drv-usb	Debug-prints OUT data size and dumps it.	medium	"Received Out-Data: %d Byte"
+9d4b4	usb_device_ctor	drv-usb	Constructor of the USB device/control object.	medium	vtable ff49c; callers 7da28/7dac4
+9d664	usb_ctrl_std_get_descriptor	drv-usb	Handles standard GET_DESCRIPTOR in addressed/configured state.	low	state 5 check; err -0x374d
+9d790	usb_ctrl_std_set_request	drv-usb	Handles a standard SET request (address/config).	low	err -0x374e
+9d800	usb_ctrl_setup_handler	drv-usb	Main control-endpoint SETUP processing.	low	large; reads setup at +0x70
+9db90	usb_ctrl_register_handlers	drv-usb	Registers an array of request handlers.	low	stride 0x18
+9dbdc	usb_device_reset_endpoints	drv-usb	Resets all endpoints after bus reset.	low	calls 9cc90
+9dd60	usb_ctrl_status_in_stage	drv-usb	Completes control transfer with IN status stage.	low	state table 0x960
+9ddd0	usb_ctrl_status_out_stage	drv-usb	Completes control transfer with OUT status stage.	low	state table 0x960
+9de2c	usb_bulk_ep_start_read	drv-usb	Starts a bulk OUT transfer if idle.	low	err -0x37dd busy
+9de98	usb_bulk_out_ep_ctor	drv-usb	Bulk OUT endpoint constructor.	low	vtable ff4b0
+9deb8	usb_bulk_out_ep_ctor2	drv-usb	Bulk OUT endpoint constructor variant.	low	vtable ff4b0
+9ded8	usb_bulk_ep_start_write	drv-usb	Starts a bulk IN transfer if idle.	low	err -0x37dd busy
+9df5c	usb_bulk_ep_transfer_wrapper	drv-usb	Transfer wrapper handling length -1/zero-length packet.	low	jumps 9cf0c
+9df90	usb_bulk_in_ep_ctor	drv-usb	Bulk IN endpoint constructor (address|0x80).	low	vtable ff4e0
+9dfb0	usb_bulk_in_ep_ctor2	drv-usb	Bulk IN endpoint constructor variant.	low	vtable ff4e0
+9dff8	key_sequence_init	ui-core	Initialises a (key,count) sequence detector with callback.	low	callers 404b8/40c2c/40804
+9e020	key_sequence_reset	ui-core	Resets sequence detector progress.	low	zeroes +0xc/+0x10
+9e034	key_sequence_feed	ui-core	Feeds an input code; fires callback when whole sequence matched.	low	callback at +8
+9e0bc	build_date_get_year	misc	Returns build year from parsed build date.	medium	0x2b626c+8
+9e0d0	build_date_get_month	misc	Returns build month.	medium	0x2b626c+4
+9e0e4	build_date_get_day	misc	Returns build day.	medium	0x2b626c+0
+9e0f8	build_time_get_hour	misc	Returns build hour.	medium	0x2b626c+0xc
+9e10c	build_time_get_minute	misc	Returns build minute.	medium	0x2b626c+0x10
+9e120	build_time_get_second	misc	Returns build second.	medium	0x2b626c+0x14
+9e134	parse_time_hms	misc	Parses "%d:%d:%d" time string.	high	"%d:%d:%d"
+9e160	parse_time_hms_wrapper	misc	Wrapper to parse_time_hms.	low	jumps 9e134
+9e16c	parse_date_mdy	misc	Parses "Mon d yyyy" date with month-name table.	high	"%s %d %d" "Jan".."Dec"
+9e2f4	parse_date_mdy_wrapper	misc	Wrapper to parse_date_mdy.	low	jumps 9e16c
+9e300	build_datetime_init	misc	Fills build date/time struct from __DATE__/__TIME__.	high	"Nov  2 2017" "11:50:11"
+9e378	build_datetime_static_init	misc	Static initializer for build date struct.	medium	0x2b626c via 9e350
+9e38c	build_datetime_init2	misc	Duplicate build date/time initializer.	medium	"Nov  2 2017"
+9e3dc	redboot_update_stub	update	Stub for RedBoot update; returns an error without doing anything.	high	known anchor; returns -14
+9e400	upd_crc_check	update	Reads an update file in chunks and accumulates a CRC, failing on mismatch.	high	known anchor; FS_Read + d3300 CRC
+9e468	upd_file_crc_verify	update	Opens an update file, checks trailing magic 0x12345678, then CRC-verifies it.	medium	FS_FOpen "rb", FS_FSeek size-8, 0x12345678
+9e508	upd_rules_check	update	Loads an XML/config document and checks it has a RULES section.	medium	string "RULES"; calls 8170c/80664/807c0
+9e568	upd_parse_range_rule	update	Evaluates a range (min/max) or id/value rule against a hardware value.	medium	"range" "min" "max" "id" "value"
+9e698	upd_parse_component	update	Finds a component/file entry by name whose rules match and copies its file name.	medium	"component" "name" "file"; writes 0x2b6284
+9e77c	upd_ctor	update	Constructor of the card-update object (path string buffer).	medium	vtable ff510; strbuf init
+9e7c4	upd_write_partition	update	Writes an image buffer to a flash partition (FLASH WRITE).	medium	calls 8208c then 820bc; caller 77b2c
+9e818	upd_from_card	update	Reads each component file from card and passes it to its flash handler.	high	"*** Updating from Card" "%s: update: %d"
+9e904	upd_process_rules	update	Verifies update package, evaluates RULES, and runs per-component update handlers.	high	"update %s: %d"; calls 9e468/806dc/9e698
+9eab8	upd_find_update_file	update	Searches card root for newest "<name>-<maj>_<min>.<ext>" update file.	high	"%s-%%d_%%d.%s" FS_FindFirstFile/NextFile
+9ed20	upd_delete_update_files	update	Deletes found update files from the card.	high	"deleting %s"; FS_Remove
+9eda4	upd_check_card_for_update	update	Looks for an update file on the card and starts the update if present (adjacent ctor copy).	medium	calls 9eab8; callers 41614, shell_cmd_vers
+9ee78	geom_line_x_at_y	graphics	Integer line interpolation helper with rounding division.	low	arithmetic only; b4a24 div
+9eed0	geom_line_endpoints	graphics	Computes clipped line endpoints by integer interpolation; next is a zeroing init.	low	arithmetic; b4a4c div
+9ef9c	cmdfile_base_init	debug-shell	Base initialiser for the command-list file object.	low	callers 7891c/78994
+9efb8	cmdfile_ctor	debug-shell	Constructor of the command-list file object.	medium	vtable ff534
+9efe0	cmdfile_ctor2	debug-shell	Constructor variant of the command-list file object.	medium	vtable ff534; callers 7891c/78994
+9f008	cmd_line_length	debug-shell	Returns length of a line up to newline/NUL (max 128).	low	loop 0x80, '\n'
+9f030	cmdfile_exec_line	debug-shell	Executes one command line unless it is a '#' comment; next closes file.	medium	'#' 0x23 check; calls 834f8
+9f070	cmdfile_fill_buffer	debug-shell	Refills the line buffer from the command file.	medium	FS_Read a81cc
+9f0c0	cmdfile_read_line	debug-shell	Reads one newline-terminated line from the command file.	medium	'\n' scan; calls 9f070
+9f194	cmdfile_create	debug-shell	Creates the command-list file for writing.	medium	FS_FOpen "wb"
+9f1e0	cmdfile_close	debug-shell	Closes the command-list file.	medium	FS_FClose
+9f204	cmdfile_open	debug-shell	Opens the command-list file for update.	medium	"rb+"
+9f27c	cmdfile_list	debug-shell	Prints contents of the command-list file.	high	"Contents of File %s"
+9f2ec	cmdfile_run	debug-shell	Executes all commands in the command-list file.	medium	caller 78780
+9f344	cmdfile_add	debug-shell	Appends a command line to the command-list file.	medium	caller 9f4c8 "add"
+9f41c	cmdfile_remove	debug-shell	Removes a command line from the command-list file.	medium	caller 9f4c8 "remove"
+9f4c8	shell_cmd_cmdlist	debug-shell	Shell command managing the command list (list/add/remove).	high	"list" "add" "remove"
+9f5cc	re_chset	libc	Sets a character bit in the regex character-class bitmap.	medium	bitmap 0x2b67b4, bit table f0b78
+9f604	re_comp	libc	Compiles a regular expression into NFA code.	high	regex error strings
+9fac8	re_subs	libc	Expands '&' and '\n' references after a regex match.	medium	'&' '\\' handling; 0x2bc65c
+9fb98	re_stub	libc	Empty stub in regex module.	low	RTS only
+9fba4	re_pmatch	libc	Recursive regex pattern matcher.	medium	recursive
+9fe00	re_exec	libc	Executes compiled regex against a string.	medium	calls 9fba4
+9feac	regex_unlock	libc	Releases the regex module mutex.	medium	mutex 0x2bc648 bfa24
+9fec0	regex_lock	libc	Lazily creates and locks the regex module mutex; next is a pair init.	medium	mutex 0x2bc648 bfe34/bfa3c
+9ff04	strview_init	misc	Initialises a (pointer,length) pair.	medium	two stores
+9ff14	xor_cipher_cyclic	misc	XORs data with a repeating key.	medium	b4a6c modulo key length; callers 81544/81624
+9ff6c	strbuf_assign	misc	Copies/append a string into a bounded {buf,len,cap} buffer.	high	33 callers; NUL-terminates
+9ffd8	strbuf_append_n	misc	Appends at most n chars to a bounded string buffer.	medium	cap-1 limit
+a0078	strbuf_append	misc	Appends a C string to a bounded string buffer.	medium	calls 9ffd8
+a008c	strbuf_to_upper	misc	Uppercases a string buffer in place; next lowercases.	medium	'a'..'z' -0x20
+a017c	strbuf_static_init	misc	Static initialiser stub for the string-buffer module.	low	jumps a0140
+a0190	strview_length	misc	Lazily computes and caches string length.	medium	strlen bb374; -1 sentinel
+a01fc	strview_equals	misc	Compares a string view with a C string.	medium	strcmp bb224
+a020c	strbuf_appendf	misc	Appends printf-formatted text to a bounded string buffer.	medium	vsnprintf c5a48
+a0268	strbuf_ends_with	misc	Tests whether buffer ends with a given suffix.	medium	strstr-like bb6a4
+a02c0	strbuf_starts_with	misc	Tests prefix/contains and builds concatenations in a static buffer.	medium	bb6a4; static 0x2b67c8
+a03dc	strbuf_concat_tmp	misc	Concatenates two strings into a static 256-byte buffer.	medium	static 0x2b67c8, cap 0x100
+a0440	fs_nop_stub	fs	Empty stub.	low	RTS
+a044c	fs_set_init_flag	fs	Sets a filesystem global flag to 1.	low	0x2b68e0
+a0464	fat_chk_is_eoc	fs	Checks whether a FAT entry is end-of-chain for FAT12/16/32.	medium	0xfff/0xffff/-1 by FAT type
+a04c4	fat_chk_valid_sfn	fs	Validates an 8.3 short file name for CheckDisk.	medium	11 chars; a2354
+a0524	fat_chk_dir_entry_matches	fs	Checks a directory entry name and start cluster.	low	memcmp 11; a37a4
+a056c	fat_chk_create_found_dir	fs	Creates the FOUND directory used by CheckDisk.	high	"FOUND"
+a0684	fat_chk_make_chk_filename	fs	Builds lost-chain recovery name FILEnnnn.CHK.	high	"FILE%04d.CHK"
+a07b4	fat_chk_fix_file_size	fs	Fixes size/cluster fields of a directory entry during CheckDisk.	medium	a3544/a5a48/a3b00
+a07f0	fat_chk_check_file	fs	Checks a file cluster chain, saving lost chains.	medium	CheckDisk helper
+a0a7c	fat_chk_check_dir	fs	Recursively checks a directory during CheckDisk.	medium	recursive
+a0e98	fs_fat_checkdisk	fs	FS_FAT_CheckDisk entry point.	medium	called by a92f8
+a128c	fs_fat_closedir	fs	FS_FAT_CloseDir.	medium	FAT API table
+a12a0	fs_fat_readdir	fs	FS_FAT_ReadDir.	medium	FAT API table
+a12f0	fs_fat_removedir	fs	FS_FAT_RemoveDir.	medium	calls a3858
+a13a0	fs_fat_opendir	fs	FS_FAT_OpenDir.	medium	FAT API table
+a1440	fat_create_dir_ex	fs	Creates a directory cluster with "." and ".." entries.	medium	"." ".."
+a1570	fs_fat_createdir	fs	FS_FAT_CreateDir.	medium	calls a1440
+a15f4	fs_fat_setdirentryinfo	fs	FS_FAT_SetDirEntryInfo (attributes/times).	medium	FAT API
+a16dc	fs_fat_getdirentryinfo	fs	FS_FAT_GetDirEntryInfo.	medium	FAT API
+a17c4	fs_fat_getdiskinfo	fs	FS_FAT_GetDiskInfo (free/total clusters).	medium	FAT API
+a1864	fat_format_write_bpb	fs	Writes FAT boot sector/FATs/root during format.	high	"MSWIN4.1"
+a1da4	fat_format_auto_params	fs	Determines format parameters from device size.	medium	table f0bbc; a6ec8
+a1e50	fat_format_sd_params	fs	Computes SD-card-specific format geometry.	medium	calls a1da4/a1864
+a1ef4	fs_fat_format	fs	FS_FAT_Format.	medium	calls a1da4
+a1f98	fs_sd_format_inner	fs	FS__SD_Format: SD-association compliant format.	medium	table f0c24
+a228c	fs_format_sd	fs	FS_FormatSD public API (erases card).	medium	lock + a1f98
+a22bc	fat_nop_stub	fs	Empty stub in FAT module.	low	RTS
+a22c8	fat_calc_fat_sector	fs	Computes the FAT sector/offset holding a cluster entry.	low	callers a2668/a299c/a2eb8
+a22fc	fat_bytes_to_clusters	fs	Converts a byte count to clusters.	low	divide b4a4c; caller a27f4
+a2314	fat_determine_fat_type	fs	Determines FAT12/16/32 from cluster count.	low	callers a1f98/a2fc4
+a233c	fat_cluster_to_sector	fs	Converts a cluster number to its first sector.	medium	9 instr; many FAT callers
+a2354	fat_is_valid_sfn_char	fs	Checks a character is valid in a short file name.	low	callers a04c4/a3480
+a2390	fat_sfn_to_name	fs	Converts an 8.3 directory entry name to a dotted string.	low	caller a25c8
+a23fc	fs_fat_finddirentry	fs	FS_FAT_FindDirEntry via the directory API table.	medium	table f0dac
+a2464	fat_cluster_to_sector_wrapper	fs	Wrapper around cluster-to-sector conversion.	low	calls a233c
+a2488	fat_sfn_create_dir_entry	fs	_SFN_CreateDirEntry: allocates and fills a new 8.3 entry.	medium	calls a3480/a36e0
+a24f8	fat_sfn_find_dir_entry	fs	_SFN_FindDirEntry.	medium	calls a369c
+a2510	fat_zero_cluster	fs	Fills a cluster with zeros on the medium.	medium	memset + a6af8 write
+a2564	fat_dir_entry_get_info	fs	Extracts size/cluster/time from a directory entry.	low	LoadU16LE/U32LE
+a25c8	fat_sfn_read_dir_entry_info	fs	_SFN_ReadDirEntryInfo for directory listing.	medium	calls a2390/a2564
+a2658	fat_set_fat_sector	fs	Selects the FAT sector in the sector buffer.	low	calls a7dbc
+a2668	fat_read_fat_entry	fs	Reads a FAT12/16/32 entry for a cluster.	medium	callers a0464 etc.
+a2740	fat_walk_chain_n	fs	Follows a cluster chain N links.	low	calls a2668
+a279c	fat_follow_chain	fs	Follows a chain to a requested cluster index.	low	calls a2668
+a27f4	fat_goto_file_cluster	fs	Positions a file object on the cluster for its current offset.	medium	callers FS_FAT_Read/Write
+a28cc	fat_follow_chain_wrapper	fs	Wrapper around chain following.	low	calls a279c
+a28e8	fat_get_next_cluster	fs	Returns the next cluster in a chain.	low	calls a28cc
+a2924	fat_find_free_cluster	fs	Scans the FAT for a free cluster.	medium	calls a2668
+a299c	fat_write_fat_entry	fs	Writes a FAT entry (all FAT copies).	medium	FAT12/16/32
+a2b7c	fat_mark_cluster	fs	Writes one FAT entry value.	low	calls a299c
+a2b94	fat_link_cluster	fs	Links a new cluster into a chain.	low	calls a299c/a2b7c
+a2bc0	fat_alloc_cluster	fs	Allocates a free cluster and links it.	medium	calls a2924/a2b94
+a2bec	fat_alloc_cluster_chain	fs	Allocates a contiguous run of clusters.	low	calls a2bc0/a2b7c
+a2c64	fat_preallocate_file	fs	Locks volume and preallocates zeroed clusters for a file.	low	FS lock, automount, memset, write
+a2d54	fs_journal_open	fs	Opens the journal file.	medium	"Journal.dat"
+a2db4	fs_journal_create	fs	Creates and preallocates the journal file.	medium	"Journal.dat"
+a2eb8	fat_free_cluster_chain	fs	Frees all clusters of a chain.	medium	caller a3858
+a2fc4	fs_fat_checkbpb	fs	Validates the BPB and fills FAT volume info at mount.	medium	calls a2314
+a31f0	fat_move_entry	fs	Moves a directory entry to another directory.	low	caller a3330
+a3330	fs_fat_move	fs	FS_FAT_Move.	medium	calls a31f0
+a33c4	fat_dirpos_init	fs	Initialises a directory iteration position.	medium	many dir callers
+a33f8	fat_dirpos_increment	fs	Advances a directory iteration position.	medium	many dir callers
+a340c	fat_make_sfn	fs	Builds an 11-char 8.3 name from a file name.	low	memset; caller a3480
+a3480	fat_find_entry_in_dir	fs	Searches a directory for a named 8.3 entry.	medium	".." handling
+a3544	fat_get_dir_entry_at	fs	Reads the directory entry at a position.	medium	many callers
+a3618	fat_find_path_dir	fs	Resolves a path component by component.	medium	memcmp bb0e8
+a369c	fat_find_path_wrapper	fs	Wrapper resolving a directory path.	low	calls a3618
+a36e0	fat_alloc_dir_entry	fs	Finds or extends a directory for a free entry.	medium	calls a2bc0
+a37a4	fat_get_first_cluster	fs	Reads first cluster number from a directory entry.	medium	LoadU16LE hi/lo
+a37d0	fat_find_path	fs	Finds the directory entry for a full path.	medium	FAT internal
+a3858	fat_delete_entry	fs	Deletes a directory entry and frees its chain.	medium	calls a2eb8
+a38bc	fs_fat_open	fs	FS_FAT_Open (create/truncate/open file).	medium	FAT API
+a3b00	fat_dir_entry_set_cluster	fs	Stores the first-cluster fields of a directory entry.	low	StoreU16LE
+a3b28	fat_write_dir_entry	fs	Writes a new directory entry with name, attrib, time.	medium	FAT internal
+a3b98	fat_create_entry_wrapper	fs	Finds slot and writes a new directory entry.	low	calls a3480/a3b28
+a3bdc	fs_fat_read	fs	FS_FAT_Read (file data read).	medium	FAT API
+a3dc8	fs_fat_rename	fs	FS_FAT_Rename; adjacent SetEndOfFile.	medium	FAT API
+a3ee4	fat_find_volume_label_entry	fs	Locates the volume-label entry in root dir.	low	callers a3f48/a4030
+a3f48	fs_fat_setvolumelabel	fs	FS_FAT_SetVolumeLabel.	medium	FAT API
+a4030	fs_fat_getvolumelabel	fs	FS_FAT_GetVolumeLabel.	medium	FAT API
+a40c4	fs_fat_clean	fs	FS_FAT_Clean (flush FSInfo).	medium	FAT API
+a4148	fat_update_dir_entry	fs	Updates size/time of a file's directory entry.	medium	a9834 timestamp
+a41c8	fs_fat_close	fs	FS_FAT_Close.	medium	calls a4148
+a4214	fat_write_burst_wrapper	fs	Wrapper writing a run of sectors.	low	calls a6cac
+a424c	fs_fat_write	fs	FS_FAT_Write (file data write).	medium	FAT API
+a459c	fs_cache_command_device	fs	FS__CACHE_CommandDevice.	medium	cache cmd 0x1770..
+a45bc	fs_cache_command_volume	fs	Cache command on a volume.	low	wrapper
+a45c8	fs_cache_command_volume2	fs	Cache command on a volume, variant.	low	wrapper
+a45e0	fs_cache_clean_inner	fs	FS__CACHE_Clean.	medium	cache cmd
+a45f4	fs_cache_clean_wrapper	fs	Wrapper around cache clean.	low	wrapper
+a4600	fs_cache_invalidate	fs	FS_CACHE_Invalidate.	medium	cache cmd
+a464c	fs_cache_clean	fs	FS_CACHE_Clean.	medium	cache cmd
+a4678	fs_cache_command	fs	FS_CACHE_Command.	medium	cache cmd
+a46ac	fs_cache_setquota	fs	FS_CACHE_SetQuota.	medium	cmd 6002
+a46c8	fs_cache_setmode	fs	FS_CACHE_SetMode.	medium	cmd 6000
+a46e4	fs_assign_cache	fs	FS_AssignCache.	medium	calls cache init fn
+a475c	fs_getfileattributes_inner	fs	FS__GetFileAttributes.	medium	emFile API
+a47b4	fs_getfileattributes	fs	FS_GetFileAttributes.	medium	caller 9ed20
+a47dc	fs_setfileattributes_inner	fs	FS__SetFileAttributes.	medium	emFile API
+a481c	fs_setfileattributes	fs	FS_SetFileAttributes.	medium	emFile API
+a4848	cacheall_hash_sector	fs	CacheAll: sector-to-slot modulo.	low	b4a6c
+a4858	cacheall_invalidate_entries	fs	CacheAll: invalidates cache entries.	low	callers a4880/a48c0
+a4880	cacheall_command	fs	CacheAll: cache command handler.	low	table f0ec4
+a48c0	cacheall_compute_size	fs	CacheAll: computes entries from cache size.	low	a6bd4 sector size
+a4924	fs_cacheall_init	fs	FS_CacheAll_Init.	medium	API table f0ebc
+a4a18	cacheman_hash_sector	fs	CacheMan: sector-to-slot modulo.	low	b4a6c
+a4a28	cacheman_invalidate_entries	fs	CacheMan: invalidates entries.	low	callers a4a50/a4a90
+a4a50	cacheman_command	fs	CacheMan: cache command handler.	low	table f0ed8
+a4a90	cacheman_compute_size	fs	CacheMan: computes entries from size.	low	a6bd4
+a4af4	fs_cacheman_init	fs	FS_CacheMan_Init.	medium	API table f0ed0
+a4bfc	cacherw_hash_sector	fs	CacheRW: sector-to-slot modulo.	low	b4a6c
+a4c0c	cacherw_clear_entries	fs	CacheRW: clears entries.	low	callers a4c38/a4d2c
+a4c38	cacherw_invalidate	fs	CacheRW: invalidate callback.	low	API table f0ee4
+a4c54	cacherw_command	fs	CacheRW: command callback.	low	API table f0ee4
+a4d0c	cacherw_copy_to_entry	fs	CacheRW: copies sector data into an entry.	low	memcpy
+a4d2c	cacherw_compute_size	fs	CacheRW: computes entries from size.	low	a6bd4
+a4d90	fs_cacherw_init	fs	FS_CacheRW_Init.	medium	API table f0ee4
+a4dec	cacherw_write	fs	CacheRW: write callback.	low	API table f0ee4
+a4e8c	cacherw_update	fs	CacheRW: update callback; contains read callback.	low	API table f0ee4
+a4f70	cacherwq_hash_sector	fs	CacheRWQuota: sector-to-slot computation.	low	b4a6c
+a4fa4	cacherwq_invalidate_entries	fs	CacheRWQuota: invalidates entries.	low	helper
+a4fd0	cacherwq_invalidate	fs	CacheRWQuota: invalidate callback.	low	API table f0f14
+a4fec	cacherwq_command	fs	CacheRWQuota: command callback with jump table.	low	table f0ef8
+a51b8	cacherwq_copy_to_entry	fs	CacheRWQuota: copies sector data into an entry.	low	memcpy
+a51d8	cacherwq_compute_size	fs	CacheRWQuota: computes entries from size.	low	a6bd4
+a523c	fs_cacherwquota_init	fs	FS_CacheRWQuota_Init.	medium	API table f0f0c
+a5298	cacherwq_read	fs	CacheRWQuota: read callback.	low	table f0f1c
+a5348	cacherwq_write	fs	CacheRWQuota: write callback.	low	table f0f10
+a5474	fs_clib_memset	fs	FS__CLIB_memset; adjacent strcat. |	medium	emFile v3 API structure and call graph
+a55a8	fs_clib_strcmp	fs	FS__CLIB_strcmp; adjacent strcpy. |	medium	emFile v3 API structure and call graph
+a560c	fs_clib_strlen	fs	Implements emFile FS__CLIB_strlen |.	medium	emFile v3 API structure and call graph
+a563c	fs_clib_atoi	fs	Implements emFile FS__CLIB_atoi |.	medium	emFile v3 API structure and call graph
+a5808	fs_copyfile_inner	fs	Implements emFile FS__CopyFile |.	medium	emFile v3 API structure and call graph
+a58f0	fs_copyfile	fs	Implements emFile FS_CopyFile |.	medium	emFile v3 API structure and call graph
+a591c	fs_copyfile_ex	fs	Implements emFile FS_CopyFileEx |.	medium	emFile v3 API structure and call graph
+a594c	fs_div_round_up	fs	Divides rounding up.	medium	arithmetic
+a5960	fs_clib_strchr	fs	Implements emFile FS__CLIB_strchr |.	medium	emFile v3 API structure and call graph
+a598c	fs_load_u16_be	fs	Loads big-endian 16-bit value.	medium	byte ops
+a59b0	fs_load_u32_be	fs	Loads big-endian 32-bit value; adjacent BE stores.	medium	byte ops
+a5a1c	fs_load_u32_le	fs	Loads little-endian 32-bit value.	medium	byte ops
+a5a48	fs_store_u32_le	fs	Stores little-endian 32-bit value.	medium	byte ops
+a5a90	fs_store_u16_le	fs	Stores little-endian 16-bit value.	medium	byte ops
+a5aa4	fs_load_u16_le	fs	Loads little-endian 16-bit value; adjacent SetMaxSectorSize.	medium	byte ops
+a5af0	fs_x_alloc_pool	fs	Allocates from the fixed emFile memory pool.	medium	pool 0x2b6940
+a5b4c	fs_alloc	fs	Implements emFile FS_Alloc |.	medium	emFile v3 API structure and call graph
+a5b60	fs_try_alloc	fs	Implements emFile FS_TryAlloc |.	medium	emFile v3 API structure and call graph
+a5b6c	fs_free_stub	fs	Free stub (pool memory is never freed).	low	stub
+a5b70	fs_alloc_stub	fs	Small memory helper stub.	low	stub
+a5b7c	fs_assign_memory	fs	Implements emFile FS_AssignMemory |.	medium	emFile v3 API structure and call graph
+a5ba0	fs_get_max_sector_size	fs	Implements emFile FS_GetMaxSectorSize |.	medium	emFile v3 API structure and call graph
+a5bc0	fs_bitfield_ops	fs	FS_BITFIELD read/write helpers.	medium	bit ops
+a5c84	fs_set_global_flag	fs	Sets an emFile global flag.	low	0x2b68f0
+a5c98	fs_clear_global_flag	fs	Clears an emFile global flag.	low	0x2b68f0
+a5cb0	fs_alloc_zeroed_ptr	fs	Implements emFile FS_AllocZeroedPtr |.	medium	emFile v3 API structure and call graph
+a5ce4	fs_alloc_zeroed	fs	Implements emFile FS_AllocZeroed |.	medium	emFile v3 API structure and call graph
+a5d04	fs_storage_init	fs	Implements emFile FS_STORAGE_Init |.	medium	emFile v3 API structure and call graph
+a5d3c	fs_set_busy_led_callback	fs	Implements emFile FS_SetBusyLEDCallback.	medium	volume +0x10
+a5d6c	fs_createdir_inner	fs	Implements emFile FS__CreateDir |.	medium	emFile v3 API structure and call graph
+a5e54	fs_createdir	fs	Implements emFile FS_CreateDir |.	medium	emFile v3 API structure and call graph
+a5e7c	fs_findclose_inner	fs	Implements emFile FS__FindClose |.	medium	emFile v3 API structure and call graph
+a5e8c	fs_findclose	fs	Implements emFile FS_FindClose |.	medium	emFile v3 API structure and call graph
+a5eac	fs_findnextfile_inner	fs	Implements emFile FS__FindNextFile |.	medium	emFile v3 API structure and call graph
+a5f14	fs_findnextfile	fs	Implements emFile FS_FindNextFile.	medium	caller 9eab8
+a5f3c	fs_findfirstfile_ex	fs	Implements emFile FS__FindFirstFileEx |.	medium	emFile v3 API structure and call graph
+a5fd0	fs_findfirstfile_inner	fs	Implements emFile FS__FindFirstFile |.	medium	emFile v3 API structure and call graph
+a6014	fs_findfirstfile	fs	Implements emFile FS_FindFirstFile.	medium	caller 9eab8
+a6048	fs_rmdir_inner	fs	Implements emFile FS__RmDir |.	medium	emFile v3 API structure and call graph
+a60b8	fs_rmdir	fs	Implements emFile FS_RmDir |.	medium	emFile v3 API structure and call graph
+a60e0	fs_mkdir_inner	fs	Implements emFile FS__MkDir |.	medium	emFile v3 API structure and call graph
+a6110	fs_mkdir	fs	Implements emFile FS_MkDir |.	medium	emFile v3 API structure and call graph
+a6138	fs_dir_handle_free	fs	Releases a directory handle.	low	handle pool
+a6150	fs_rewinddir_inner	fs	Implements emFile FS__RewindDir |.	medium	emFile v3 API structure and call graph
+a6164	fs_dirent_getattr_inner	fs	Implements emFile FS__DirEnt_GetAttr |.	medium	emFile v3 API structure and call graph
+a6184	fs_dirent_getsize	fs	Implements emFile FS_DirEnt_GetSize |.	medium	emFile v3 API structure and call graph
+a61b0	fs_dirent_gettime	fs	Implements emFile FS_DirEnt_GetTime |.	medium	emFile v3 API structure and call graph
+a61dc	fs_dirent_getattr	fs	Implements emFile FS_DirEnt_GetAttr |.	medium	emFile v3 API structure and call graph
+a6200	fs_rewinddir	fs	Implements emFile FS_RewindDir |.	medium	emFile v3 API structure and call graph
+a6220	fs_dirent_getname	fs	Implements emFile FS_DirEnt_GetName |.	medium	emFile v3 API structure and call graph
+a624c	fs_closedir_inner	fs	Implements emFile FS__CloseDir |.	medium	emFile v3 API structure and call graph
+a628c	fs_closedir	fs	Implements emFile FS_CloseDir |.	medium	emFile v3 API structure and call graph
+a62b4	fs_readdir_inner	fs	Implements emFile FS__ReadDir |.	medium	emFile v3 API structure and call graph
+a6314	fs_readdir	fs	Implements emFile FS_ReadDir |.	medium	emFile v3 API structure and call graph
+a633c	fs_opendir_inner	fs	Implements emFile FS__OpenDir |.	medium	emFile v3 API structure and call graph
+a6394	fs_opendir	fs	FS_OpenDir; adjacent FS_ErrorNo2Text. |	medium	emFile v3 API structure and call graph
+a64c4	fs_set_warn_filter	fs	Implements emFile FS_SetWarnFilter |.	medium	emFile v3 API structure and call graph
+a64f0	fs_warn_inner	fs	Implements emFile FS__Warn |.	medium	emFile v3 API structure and call graph
+a6538	fs_format_inner	fs	Implements emFile FS__Format |.	medium	emFile v3 API structure and call graph
+a6574	fs_format	fs	FS_Format public API (high-level format, erases volume). |	medium	emFile v3 API structure and call graph
+a65a4	fs_fread	fs	Implements emFile FS_FRead |.	medium	emFile v3 API structure and call graph
+a65f4	fs_fwrite	fs	Implements emFile FS_FWrite |.	medium	emFile v3 API structure and call graph
+a6648	fs_stub_a6648	fs	Small stub in file API.	low	stub
+a6654	fs_getfilesize_inner	fs	Implements emFile FS__GetFileSize |.	medium	emFile v3 API structure and call graph
+a6674	fs_getfilesize	fs	Implements emFile FS_GetFileSize.	medium	many callers
+a669c	fs_getnumfiles_inner	fs	Implements emFile FS__GetNumFiles |.	medium	emFile v3 API structure and call graph
+a6718	fs_getnumfiles	fs	Implements emFile FS_GetNumFiles |.	medium	emFile v3 API structure and call graph
+a6740	fs_getnumfilesopen	fs	Implements emFile FS_GetNumFilesOpen |.	medium	emFile v3 API structure and call graph
+a6794	fs_log_store_char	fs	_StoreChar for emFile printf.	low	printf helper
+a67b8	fs_log_print_unsigned	fs	_PrintUnsigned for emFile printf.	low	printf helper
+a681c	fs_set_log_filter	fs	Implements emFile FS_SetLogFilter |.	medium	emFile v3 API structure and call graph
+a6848	fs_vsnprintf	fs	Implements emFile FS__vsnprintf |.	medium	emFile v3 API structure and call graph
+a6974	fs_log_inner	fs	Implements emFile FS__Log |.	medium	emFile v3 API structure and call graph
+a69bc	fs_lb_busy_led_off	fs	Calls busy-LED callback with off.	medium	volume +0x10
+a69d8	fs_lb_busy_led_on	fs	Calls busy-LED callback with on.	medium	volume +0x10
+a69f4	fs_lb_write_driver	fs	_LB_WriteDriver: invokes device Write.	medium	device type +0xc
+a6a10	fs_lb_getstatus	fs	Implements emFile FS_LB_GetStatus |.	medium	emFile v3 API structure and call graph
+a6a24	fs_lb_initmedium	fs	Implements emFile FS_LB_InitMedium |.	medium	emFile v3 API structure and call graph
+a6a64	fs_lb_initmedium_ifrequired	fs	Implements emFile FS_LB_InitMediumIfRequired |.	medium	emFile v3 API structure and call graph
+a6a88	fs_lb_writemultiple	fs	Implements emFile FS_LB_WriteMultiple |.	medium	emFile v3 API structure and call graph
+a6af8	fs_lb_writemultiplepart	fs	Implements emFile FS_LB_WriteMultiplePart |.	medium	emFile v3 API structure and call graph
+a6b18	fs_lb_writedevice	fs	Implements emFile FS_LB_WriteDevice |.	medium	emFile v3 API structure and call graph
+a6b80	fs_lb_writepart	fs	Implements emFile FS_LB_WritePart |.	medium	emFile v3 API structure and call graph
+a6b9c	fs_lb_ioctl	fs	Implements emFile FS_LB_Ioctl |.	medium	emFile v3 API structure and call graph
+a6bd4	fs_lb_getsectorsize	fs	Implements emFile FS_LB_GetSectorSize |.	medium	emFile v3 API structure and call graph
+a6c10	fs_lb_writeburst	fs	Implements emFile FS_LB_WriteBurst |.	medium	emFile v3 API structure and call graph
+a6cac	fs_lb_writeburstpart	fs	Implements emFile FS_LB_WriteBurstPart |.	medium	emFile v3 API structure and call graph
+a6ccc	fs_lb_readsectors	fs	_LB_ReadSectors: invokes device Read.	medium	device type +8
+a6d30	fs_lb_readburst	fs	Implements emFile FS_LB_ReadBurst |.	medium	emFile v3 API structure and call graph
+a6e18	fs_lb_readburstpart	fs	Implements emFile FS_LB_ReadBurstPart |.	medium	emFile v3 API structure and call graph
+a6e38	fs_lb_readdevice	fs	Implements emFile FS_LB_ReadDevice |.	medium	emFile v3 API structure and call graph
+a6eac	fs_lb_readpart	fs	Implements emFile FS_LB_ReadPart |.	medium	emFile v3 API structure and call graph
+a6ec8	fs_lb_getdeviceinfo	fs	Implements emFile FS_LB_GetDeviceInfo |.	medium	emFile v3 API structure and call graph
+a6ef8	fs_lb_freesectorspart	fs	Implements emFile FS_LB_FreeSectorsPart |.	medium	emFile v3 API structure and call graph
+a6f34	logvol_get_num_sectors	fs	LOGVOL: total sectors of logical volume.	low	LOGVOL driver
+a6f62	logvol_get_status	fs	LOGVOL: GetStatus callback.	low	LOGVOL driver
+a6f70	logvol_read_write	fs	LOGVOL: maps sectors to underlying devices for I/O.	low	LOGVOL driver
+a7030	logvol_read	fs	LOGVOL: Read callback.	low	LOGVOL driver
+a704c	logvol_write	fs	LOGVOL: Write callback; adjacent AddDevice/GetName.	low	LOGVOL driver
+a70cc	fs_logvol_adddevice	fs	Implements emFile FS_LOGVOL_AddDevice |.	medium	emFile v3 API structure and call graph
+a71c4	fs_logvol_create	fs	FS_LOGVOL_Create; adjacent LOGVOL IoCtl. |	medium	emFile v3 API structure and call graph
+a740c	fs_calc_sb_size	fs	Computes sector buffer size requirements.	low	arithmetic
+a7438	fs_alloc_sector_buffer	fs	Implements emFile FS__AllocSectorBuffer |.	medium	emFile v3 API structure and call graph
+a749c	fs_free_sector_buffer	fs	Implements emFile FS__FreeSectorBuffer |.	medium	emFile v3 API structure and call graph
+a74e8	fs_sb_mark_dirty	fs	Marks the sector buffer dirty.	low	flag set
+a74fc	fs_sb_clear_flag	fs	Clears a sector buffer flag.	low	flag clear
+a7510	fs_free_file_handle	fs	Implements emFile FS__FreeFileHandle |.	medium	emFile v3 API structure and call graph
+a752e	fs_stub_a752e	fs	Small stub.	low	stub
+a753c	fs_free_file_obj	fs	Implements emFile FS__FreeFileObj |.	medium	emFile v3 API structure and call graph
+a7564	fs_ftell_inner	fs	Implements emFile FS__FTell |.	medium	emFile v3 API structure and call graph
+a7584	fs_fseek_inner	fs	Implements emFile FS__FSeek |.	medium	emFile v3 API structure and call graph
+a75d0	fs_calc_size_in_kb	fs	Implements emFile FS__CalcSizeInKB |.	medium	emFile v3 API structure and call graph
+a7604	fs_calc_size_in_bytes	fs	Implements emFile FS__CalcSizeInBytes |.	medium	emFile v3 API structure and call graph
+a7610	fs_set_file_write_mode	fs	Implements emFile FS_SetFileWriteMode |.	medium	emFile v3 API structure and call graph
+a7634	fs_clearerr	fs	Implements emFile FS_ClearErr |.	medium	emFile v3 API structure and call graph
+a7658	fs_ferror	fs	Implements emFile FS_FError |.	medium	emFile v3 API structure and call graph
+a7694	fs_feof	fs	Implements emFile FS_FEof |.	medium	emFile v3 API structure and call graph
+a76e8	fs_ftell	fs	Implements emFile FS_FTell |.	medium	emFile v3 API structure and call graph
+a7710	fs_fseek	fs	Implements emFile FS_FSeek |.	medium	emFile v3 API structure and call graph
+a7740	fs_init	fs	Implements emFile FS_Init |.	medium	emFile v3 API structure and call graph
+a77e8	fs_remove_devices	fs	FS__RemoveDevices (DeInit via ioctl 0x3f3). |	medium	emFile v3 API structure and call graph
+a7858	fs_sb_create	fs	Implements emFile FS__SB_Create |.	medium	emFile v3 API structure and call graph
+a7894	fs_remove_device_inner	fs	Implements emFile FS__RemoveDevice |.	medium	emFile v3 API structure and call graph
+a7974	fs_remove_device	fs	Implements emFile FS_RemoveDevice |.	medium	emFile v3 API structure and call graph
+a79a0	fs_fclose_nl	fs	Implements emFile FS__FCloseNL |.	medium	emFile v3 API structure and call graph
+a79d0	fs_fclose_inner	fs	Implements emFile FS__FClose |.	medium	emFile v3 API structure and call graph
+a7a0c	fs_fclose	fs	Implements emFile FS_FClose |.	medium	emFile v3 API structure and call graph
+a7a48	fs_alloc_file_obj	fs	Implements emFile FS__AllocFileObj |.	medium	emFile v3 API structure and call graph
+a7abc	fs_alloc_file_handle	fs	Implements emFile FS__AllocFileHandle |.	medium	emFile v3 API structure and call graph
+a7b2c	fs_fopen_ex_inner	fs	Inner FOpenEx: resolves volume and opens file object. |	medium	emFile v3 API structure and call graph
+a7ba8	fs_open_ex	fs	Implements emFile FS__OpenEx |.	medium	emFile v3 API structure and call graph
+a7c20	fs_fopen_inner	fs	FS__FOpen: parses mode string.	medium	mode table f0fec
+a7c8c	fs_fopen	fs	Implements emFile FS_FOpen.	medium	many callers
+a7cb8	fs_remove_inner	fs	Implements emFile FS__Remove |.	medium	emFile v3 API structure and call graph
+a7cf8	fs_remove	fs	FS_Remove: deletes a file. |	medium	emFile v3 API structure and call graph
+a7d20	fs_sb_write	fs	Implements emFile FS__SB_Write |.	medium	emFile v3 API structure and call graph
+a7d68	fs_sb_flush	fs	Implements emFile FS__SB_Flush |.	medium	emFile v3 API structure and call graph
+a7dbc	fs_sb_set_sector	fs	Implements emFile FS__SB_SetSector |.	medium	emFile v3 API structure and call graph
+a7df8	fs_sb_clear_sector	fs	Implements emFile FS__SB_ClearSector |.	medium	emFile v3 API structure and call graph
+a7e18	fs_sb_flush_wrapper	fs	Wrapper flushing the sector buffer.	low	wrapper
+a7e24	fs_sb_delete	fs	Implements emFile FS__SB_Delete |.	medium	emFile v3 API structure and call graph
+a7e3c	fs_sb_mark_dirty_flush	fs	Marks sector buffer dirty and flushes. |	medium	emFile v3 API structure and call graph
+a7e54	fs_sb_read	fs	Implements emFile FS__SB_Read |.	medium	emFile v3 API structure and call graph
+a7ea8	fs_move	fs	Implements emFile FS_Move |.	medium	emFile v3 API structure and call graph
+a7f40	fs_os_init	fs	Implements emFile FS_OS_Init |.	medium	emFile v3 API structure and call graph
+a7f58	fs_os_unlock	fs	FS_OS_Unlock: releases the filesystem mutex.	medium	many callers
+a7f80	fs_os_lock	fs	FS_OS_Lock: takes the filesystem mutex.	medium	many callers
+a7fa8	part_is_boot_sector	fs	Checks whether sector 0 is a boot sector rather than an MBR.	medium	partition code
+a7fe4	part_has_aa55_signature	fs	Checks 0x55AA signature.	medium	0xaa55
+a8004	part_get_start	fs	Reads partition start LBA from MBR entry.	medium	LoadU32LE
+a801c	fs_get_partition_start	fs	Implements emFile FS__GetPartitionStart |.	medium	emFile v3 API structure and call graph
+a8060	part_locate_chs	fs	Locates partition, validating CHS/LBA fields.	low	partition code
+a811c	fs_locate_partition	fs	Implements emFile FS__LocatePartition |.	medium	emFile v3 API structure and call graph
+a8188	fs_read_inner	fs	Implements emFile FS__Read |.	medium	emFile v3 API structure and call graph
+a81cc	fs_read	fs	FS_Read: reads bytes from an open file.	medium	many callers
+a81fc	fs_rename	fs	Implements emFile FS_Rename |.	medium	emFile v3 API structure and call graph
+a824c	fs_setendoffile_inner	fs	Implements emFile FS__SetEndOfFile |.	medium	emFile v3 API structure and call graph
+a8270	fs_setendoffile	fs	Implements emFile FS_SetEndOfFile |.	medium	emFile v3 API structure and call graph
+a82b0	fs_stub_a82b0	fs	Small stub.	low	stub
+a82bc	fs_addphysdevice_inner	fs	FS__AddPhysDevice; adjacent GetNumVolumes. |	medium	emFile v3 API structure and call graph
+a82ec	fs_addphysdevice	fs	Implements emFile FS_AddPhysDevice |.	medium	emFile v3 API structure and call graph
+a82fc	fs_stub_a82fc	fs	Small stub.	low	stub
+a8308	fs_storage_resetcounters	fs	Implements emFile FS_STORAGE_ResetCounters |.	low	emFile v3 API structure and call graph
+a8318	fs_getnumvolumes	fs	Implements emFile FS_GetNumVolumes |.	medium	emFile v3 API structure and call graph
+a8344	fs_getvolumename	fs	Implements emFile FS_GetVolumeName |.	medium	emFile v3 API structure and call graph
+a83e4	fs_find_volume_by_name	fs	FS__FindVolumeByName. |	medium	emFile v3 API structure and call graph
+a845c	fs_find_volume	fs	Implements emFile FS__FindVolume.	medium	many callers
+a84fc	fs_set_mem_access_callback	fs	Implements emFile FS_SetMemAccessCallback.	medium	volume +0x14
+a8528	fs_clean	fs	Implements emFile FS_Clean |.	medium	emFile v3 API structure and call graph
+a8550	fs_adddevice_inner	fs	Implements emFile FS__AddDevice |.	medium	emFile v3 API structure and call graph
+a85f8	fs_adddevice	fs	Implements emFile FS_AddDevice |.	medium	emFile v3 API structure and call graph
+a8604	fs_getvolumestatus_inner	fs	Implements emFile FS__GetVolumeStatus |.	medium	emFile v3 API structure and call graph
+a8630	fs_getvolumestatus	fs	Implements emFile FS_GetVolumeStatus |.	medium	emFile v3 API structure and call graph
+a865c	fs_storage_getdeviceinfo_inner	fs	Implements emFile FS__STORAGE_GetDeviceInfo |.	medium	emFile v3 API structure and call graph
+a8694	fs_storage_getdeviceinfo	fs	Implements emFile FS_STORAGE_GetDeviceInfo |.	medium	emFile v3 API structure and call graph
+a86c4	fs_storage_readsectors_inner	fs	Implements emFile FS__STORAGE_ReadSectors |.	medium	emFile v3 API structure and call graph
+a8704	fs_storage_readsectors	fs	FS_STORAGE_ReadSectors: raw sector read.	medium	used by USB MSC
+a873c	fs_storage_writesectors_inner	fs	Implements emFile FS__STORAGE_WriteSectors |.	medium	emFile v3 API structure and call graph
+a877c	fs_storage_writesectors	fs	FS_STORAGE_WriteSectors: raw sector write.	medium	used by USB MSC
+a87b4	fs_storage_readsector_inner	fs	Implements emFile FS__STORAGE_ReadSector |.	medium	emFile v3 API structure and call graph
+a87e8	fs_storage_readsector	fs	Implements emFile FS_STORAGE_ReadSector |.	medium	emFile v3 API structure and call graph
+a881c	fs_storage_writesector_inner	fs	Implements emFile FS__STORAGE_WriteSector |.	medium	emFile v3 API structure and call graph
+a8850	fs_storage_writesector	fs	Implements emFile FS_STORAGE_WriteSector |.	medium	emFile v3 API structure and call graph
+a8884	fs_ioctl_inner	fs	Implements emFile FS__IoCtl |.	medium	emFile v3 API structure and call graph
+a88c8	fs_storage_unmountforced_inner	fs	Implements emFile FS__STORAGE_UnmountForced |.	medium	emFile v3 API structure and call graph
+a8904	fs_storage_unmountforced	fs	Implements emFile FS_STORAGE_UnmountForced |.	medium	emFile v3 API structure and call graph
+a8930	fs_storage_unmount_inner	fs	Implements emFile FS__STORAGE_Unmount |.	medium	emFile v3 API structure and call graph
+a896c	fs_storage_unmount	fs	Implements emFile FS_STORAGE_Unmount |.	medium	emFile v3 API structure and call graph
+a8998	fs_ioctl_checked	fs	IoCtl wrapper with volume checks. |	low	emFile v3 API structure and call graph
+a89b0	fs_ioctl	fs	Implements emFile FS_IoCtl |.	medium	emFile v3 API structure and call graph
+a89ec	fs_storage_sync_inner	fs	Implements emFile FS__STORAGE_Sync |.	medium	emFile v3 API structure and call graph
+a8a1c	fs_is_ll_formatted_inner	fs	Implements emFile FS__IsLLFormatted |.	medium	emFile v3 API structure and call graph
+a8a4c	fs_is_ll_formatted	fs	Implements emFile FS_IsLLFormatted |.	medium	emFile v3 API structure and call graph
+a8a90	fs_formatlow_inner	fs	Implements emFile FS__FormatLow |.	medium	emFile v3 API structure and call graph
+a8ab4	fs_formatlow	fs	FS_FormatLow: low-level format of a volume. |	medium	emFile v3 API structure and call graph
+a8af8	fs_format_ll_if_required	fs	Implements emFile FS_FormatLLIfRequired |.	medium	emFile v3 API structure and call graph
+a8b1c	fs_timestamp_to_filetime	fs	FS_TimeStampToFileTime; adjacent FileTimeToTimeStamp. |	medium	emFile v3 API structure and call graph
+a8bb0	fs_setfiletime_ex_inner	fs	Implements emFile FS__SetFileTimeEx |.	medium	emFile v3 API structure and call graph
+a8c04	fs_setfiletime	fs	Implements emFile FS_SetFileTime |.	medium	emFile v3 API structure and call graph
+a8c30	fs_setfiletime_ex	fs	Implements emFile FS_SetFileTimeEx |.	medium	emFile v3 API structure and call graph
+a8c60	fs_getfiletime_ex_inner	fs	Implements emFile FS__GetFileTimeEx |.	medium	emFile v3 API structure and call graph
+a8cb0	fs_getfiletime	fs	Implements emFile FS_GetFileTime |.	medium	emFile v3 API structure and call graph
+a8cdc	fs_getfiletime_ex	fs	Implements emFile FS_GetFileTimeEx |.	medium	emFile v3 API structure and call graph
+a8d0c	fs_truncate	fs	Implements emFile FS_Truncate |.	medium	emFile v3 API structure and call graph
+a8d58	fs_unmount_forced_ll	fs	Implements emFile FS__UnmountForcedLL |.	medium	emFile v3 API structure and call graph
+a8dec	fs_unmount_forced_inner	fs	Implements emFile FS__UnmountForced |.	medium	emFile v3 API structure and call graph
+a8df8	fs_unmount_forced	fs	Implements emFile FS_UnmountForced |.	medium	emFile v3 API structure and call graph
+a8e2c	fs_unmount_ll	fs	Implements emFile FS__UnmountLL |.	medium	emFile v3 API structure and call graph
+a8eb4	fs_unmount_inner	fs	Implements emFile FS__Unmount |.	medium	emFile v3 API structure and call graph
+a8f54	fs_unmount	fs	Implements emFile FS_Unmount |.	medium	emFile v3 API structure and call graph
+a8f88	fs_verify_inner	fs	Implements emFile FS__Verify |.	medium	emFile v3 API structure and call graph
+a8ffc	fs_verify	fs	Implements emFile FS_Verify |.	medium	emFile v3 API structure and call graph
+a902c	fs_set_auto_mount	fs	Implements emFile FS_SetAutoMount.	medium	volume +0x52
+a905c	fs_is_volume_mounted	fs	Implements emFile FS_IsVolumeMounted.	medium	volume +0x51
+a90ac	fs_sync_inner	fs	Implements emFile FS__Sync |.	medium	emFile v3 API structure and call graph
+a910c	fs_sync	fs	Implements emFile FS_Sync |.	medium	emFile v3 API structure and call graph
+a9140	fs_mount_nl	fs	Implements emFile FS__MountNL |.	medium	emFile v3 API structure and call graph
+a91b0	fs_auto_mount	fs	Implements emFile FS__AutoMount |.	medium	emFile v3 API structure and call graph
+a91dc	fs_is_hl_formatted	fs	Implements emFile FS_IsHLFormatted |.	medium	emFile v3 API structure and call graph
+a9224	fs_set_volume_label	fs	Implements emFile FS_SetVolumeLabel |.	medium	emFile v3 API structure and call graph
+a926c	fs_get_volume_label	fs	Implements emFile FS_GetVolumeLabel |.	medium	emFile v3 API structure and call graph
+a92bc	fs_get_volume_info_ex	fs	Implements emFile FS__GetVolumeInfoEx |.	medium	emFile v3 API structure and call graph
+a92f8	fs_checkdisk	fs	FS_CheckDisk: unmounts and runs FAT CheckDisk under lock.	medium	calls a8eb4/a92bc/a0e98
+a9368	fs_get_volume_info_inner	fs	Implements emFile FS__GetVolumeInfo |.	medium	emFile v3 API structure and call graph
+a939c	fs_get_volume_size	fs	Implements emFile FS_GetVolumeSize |.	medium	emFile v3 API structure and call graph
+a93f0	fs_get_volume_size_kb	fs	Implements emFile FS_GetVolumeSizeKB |.	medium	emFile v3 API structure and call graph
+a9444	fs_get_volume_info_free	fs	Inner free-space query helper. |	low	emFile v3 API structure and call graph
+a9454	fs_get_volume_free_space	fs	Implements emFile FS_GetVolumeFreeSpace |.	medium	emFile v3 API structure and call graph
+a94a8	fs_get_volume_free_space_kb	fs	Implements emFile FS_GetVolumeFreeSpaceKB |.	medium	emFile v3 API structure and call graph
+a94fc	fs_get_volume_info	fs	Implements emFile FS_GetVolumeInfo |.	medium	emFile v3 API structure and call graph
+a9528	fs_mount_inner	fs	Implements emFile FS__Mount |.	medium	emFile v3 API structure and call graph
+a9560	fs_mount_ex_inner	fs	Implements emFile FS__MountEx |.	medium	emFile v3 API structure and call graph
+a9570	fs_mount_ex	fs	Implements emFile FS_MountEx |.	medium	emFile v3 API structure and call graph
+a95b8	fs_mount	fs	Implements emFile FS_Mount |.	medium	emFile v3 API structure and call graph
+a95fc	fs_set_error_filter	fs	Implements emFile FS_SetErrorFilter |.	medium	emFile v3 API structure and call graph
+a9628	fs_error_out_inner	fs	Implements emFile FS__ErrorOut |.	medium	emFile v3 API structure and call graph
+a9670	fs_write_inner	fs	Implements emFile FS__Write |.	medium	emFile v3 API structure and call graph
+a96c8	fs_write	fs	FS_Write: writes bytes to an open file; adjacent FS_X_Alloc. |	medium	emFile v3 API structure and call graph
+a9738	fs_x_add_devices	fs	FS_X_AddDevices: assigns 16K pool and adds the SD-card driver.	high	pool 0x2b6940 size 0x4000; driver e9990
+a9788	fs_x_panic	fs	Implements emFile FS_X_Panic |.	medium	emFile v3 API structure and call graph
+a97b0	fs_x_log	fs	Implements emFile FS_X_Log |.	medium	emFile v3 API structure and call graph
+a97bc	fs_x_errorout	fs	Implements emFile FS_X_ErrorOut |.	medium	emFile v3 API structure and call graph
+a97c8	fs_x_warn	fs	Implements emFile FS_X_Warn |.	medium	emFile v3 API structure and call graph
+a97d4	fs_x_os_deinit	fs	Implements emFile FS_X_OS_DeInit |.	medium	emFile v3 API structure and call graph
+a97e8	fs_x_os_init	fs	FS_X_OS_Init; adjacent FS_X_OS_Lock/Unlock. |	medium	emFile v3 API structure and call graph
+a9834	fs_x_get_timedate	fs	FS_X_GetTimeDate: builds FAT timestamp from the RTC.	medium	calls c9abc/ca0b8/c9cc4
+a98d4	awb_greycard_measure	image-file	manual WB measurement (mode 2, WSetActiv): averages the 4 centre cells (14,10)(15,10)(14,11)(15,11) of the 30x20 grid, status 1 if any channel > 0x36af, 2 if any <= 300, gains G/R and G/B in Q14 normalised so min = 1.0, 3 if > 0xfffe; writes settings 0xf/0x11/0x13 and 0x1d	high	offsets 0x75c/0x762/0x810/0x816, caller awb_estimate_from_grid
+a9af4	awb_grid_to_cells	image-file	converts 600 grid cells (R,G,B u16) into 16-byte AWB cell records {R,G,G,B,x,y,..,class}; a cell is valid (class 0) only if R,G,B are in (thr, 13499], thr 100 / 300 / 500 depending on ISO byte 9; invalid cells get class 20	high	0x34bb, 0x64/0x12c/0x1f4, caller awb_run
+a9c14	awb_cells_to_xy	image-file	maps each cell from sensor ratios R/(G+G), B/(G+G) (Q13) to the camera-independent AWB plane (x,y) using the two AWBCALI reference points and their tuning coordinates (+2/+4 x, +6/+8 y)	high	same formula inverted in awb_compute_gains
+a9dc0	int_table_bsearch	misc	Binary search of a sorted int table, returns index or -1.	medium	bisection loop
+a9e14	awb_zone_lookup	image-file	2-D zone map lookup: binary-searches x then y in the run-length zone table of the AWB tuning block and returns the illuminant zone (class byte)	medium	calls int_table_bsearch twice; caller awb_classify_cells

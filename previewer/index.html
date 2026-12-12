@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M9 UI 预览器</title>
+<style>
+:root{--bg:#141518;--panel:#1d1f23;--panel2:#24272c;--line:#33363c;--text:#e7e7e7;--muted:#9aa0a6;--accent:#c8102e;--warn:#f2b84b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0 8px 0 0;font-weight:600}
+header .status{color:var(--muted);font-size:12px}
+select,input,button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}button:hover{border-color:#555}
+main{display:grid;grid-template-columns:auto minmax(380px,1fr);gap:16px;padding:16px}
+@media (max-width:1180px){main{grid-template-columns:minmax(0,1fr)}}
+#device{background:#2a2b2e;border-radius:18px;padding:18px;display:flex;gap:16px;align-items:center;justify-content:center;width:fit-content;max-width:100%}
+.col{display:flex;flex-direction:column;gap:10px}
+.cam-btn{width:66px;height:30px;border-radius:15px;background:#111;border:1px solid #444;color:#ccc;font-size:11px;letter-spacing:.5px}
+.cam-btn:active{background:#333}
+#screen{width:640px;max-width:100%;aspect-ratio:4/3;image-rendering:pixelated;background:#000;border:6px solid #0a0a0a;border-radius:4px;display:block}
+.dpad{display:grid;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px);gap:2px}
+.dpad button{padding:0;border-radius:50%;background:#111;border:1px solid #444;color:#ccc}
+.dpad .c{border-radius:50%;background:#1a1b1e;border:1px solid #333}
+.ring{padding:10px;border-radius:50%;background:repeating-conic-gradient(#3a3b3f 0 6deg,#2b2c30 6deg 12deg);border:1px solid #4a4b50}
+.ring-btns{display:flex;gap:6px}
+.ring-btns button{width:34px;height:26px;padding:0;border-radius:13px;background:#111;border:1px solid #444;color:#ccc}
+#side{min-width:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:6px 10px;color:var(--muted)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.pane{display:none}.pane.on{display:block}
+.hint{color:var(--muted);font-size:12px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--bg)}
+td.src{color:var(--muted);white-space:pre-wrap;width:40%}
+td input{width:100%;background:transparent;border:1px solid transparent;padding:2px 4px}
+td input:focus{border-color:var(--line);background:var(--panel2)}
+tr.edited td input{color:var(--warn)}
+tr.missing td.src::after{content:" ⚠ 缺字";color:var(--warn);font-size:11px}
+.scroll{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.grid figure{margin:0;background:var(--panel);border-radius:6px;padding:6px}
+.grid img{width:100%;image-rendering:pixelated;display:block}
+.grid figcaption{font-size:11px;color:var(--muted);margin-top:4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+pre{background:var(--panel);padding:10px;border-radius:6px;overflow:auto;font-size:12px}
+canvas.ft{image-rendering:pixelated;background:#000;max-width:100%;border-radius:4px}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:40px;text-align:center;color:var(--muted);margin:16px}
+#drop.over{border-color:var(--accent);color:var(--text)}
+label{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Leica M9 UI 预览器</h1>
+  <input type="file" id="file" accept=".upd,.bin,.plain">
+  <label>语言 <select id="lang"></select></label>
+  <label><input type="checkbox" id="showDebug"> 显示隐藏调试菜单入口</label>
+  <span class="status" id="status">未加载固件</span>
+</header>
+
+<div id="drop">把 M9 的 <code>.upd</code> 固件拖到这里，或用上面的按钮选择（解密和解析都在本机浏览器里完成）</div>
+
+<main id="app" hidden>
+  <section>
+    <div id="device">
+      <div class="col">
+        <button class="cam-btn" data-k="PLAY">PLAY</button>
+        <button class="cam-btn" data-k="DEL">DELETE</button>
+        <button class="cam-btn" data-k="ISO">ISO</button>
+        <button class="cam-btn" data-k="INFO">INFO</button>
+        <button class="cam-btn" data-k="SET">SET</button>
+      </div>
+      <canvas id="screen" width="320" height="240"></canvas>
+      <div class="col" style="align-items:center">
+        <button class="cam-btn" data-k="MENU">MENU</button>
+        <div class="ring" title="设定转盘（键盘 [ 和 ]）">
+          <div class="dpad">
+            <span></span><button data-k="UP">▲</button><span></span>
+            <button data-k="LEFT">◀</button><span class="c"></span><button data-k="RIGHT">▶</button>
+            <span></span><button data-k="DOWN">▼</button><span></span>
+          </div>
+        </div>
+        <div class="ring-btns">
+          <button data-k="CCW" title="转盘逆时针（[）">⟲</button>
+          <button data-k="CW" title="转盘顺时针（]）">⟳</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">键盘：方向键移动，Enter = SET，Esc / M = MENU，I = INFO，P = PLAY，[ ] = 设定转盘。菜单布局是根据固件字符串顺序推测的近似效果；<b>文字、字体、图片是固件里的真实数据</b>。</p>
+    <details>
+      <summary class="hint" style="cursor:pointer">布局参数（对照真机照片校准用）</summary>
+      <div class="row">
+        <label>菜单字体 <select id="pFont"><option value="FONT2">FONT2 (21px)</option><option value="FONT1">FONT1 (17px)</option></select></label>
+        <label>行高 <input id="pRow" type="number" value="26" min="16" max="40" style="width:60px"></label>
+        <label>背景 <input id="pBg" type="color" value="#000000"></label>
+        <label>文字 <input id="pFg" type="color" value="#ffffff"></label>
+        <label>选中底色 <input id="pSel" type="color" value="#a01c2e"></label>
+        <label>数值 <input id="pVal" type="color" value="#bfbfbf"></label>
+      </div>
+    </details>
+  </section>
+
+  <section id="side">
+    <div class="tabs">
+      <button data-tab="strings" class="on">界面文字</button>
+      <button data-tab="font">字体</button>
+      <button data-tab="images">图片</button>
+      <button data-tab="tree">固件结构</button>
+    </div>
+
+    <div class="pane on" id="tab-strings">
+      <div class="row">
+        <input id="q" placeholder="搜索原文或译文" style="flex:1;min-width:160px">
+        <label><input type="checkbox" id="onlyMissing"> 只看缺字</label>
+        <label><input type="checkbox" id="onlyEdited"> 只看已改</label>
+        <button id="export">导出 mod.json</button>
+        <button id="reset">撤销全部修改</button>
+      </div>
+      <p class="hint">直接改右栏，左边屏幕实时刷新。黄色 = 已修改；“缺字”= 固件字体里没有这个字形，真机上会显示成空白。改完点“导出 mod.json”，再用 <code>tools/m9fw.py build mod.json --base 原厂.upd -o M9-1_216.UPD</code> 生成固件。英文是程序内置的查表键，暂时只能预览、不能打包。</p>
+      <div class="scroll"><table><thead><tr><th>英文原文（固件内置）</th><th id="thLang">译文</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    </div>
+
+    <div class="pane" id="tab-font">
+      <div class="row"><input id="ftext" value="Leica M9 徕卡 ライカ Лейка 1/125s ISO 160" style="flex:1"></div>
+      <p class="hint">用固件字体渲染任意文字（2 倍放大）。红框 = 缺字。</p>
+      <div class="hint">FONT1</div><canvas class="ft" id="ft1"></canvas>
+      <div class="hint">FONT2</div><canvas class="ft" id="ft2"></canvas>
+      <pre id="fontInfo"></pre>
+    </div>
+
+    <div class="pane" id="tab-images"><div class="grid" id="imgs"></div></div>
+    <div class="pane" id="tab-tree"><pre id="treeOut"></pre></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------- firmware parsing
+const KEYLEN = 1021;
+
+function recoverKey(enc) {
+  // most frequent byte at each key position is key ^ 0x00 (lots of zero padding in plaintext)
+  const counts = new Uint32Array(KEYLEN * 256);
+  for (let i = 0, k = 0; i < enc.length; i++) { counts[k * 256 + enc[i]]++; if (++k === KEYLEN) k = 0; }
+  const key = new Uint8Array(KEYLEN);
+  for (let k = 0; k < KEYLEN; k++) {
+    let best = -1, bi = 0;
+    for (let b = 0; b < 256; b++) { const c = counts[k * 256 + b]; if (c > best) { best = c; bi = b; } }
+    key[k] = bi;
+  }
+  return key;
+}
+function xorBuf(enc, key) {
+  const out = new Uint8Array(enc.length);
+  for (let i = 0, k = 0; i < enc.length; i++) { out[i] = enc[i] ^ key[k]; if (++k === KEYLEN) k = 0; }
+  return out;
+}
+const isPWAD = (b, o = 0) => b[o] === 0x50 && b[o + 1] === 0x57 && b[o + 2] === 0x41 && b[o + 3] === 0x44;
+
+function parseWad(buf, base) {
+  if (!isPWAD(buf, base)) return null;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const n = dv.getUint32(base + 4, true), dir = dv.getUint32(base + 8, true);
+  if (n > 10000 || base + dir + 16 * n > buf.length) return null;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const e = base + dir + 16 * i;
+    const off = base + dv.getUint32(e, true), size = dv.getUint32(e + 4, true);
+    let name = '';
+    for (let j = 0; j < 8 && buf[e + 8 + j]; j++) name += String.fromCharCode(buf[e + 8 + j]);
+    const node = { name, off, size };
+    const sub = size >= 12 ? parseWad(buf, off) : null;
+    if (sub) node.children = sub;
+    out.push(node);
+  }
+  return out;
+}
+function findNode(tree, path) {
+  let cur = tree, node = null;
+  for (const p of path.split('/')) { node = (cur || []).find(n => n.name === p); if (!node) return null; cur = node.children; }
+  return node;
+}
+const slice = (buf, n) => buf.subarray(n.off, n.off + n.size);
+const utf8 = new TextDecoder('utf-8');
+
+function parseTrans(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const cstr = o => { let e = o; while (b[e]) e++; return utf8.decode(b.subarray(o, e)); };
+  const langs = [];
+  for (let e = 8; e + 64 <= b.length; e += 64) {
+    let name = ''; for (let j = 0; j < 52 && b[e + j]; j++) name += String.fromCharCode(b[e + j]);
+    if (!name) break;
+    const count = dv.getUint32(e + 52, true), tab = dv.getUint32(e + 56, true), pool = dv.getUint32(e + 60, true);
+    const map = new Map();
+    for (let i = 0; i < count; i++) {
+      const s = cstr(pool + dv.getUint32(tab + 8 * i, true));
+      const d = cstr(pool + dv.getUint32(tab + 8 * i + 4, true));
+      if (!map.has(s)) map.set(s, d);
+    }
+    langs.push({ code: name.replace(/\.qm$/, ''), map });
+  }
+  return langs;
+}
+
+function parseFont(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), L = b.length;
+  const lineH = dv.getUint32(L - 20, true), descent = dv.getUint32(L - 16, true);
+  const count = dv.getUint32(L - 12, true), tab = dv.getUint32(L - 8, true);
+  return {
+    b, lineH, descent, count,
+    glyph(cp) {
+      if (cp >= count) return null;
+      const e = tab + 12 * cp;
+      const g = { xo: dv.getInt8(e), yo: dv.getInt8(e + 1), w: b[e + 2], h: b[e + 3], adv: dv.getUint32(e + 4, true), off: dv.getUint32(e + 8, true) };
+      return g.off === 0 && cp !== 0x20 ? null : g;   // offset 0 = no glyph (space uses it legitimately)
+    },
+  };
+}
+
+// ---------------------------------------------------------------- state
+const FW = { tree: null, plain: null, langs: [], fonts: {}, images: [], name: '' };
+let overrides = {};            // overrides[lang][src] = text
+let lang = 'en';
+const LANG_NAMES = { en: 'English', de: 'Deutsch', fr: 'Français', it: 'Italiano', es: 'Español', jp: '日本語', zh: '繁體中文', zh_s: '简体中文', ru: 'Русский' };
+
+function tr(src) {
+  const o = overrides[lang];
+  if (o && src in o) return o[src];
+  if (lang === 'en') return src;
+  const L = FW.langs.find(l => l.code === lang);
+  return (L && L.map.get(src)) ?? src;
+}
+const allSources = () => [...new Set(FW.langs.flatMap(l => [...l.map.keys()]))];
+
+// ---------------------------------------------------------------- rendering
+const cv = document.getElementById('screen'), ctx = cv.getContext('2d');
+const glyphCache = new Map();
+let missingSeen = new Set();
+
+function glyphCanvas(fontName, cp, color) {
+  const key = fontName + ':' + cp + ':' + color;
+  let c = glyphCache.get(key);
+  if (c) return c;
+  const f = FW.fonts[fontName], g = f.glyph(cp);
+  c = document.createElement('canvas'); c.width = Math.max(1, g.w); c.height = Math.max(1, g.h);
+  const x = c.getContext('2d'), img = x.createImageData(c.width, c.height);
+  const r = parseInt(color.slice(1, 3), 16), gg = parseInt(color.slice(3, 5), 16), bl = parseInt(color.slice(5, 7), 16);
+  const bpr = (g.w + 7) >> 3;
+  for (let y = 0; y < g.h; y++) for (let xx = 0; xx < g.w; xx++) {
+    if (f.b[g.off + y * bpr + (xx >> 3)] & (0x80 >> (xx & 7))) {
+      const p = (y * c.width + xx) * 4; img.data[p] = r; img.data[p + 1] = gg; img.data[p + 2] = bl; img.data[p + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  glyphCache.set(key, c);
+  return c;
+}
+function measure(fontName, s) {
+  const f = FW.fonts[fontName]; let w = 0;
+  for (const ch of s) { const g = f.glyph(ch.codePointAt(0)); w += g ? g.adv : f.lineH / 2; }
+  return w;
+}
+// draws one line; y = top of the text line
+function drawText(c, fontName, s, x, y, color) {
+  const f = FW.fonts[fontName], base = y + f.lineH - f.descent;
+  for (const ch of s) {
+    const cp = ch.codePointAt(0), g = f.glyph(cp);
+    if (!g) {                       // missing glyph: red box, like a tofu
+      missingSeen.add(ch);
+      c.strokeStyle = '#ff3030'; c.strokeRect(x + 1.5, base - f.lineH + f.descent + 2.5, f.lineH / 2 - 3, f.lineH - f.descent - 4);
+      x += f.lineH / 2; continue;
+    }
+    if (g.w && g.h) c.drawImage(glyphCanvas(fontName, cp, color), x + g.xo, base - g.yo - g.h);
+    x += g.adv;
+  }
+  return x;
+}
+function drawLines(c, fontName, s, cx, y, color, align = 'center') {
+  const f = FW.fonts[fontName];
+  for (const line of s.split('\n')) {
+    const w = measure(fontName, line);
+    const x = align === 'center' ? Math.round(cx - w / 2) : cx;
+    drawText(c, fontName, line, x, y, color); y += f.lineH + 2;
+  }
+  return y;
+}
+
+const P = () => ({
+  font: document.getElementById('pFont').value, row: +document.getElementById('pRow').value,
+  bg: document.getElementById('pBg').value, fg: document.getElementById('pFg').value,
+  sel: document.getElementById('pSel').value, val: document.getElementById('pVal').value,
+});
+
+// ---------------------------------------------------------------- menu model (order taken from BF547 string table)
+const ISO = ['PULL 80', 'ISO 160', 'ISO 200', 'ISO 250', 'ISO 320', 'ISO 400', 'ISO 500', 'ISO 640', 'ISO 800', 'ISO 1000', 'ISO 1250', 'ISO 1600', 'ISO 2000', 'ISO 2500'];
+const LENSES = ['Uncoded', '21 f/2.8 11134', '21 f/2.8 ASPH. 11135/11897', '24 f/2.8 ASPH. 11878/11898', '28 f/2 ASPH. 11604', '28 f/2.8 11804', '28 f/2.8 11809', '28 f/2.8 ASPH. 11606', '35 f/1.4 11869/11870/11860', '35 f/1.4 ASPHERICAL 11873', '35 f/1.4 ASPH. 11874/11883', '35 f/2 11310/11311', '35 f/2 ASPH. 11879/11882', '50 f/1 11821/11822', '50 f/1.2 11820', '50 f/1.4 11868/11856/11114', '50 f/1.4 ASPH. 11891/11892', '50 f/2 11819/11825/11826/11816', '50 f/2.8 11831/11823/11824', '75 f/1.4 11814/11815/11810', '75 f/2 ASPH. 11637', '90 f/2 11136/11137', '90 f/2 ASPH. 11884/11885', '90 f/2.8 11807/11808', '90 f/4 11633/11634', '135 f/2.8 11829', '135 f/3.4 APO 11889', '135 f/4 11851/11861', 'MACRO-ADAPTER-M f. 90 f/4 14409', '16-18-21 ASPH. f/4 @ 21mm 11626', '28-35-50 ASPH. f/4 @ 50mm 11625'];
+const confirm = (title, msg) => ({ dialog: { title, msg } });
+// Hand-written menus. Since the menu tables are now read from BF547 (parseMenuTables below), these only
+// supply what the tables do not hold: default values, the contents of custom sub-screens, dialog texts.
+// They are also the fallback when a firmware's tables cannot be found.
+const MAIN_HINT = [
+  { label: 'Snapshot profile', opts: ['Off', 'On'], v: 0 },
+  { label: 'Lens detection', opts: ['Off', 'Auto', 'Manual'], v: 1, manual: LENSES },
+  { label: 'Save user profile', opts: ['Save as 1', 'Save as 2', 'Save as 3', 'Save as 4'], v: -1 },
+  { label: 'Advance', opts: ['Standard', 'Soft', 'Discreet', 'Discr. & Soft'], v: 0 },
+  { label: 'Self timer', opts: ['2 s', '12 s'], v: 1 },
+  { label: 'AUTO ISO setup', sub: [{ label: 'Max ISO', opts: ISO, v: 13 }, { label: 'Slowest speed', opts: ['Lens dependent', '1/125s', '1/60s', '1/30s', '1/15s', '1/8s'], v: 0 }] },
+  { label: 'Sharpening', opts: ['Off', 'Low ', 'Standard', 'High '], v: 2 },
+  { label: 'Color saturation', opts: ['Low', 'Medium low', 'Standard', 'Medium high', 'High', 'Black & White', 'Vintage B & W'], v: 2 },
+  { label: 'Contrast', opts: ['Low  ', 'Medium low  ', 'Standard', 'Medium high  ', 'High  '], v: 2 },
+  { label: 'Bracketing setup', sub: [{ label: 'No. of exposures', opts: ['3', '5', '7'], v: 0 }, { label: 'EV increments', opts: ['0.5 EV', '1 EV', '1.5 EV', '2 EV'], v: 1 }, { label: 'Sequence', opts: ['0/+/-', '-/0/+'], v: 0 }] },
+  { label: 'Exp. comp. setup', opts: ['SET menu only', 'Setting ring', 'Set. ring & rel. but.'], v: 0 },
+  { label: 'Monitor brightness', opts: ['Low   ', 'Medium low   ', 'Standard', 'Medium high   ', 'High   '], v: 2 },
+  { label: 'Folder managem.', sub: [{ label: 'Select folder' }, { label: 'Create new' }, { label: 'Reset folder no.' }] },
+  { label: 'Auto review', sub: [{ label: 'Duration', opts: ['Off', '1s', '3s', '5s', 'Permanent', 'Rel. button pressed'], v: 2 }, { label: 'Histogram', opts: ['Std.', 'Clip +', 'Clip +/-'], v: 0 }] },
+  { label: 'Auto power off', opts: ['Off', '1 min.', '2 min.', '5 min.', '10 min.'], v: 2 },
+  { label: 'Flash sync', opts: ['1st curtain', '2nd curtain'], v: 0 },
+  { label: 'Auto slow sync', opts: ['Lens dependent', 'Off (1/180s)', 'Down to 1/30s', 'Down to 1/8s', 'Down to 32s'], v: 0 },
+  { label: 'Color managem.', opts: ['sRGB', 'Adobe RGB'], v: 0 },
+  { label: 'DNG setup', opts: ['Uncompressed', 'Compressed'], v: 0 },
+  { label: 'Reset', ...confirm(' Reset', 'Set camera to basic settings?') },
+  { label: 'Sensor cleaning', ...confirm(' Sensor cleaning', 'Do you want to inspect the sensor?') },
+  { label: 'Date', sub: [{ label: 'Setting ' }, { label: 'Sequence', opts: ['Day . Month . Year', 'Month / Day / Year', 'Year / Month / Day'], v: 2 }] },
+  { label: 'Time', sub: [{ label: 'Setting' }, { label: 'Time format', opts: ['12 hours', '24 hours'], v: 1 }] },
+  { label: 'Acoustic signal', sub: [{ label: 'Volume', opts: ['Off', 'Low', 'High'], v: 1 }, { label: 'Keyclick', opts: ['Off', 'On'], v: 0 }, { label: 'SD card full ', opts: ['Off', 'On'], v: 1 }] },
+  { label: 'Language', opts: ['English', 'German', 'French', 'Italian', 'Spanish', 'Japanese', 'Trad. Chinese', 'Simpl. Chinese', 'Russian'], v: 0, isLang: true },
+  { label: 'USB connection', opts: ['PTP', 'Mass storage'], v: 0 },
+  { label: 'Format SD card', ...confirm(' Format SD card', 'Do you want to format the SD card?') },
+  { label: 'Firmware', firmware: true },
+];
+const SETM_HINT = [
+  { label: 'Exposure comp.', opts: ['-3', '-2 2/3', '-2 1/3', '-2', '-1 2/3', '-1 1/3', '-1', '-2/3', '-1/3', '±0', '+1/3', '+2/3', '+1', '+1 1/3', '+1 2/3', '+2', '+2 1/3', '+2 2/3', '+3'], v: 9 },
+  { label: 'Exp. bracketing', opts: ['Off', 'On'], v: 0 },
+  { label: 'White balance', opts: ['Auto', 'Tungsten', 'Fluorescent 1', 'Fluorescent 2', 'Daylight', 'Flash', 'Cloudy', 'Shade', 'Manual', 'Kelvin setting'], v: 0 },
+  { label: 'Compression', opts: ['DNG', 'DNG & JPG fine', 'DNG & JPG basic', 'JPG fine', 'JPG basic'], v: 0 },
+  { label: 'Resolution', opts: ['18MP', '10MP', '4.5MP', '2MP', '1MP'], v: 0 },
+  { label: 'Snapshot profile', opts: ['Off', 'On'], v: 0 },
+  { label: 'Set user profile', opts: ['Standard', 'Profile 1', 'Profile 2', 'Profile 3', 'Profile 4'], v: 0 },
+];
+// hidden factory menu, labels are not translated in firmware
+const DEBUGM_HINT = ['Firmware Info', 'Body Debug Data', 'Production Test', 'Sensor Test', 'Display Check', 'EEPROM Check', 'Hardware IDs', 'Raw Buffer 0', 'BFStatus on/Off', 'Registers SD-Card', 'ASM Setup', 'Black shading', 'Dual Output Corr.', 'Color Shading', 'SD low Pwr Mode', 'Dual Output Temp.', 'UBLDR', 'SDTest', 'Beeper Test', 'Normal Info Dialog'].map(label => ({ label, raw: true }));
+let MAIN = MAIN_HINT, SETM = SETM_HINT, DEBUGM = DEBUGM_HINT;
+const LANG_ORDER = ['en', 'de', 'fr', 'it', 'es', 'jp', 'zh', 'zh_s', 'ru'];
+const LANG_BY_NAME = { English: 'en', German: 'de', French: 'fr', Italian: 'it', Spanish: 'es', Japanese: 'jp', 'Trad. Chinese': 'zh', 'Simpl. Chinese': 'zh_s', Russian: 'ru' };
+
+// ---------------------------------------------------------------- menu tables read from BF547
+// BF547 (1.216) keeps every menu as an array of 32-byte entries, found by scanning for them:
+//   +0x00 label (pointer to the English string, which is also the translation key)
+//   +0x04 setting id   +0x0c visibility bits (2 = normal M9, 4 = factory mode, 1 = another variant)
+//   +0x14 option list  +0x1c handler (non-zero = the item opens its own screen)
+// An option list is a run of 20-byte records {label, value, 0, flags, 0} ended by a NULL label.
+// The menus are built at 0x48d5a..0x48e34 (titles "Settings", "SetAcq", "Debug", "Asm Setup").
+function parseMenuTables(bf) {
+  const BASE = 0x20000, n = bf.length, dv = new DataView(bf.buffer, bf.byteOffset, n);
+  const u32 = o => (o >= 0 && o + 4 <= n ? dv.getUint32(o, true) : 0);
+  const dec = new TextDecoder('utf-8', { fatal: true }), strs = new Map();
+  const str = a => {
+    if (strs.has(a)) return strs.get(a);
+    let r = null; const o = a - BASE;
+    if (o >= 0 && o < n) {
+      let e = o; while (e < n && bf[e] && e - o < 100) e++;
+      if (e > o && bf[e] === 0) { try { const t = dec.decode(bf.subarray(o, e)); if (!/[\x00-\x09\x0b-\x1f\x7f]/.test(t)) r = t; } catch (_) {} }
+    }
+    strs.set(a, r); return r;
+  };
+  const isEntry = o => {
+    const id = u32(o + 4), vis = u32(o + 12), op = u32(o + 20), h = u32(o + 28);
+    return str(u32(o)) !== null && id < 0x10000 && vis < 64 && (op === 0 || (op >= BASE && op < BASE + n)) && (h === 0 || (h >= BASE && h < 0xe0000));
+  };
+  const options = a => { const out = []; for (let o = a - BASE; a && out.length < 64; o += 20) { const s = str(u32(o)); if (s === null) break; out.push(s); } return out; };
+  const tables = {};
+  for (let o = 0xe0000 - BASE; o < n - 32;) {
+    if (!isEntry(o)) { o += 4; continue; }
+    const items = [];
+    for (; o < n - 32 && isEntry(o); o += 32)
+      items.push({ label: str(u32(o)), id: u32(o + 4), vis: u32(o + 12), opts: options(u32(o + 20)), handler: u32(o + 28), addr: BASE + o });
+    if (items.length >= 2) tables[items[0].label] = items;
+  }
+  return tables;
+}
+
+// turn one firmware table into previewer items; `hints` fill in what the table does not say
+function menuFromTable(entries, hints, visMask) {
+  const out = [];
+  const findHint = (list, l) => (list || []).find(x => x.label === l) || (list || []).find(x => x.label.trim() === l.trim());
+  for (const e of entries) {
+    if (!(e.vis & visMask)) continue;
+    // the same label twice in a row = variants the firmware chooses between at run time; show the first
+    if (out.length && out[out.length - 1].label === e.label) continue;
+    const h = findHint(hints, e.label) || {};
+    const it = { label: e.label, fw: e };
+    if (h.sub && e.opts.length) it.sub = e.opts.map(l => { const s = findHint(h.sub, l); return s ? { ...s, label: l } : { label: l }; });
+    else if (e.opts.length) {
+      it.opts = e.opts;
+      it.v = h.opts && h.v >= 0 ? e.opts.indexOf(h.opts[h.v]) : (e.handler ? -1 : 0);
+    } else if (h.dialog) it.dialog = h.dialog;
+    else if (h.firmware) it.firmware = true;
+    if (e.label === 'Language') { it.isLang = true; it.langs = e.opts.map(o => LANG_BY_NAME[o] || 'en'); it.v = it.langs.indexOf(lang); }
+    if (e.label === 'Lens detection') it.manual = LENSES;
+    out.push(it);
+  }
+  return out;
+}
+
+function menusFromFirmware(bf) {
+  const t = parseMenuTables(bf);
+  const main = t['Lens detection'], set = t['White balance'], dbg = t['Firmware Info'];
+  if (!main || !set) return null;
+  return {
+    MAIN: menuFromTable(main, MAIN_HINT, 2),
+    SETM: menuFromTable(set, SETM_HINT, 2),
+    DEBUGM: dbg ? dbg.map(e => ({ label: e.label, raw: true, fw: e, ...(e.opts.length ? { opts: e.opts, v: 0 } : {}) })) : DEBUGM_HINT,
+    counts: [main.length, set.length, dbg ? dbg.length : 0],
+  };
+}
+
+// ---------------------------------------------------------------- screen state machine
+// stack of views; each view = {type, items?, idx, top, ...}
+let stack = [{ type: 'live' }];
+const view = () => stack[stack.length - 1];
+const menuView = (title, items) => ({ type: 'menu', title, items, idx: 0, top: 0 });
+
+function itemValue(it) {
+  if (it.opts && it.v >= 0) return tr(it.opts[it.v]).trim();
+  return '';
+}
+
+function drawMenu(v) {
+  const p = P(), f = FW.fonts[p.font];
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 320, 240);
+  const rows = Math.floor(240 / p.row);
+  if (v.idx < v.top) v.top = v.idx;
+  if (v.idx >= v.top + rows) v.top = v.idx - rows + 1;
+  const ty = Math.round((p.row - (f.lineH)) / 2);
+  for (let r = 0; r < rows; r++) {
+    const i = v.top + r; if (i >= v.items.length) break;
+    const it = v.items[i], y = r * p.row, sel = i === v.idx;
+    if (sel) { ctx.fillStyle = p.sel; ctx.fillRect(0, y, 312, p.row); }
+    const label = it.raw ? it.label : tr(it.label).trim();
+    drawText(ctx, p.font, label, 8, y + ty, p.fg);
+    const val = itemValue(it);
+    if (val) drawText(ctx, p.font, val, 306 - measure(p.font, val), y + ty, sel ? p.fg : p.val);
+  }
+  // scroll bar
+  if (v.items.length > rows) {
+    ctx.fillStyle = '#333'; ctx.fillRect(314, 0, 6, 240);
+    const h = Math.max(12, 240 * rows / v.items.length), y = (240 - h) * v.top / (v.items.length - rows);
+    ctx.fillStyle = '#bbb'; ctx.fillRect(314, y, 6, h);
+  }
+}
+
+function drawOptions(v) {
+  // submenu: list of option values, current one marked
+  const p = P(), f = FW.fonts[p.font];
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 320, 240);
+  drawText(ctx, 'FONT1', tr(v.item.label).trim(), 8, 4, p.val);
+  ctx.fillStyle = '#555'; ctx.fillRect(8, 24, 304, 1);
+  const rows = Math.floor((240 - 30) / p.row);
+  if (v.idx < v.top) v.top = v.idx;
+  if (v.idx >= v.top + rows) v.top = v.idx - rows + 1;
+  const ty = Math.round((p.row - f.lineH) / 2);
+  for (let r = 0; r < rows; r++) {
+    const i = v.top + r; if (i >= v.list.length) break;
+    const y = 30 + r * p.row, sel = i === v.idx;
+    if (sel) { ctx.fillStyle = p.sel; ctx.fillRect(0, y, 320, p.row); }
+    const s = v.raw ? v.list[i] : tr(v.list[i]).trim();
+    drawText(ctx, p.font, (i === v.cur ? '● ' : '   ') + s, 8, y + ty, p.fg);
+  }
+}
+
+function drawDialog(v) {
+  const p = P();
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 320, 240);
+  ctx.strokeStyle = '#888'; ctx.strokeRect(10.5, 30.5, 299, 179);
+  ctx.fillStyle = p.sel; ctx.fillRect(11, 31, 298, 26);
+  drawText(ctx, 'FONT2', tr(v.title).trim(), 20, 33, p.fg);
+  let msg = tr(v.msg).replace('%s', '100-LEICA').replace('%d.%03d', '1.216');
+  drawLines(ctx, 'FONT1', msg, 160, 75, p.fg);
+  const btn = [tr('No'), tr('Yes')];
+  btn.forEach((b, i) => {
+    const x = 60 + i * 120, y = 168;
+    if (v.idx === i) { ctx.fillStyle = p.sel; ctx.fillRect(x, y, 80, 26); }
+    ctx.strokeStyle = '#888'; ctx.strokeRect(x + .5, y + .5, 79, 25);
+    drawText(ctx, 'FONT2', b, x + 40 - measure('FONT2', b) / 2, y + 2, p.fg);
+  });
+}
+
+function drawFirmware() {
+  const p = P();
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 320, 240);
+  drawText(ctx, 'FONT2', tr('Firmware'), 8, 6, p.fg);
+  ctx.fillStyle = '#555'; ctx.fillRect(8, 30, 304, 1);
+  const ver = (FW.name.match(/(\d)_(\d{3})/) || []).slice(1).join('.') || '?';
+  ['MAIN', 'DSP', 'Co-Proc.', 'GUI', 'Proc. data', 'Body'].forEach((k, i) => {
+    drawText(ctx, 'FONT1', tr(k), 16, 40 + i * 24, p.fg);
+    drawText(ctx, 'FONT1', i === 0 ? ver : '—', 200, 40 + i * 24, p.val);
+  });
+  drawText(ctx, 'FONT1', '(仅 MAIN 版本可从文件名得知)', 16, 200, '#666666');
+}
+
+function drawSnapshot(v) {
+  const imgs = FW.images.filter(i => /^\d\d_/.test(i.name));
+  const im = imgs[((v.idx % imgs.length) + imgs.length) % imgs.length];
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 240);
+  if (im && im.bmp) ctx.drawImage(im.bmp, 0, 0, 320, 240);
+}
+
+function drawLive() {
+  const p = P();
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 240);
+  drawLines(ctx, 'FONT1', '（屏幕关闭 / 取景器拍摄状态）\nMENU 打开主菜单，SET 打开 SET 菜单\nINFO 查看信息页，PLAY 看快照引导图', 160, 80, '#777777');
+}
+
+function drawInfo() {
+  const p = P();
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 320, 240);
+  const rows = [['Battery ', '■■■□'], ['Remaining pictures', '312'], ['Shutter speed', '1/125s'], ['Lens', '35 f/2 ASPH. 11879/11882'],
+    ['', tr('ISO %d').replace('%d', '160') + '   ' + tr('WB: A ').trim() + '   ' + tr('DNG')]];
+  rows.forEach(([k, val], i) => {
+    if (k) drawText(ctx, 'FONT1', tr(k).trim(), 10, 12 + i * 32, p.val);
+    drawText(ctx, 'FONT2', k === 'Lens' ? tr(val) : val, k ? 10 : 10, 12 + i * 32 + (k ? 16 : 0), p.fg);
+  });
+}
+
+function render() {
+  missingSeen = new Set();
+  ctx.imageSmoothingEnabled = false;
+  const v = view();
+  ({ live: drawLive, menu: drawMenu, options: drawOptions, dialog: drawDialog, firmware: drawFirmware, snapshot: drawSnapshot, info: drawInfo })[v.type](v);
+}
+
+function openItem(it) {
+  if (it.sub) return stack.push(menuView(it.label, it.sub));
+  if (it.dialog) return stack.push({ type: 'dialog', title: it.dialog.title, msg: it.dialog.msg, idx: 0 });
+  if (it.firmware) return stack.push({ type: 'firmware' });
+  if (it.opts) return stack.push({ type: 'options', item: it, list: it.opts, idx: Math.max(0, it.v), cur: it.v, top: 0, raw: it.raw });
+  if (it.raw) return stack.push({ type: 'options', item: { label: it.label }, list: ['(工厂调试功能，行为未知)'], idx: 0, cur: -1, top: 0, raw: true });
+}
+
+// buttons that open their own list (playback functions are shown without a picture to act on)
+const ISO_ITEM = { label: 'ISO', opts: ['AUTO ISO', ...ISO], v: 2 };   // ISO 160 = M9 base ISO
+const optionsView = (item, list) => ({ type: 'options', item, list, idx: Math.max(0, item.v ?? 0), cur: item.v ?? -1, top: 0 });
+
+function press(k) {
+  // setting ring: scrolls like up/down, switches the choice in a dialog
+  if (k === 'CCW' || k === 'CW') {
+    if (view().type === 'dialog') k = k === 'CW' ? 'RIGHT' : 'LEFT';
+    else k = k === 'CW' ? 'DOWN' : 'UP';
+  }
+  const v = view();
+  if (k === 'DEL') {
+    stack = [{ type: 'live' }, optionsView({ label: 'Delete', v: -1 }, ['Single', 'All'])];
+    return render();
+  }
+  if (k === 'ISO') {
+    stack = [{ type: 'live' }, optionsView(ISO_ITEM, ISO_ITEM.opts)];
+    return render();
+  }
+  if (k === 'MENU') {
+    if (v.type === 'live' || v.type === 'info' || v.type === 'snapshot') {
+      const items = document.getElementById('showDebug').checked ? [...MAIN, { label: '— DEBUG —', raw: true, debug: true }] : MAIN;
+      stack = [{ type: 'live' }, menuView('MENU', items)];
+    } else if (stack.length > 2) stack.pop(); else stack = [{ type: 'live' }];
+  } else if (k === 'INFO') {
+    stack = v.type === 'info' ? [{ type: 'live' }] : [{ type: 'live' }, { type: 'info' }];
+  } else if (k === 'PLAY') {
+    stack = v.type === 'snapshot' ? [{ type: 'live' }] : [{ type: 'live' }, { type: 'snapshot', idx: 0 }];
+  } else if (v.type === 'live' && k === 'SET') {
+    stack.push(menuView('SET', SETM));
+  } else if (v.type === 'menu' || v.type === 'options') {
+    const n = v.type === 'menu' ? v.items.length : v.list.length;
+    if (k === 'UP') v.idx = (v.idx - 1 + n) % n;
+    else if (k === 'DOWN') v.idx = (v.idx + 1) % n;
+    else if (k === 'LEFT') { if (stack.length > 2) stack.pop(); else stack = [{ type: 'live' }]; }
+    else if (k === 'RIGHT' || k === 'SET') {
+      if (v.type === 'menu') {
+        const it = v.items[v.idx];
+        if (it.debug) stack.push(menuView('DEBUG', DEBUGM)); else openItem(it);
+      } else if (!v.raw) {
+        const it = v.item;
+        it.v = v.idx;
+        if (it.isLang) setLang((it.langs || LANG_ORDER)[v.idx]);
+        if (it.manual && it.opts[v.idx] === 'Manual') { stack.pop(); stack.push({ type: 'options', item: { label: 'Lens detection' }, list: it.manual, idx: 0, cur: -1, top: 0 }); return render(); }
+        stack.pop();
+      }
+    }
+  } else if (v.type === 'dialog') {
+    if (k === 'LEFT' || k === 'RIGHT') v.idx ^= 1; else if (k === 'SET') stack.pop();
+  } else if (v.type === 'snapshot') {
+    if (k === 'RIGHT' || k === 'DOWN') v.idx++; if (k === 'LEFT' || k === 'UP') v.idx--;
+  } else if (v.type === 'firmware' && (k === 'LEFT' || k === 'SET')) stack.pop();
+  render();
+}
+
+// ---------------------------------------------------------------- side panels
+function setLang(code) {
+  lang = code; document.getElementById('lang').value = code;
+  document.getElementById('thLang').textContent = '当前语言：' + LANG_NAMES[code];
+  const langItem = MAIN.find(i => i.isLang);
+  if (langItem) langItem.v = (langItem.langs || LANG_ORDER).indexOf(code);
+  buildTable(); render();
+}
+
+function hasMissing(s, fontNames = ['FONT1', 'FONT2']) {
+  for (const ch of s) { if (ch === '\n') continue; for (const fn of fontNames) if (!FW.fonts[fn].glyph(ch.codePointAt(0))) return true; }
+  return false;
+}
+
+function buildTable() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const onlyMissing = document.getElementById('onlyMissing').checked, onlyEdited = document.getElementById('onlyEdited').checked;
+  const tb = document.getElementById('tbody'); tb.textContent = '';
+  const o = overrides[lang] || {};
+  const srcs = allSources().sort((a, b) => a.trim().localeCompare(b.trim()));
+  for (const s of srcs) {
+    const cur = tr(s);
+    if (q && !s.toLowerCase().includes(q) && !cur.toLowerCase().includes(q)) continue;
+    const edited = s in o, miss = hasMissing(cur);
+    if (onlyMissing && !miss) continue;
+    if (onlyEdited && !edited) continue;
+    const trEl = document.createElement('tr');
+    if (edited) trEl.className = 'edited';
+    if (miss) trEl.classList.add('missing');
+    const td1 = document.createElement('td'); td1.className = 'src'; td1.textContent = s.replace(/ /g, '·');
+    td1.title = '空格显示为 ·（原厂用不同数量的尾随空格区分同名选项）';
+    const td2 = document.createElement('td'), inp = document.createElement('input');
+    inp.value = cur.replace(/\n/g, '\\n');
+    inp.addEventListener('input', () => {
+      (overrides[lang] ||= {})[s] = inp.value.replace(/\\n/g, '\n');
+      trEl.classList.add('edited'); trEl.classList.toggle('missing', hasMissing(tr(s)));
+      save(); render();
+    });
+    td2.append(inp); trEl.append(td1, td2); tb.append(trEl);
+  }
+}
+
+function save() { try { localStorage.setItem('m9-overrides', JSON.stringify(overrides)); } catch (e) {} }
+function load() { try { overrides = JSON.parse(localStorage.getItem('m9-overrides') || '{}') || {}; } catch (e) { overrides = {}; } }
+
+function renderFontTest() {
+  const s = document.getElementById('ftext').value;
+  for (const [id, fn] of [['ft1', 'FONT1'], ['ft2', 'FONT2']]) {
+    const c = document.getElementById(id), f = FW.fonts[fn];
+    const w = Math.min(4000, Math.max(40, Math.ceil(measure(fn, s)) + 16));
+    c.width = w; c.height = f.lineH + 8; c.style.width = (w * 2) + 'px';
+    const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+    drawText(x, fn, s, 8, 4, '#ffffff');
+  }
+  const info = ['FONT1', 'FONT2'].map(fn => { const f = FW.fonts[fn]; let n = 0; for (let cp = 0; cp < f.count; cp++) if (f.glyph(cp)) n++;
+    return `${fn}: 行高 ${f.lineH}px, 下沉 ${f.descent}px, 码位 0..0x${(f.count - 1).toString(16)}, 有字形 ${n} 个`; });
+  document.getElementById('fontInfo').textContent = info.join('\n');
+}
+
+function buildTree() {
+  const out = [];
+  const walk = (nodes, d) => nodes.forEach(n => { out.push(`${'  '.repeat(d)}${n.name}${n.children ? '/' : ''}`.padEnd(32) + `0x${n.off.toString(16).padStart(8, '0')}  ${String(n.size).padStart(9)} B`); if (n.children) walk(n.children, d + 1); });
+  walk(FW.tree, 0);
+  document.getElementById('treeOut').textContent = out.join('\n');
+}
+
+async function buildImages() {
+  const grid = document.getElementById('imgs'); grid.textContent = '';
+  for (const im of FW.images) {
+    const fig = document.createElement('figure'), img = document.createElement('img'), cap = document.createElement('figcaption');
+    img.src = im.url; cap.textContent = `${im.path}  ${im.bmp ? im.bmp.width + '×' + im.bmp.height : ''}  ${im.size} B`;
+    fig.append(img, cap); grid.append(fig);
+  }
+}
+
+// ---------------------------------------------------------------- loading
+async function loadFirmware(buf, name) {
+  const st = document.getElementById('status');
+  let plain;
+  if (isPWAD(buf)) plain = buf;
+  else {
+    st.textContent = '解密中…'; await new Promise(r => setTimeout(r));
+    plain = xorBuf(buf, recoverKey(buf));
+    if (!isPWAD(plain)) { st.textContent = '解密失败：不是 M9 固件？'; return; }
+  }
+  const tree = parseWad(plain, 0);
+  const need = ['GUI/TRANS', 'GUI/FONT1', 'GUI/FONT2'];
+  for (const p of need) if (!findNode(tree, p)) { st.textContent = '缺少 ' + p; return; }
+  FW.plain = plain; FW.tree = tree; FW.name = name;
+  try { FW.sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { FW.sha256 = undefined; }   // crypto.subtle needs https or localhost
+  FW.langs = parseTrans(slice(plain, findNode(tree, 'GUI/TRANS')));
+  FW.fonts = { FONT1: parseFont(slice(plain, findNode(tree, 'GUI/FONT1'))), FONT2: parseFont(slice(plain, findNode(tree, 'GUI/FONT2'))) };
+  glyphCache.clear();
+  const bfNode = findNode(tree, 'BF547');
+  const menus = bfNode ? menusFromFirmware(slice(plain, bfNode)) : null;
+  if (menus) ({ MAIN, SETM, DEBUGM } = menus); else { MAIN = MAIN_HINT; SETM = SETM_HINT; DEBUGM = DEBUGM_HINT; }
+  FW.menuNote = menus ? `菜单表读自固件（${menus.counts.join(' / ')} 项）` : '没找到固件菜单表，用手写菜单';
+  FW.images = [];
+  const jpgs = [];
+  const walk = (nodes, pre) => nodes.forEach(n => { if (n.children) walk(n.children, pre + n.name + '/'); else if (plain[n.off] === 0xFF && plain[n.off + 1] === 0xD8) jpgs.push({ name: n.name, path: pre + n.name, node: n }); });
+  walk(tree, '');
+  for (const j of jpgs) {
+    const blob = new Blob([slice(plain, j.node)], { type: 'image/jpeg' });
+    let bmp = null; try { bmp = await createImageBitmap(blob); } catch (e) {}
+    FW.images.push({ name: j.name, path: j.path, size: j.node.size, url: URL.createObjectURL(blob), bmp });
+  }
+  const langSel = document.getElementById('lang'); langSel.textContent = '';
+  for (const c of LANG_ORDER) if (c === 'en' || FW.langs.some(l => l.code === c)) langSel.add(new Option(LANG_NAMES[c] || c, c));
+  document.getElementById('drop').hidden = true; document.getElementById('app').hidden = false;
+  st.textContent = `已加载 ${name} · ${(buf.length / 1048576).toFixed(1)} MB · ${FW.langs.length + 1} 种语言 · ${allSources().length} 条界面文字 · ${FW.images.length} 张图片 · ${FW.menuNote}`;
+  buildTree(); buildImages(); renderFontTest();
+  setLang(lang);
+  stack = [{ type: 'live' }]; press('MENU');
+}
+
+async function readFile(file) { loadFirmware(new Uint8Array(await file.arrayBuffer()), file.name); }
+
+document.getElementById('file').addEventListener('change', e => e.target.files[0] && readFile(e.target.files[0]));
+const drop = document.getElementById('drop');
+['dragover', 'dragenter'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+document.addEventListener('dragleave', () => drop.classList.remove('over'));
+document.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+
+document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => press(b.dataset.k)));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const m = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Enter: 'SET', Escape: 'MENU', m: 'MENU', i: 'INFO', p: 'PLAY', '[': 'CCW', ']': 'CW' }[e.key];
+  if (m && FW.tree) { e.preventDefault(); press(m); }
+});
+document.getElementById('lang').addEventListener('change', e => setLang(e.target.value));
+document.getElementById('showDebug').addEventListener('change', () => { if (FW.tree) { stack = [{ type: 'live' }]; press('MENU'); } });
+['pFont', 'pRow', 'pBg', 'pFg', 'pSel', 'pVal'].forEach(id => document.getElementById(id).addEventListener('input', () => { glyphCache.clear(); FW.tree && render(); }));
+['q', 'onlyMissing', 'onlyEdited'].forEach(id => document.getElementById(id).addEventListener('input', buildTable));
+document.getElementById('ftext').addEventListener('input', renderFontTest);
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + b.dataset.tab));
+}));
+document.getElementById('export').addEventListener('click', () => {
+  // same format tools/m9fw.py build expects; English is the lookup key inside BF547 and can't be built yet
+  const text = {};
+  for (const [code, table] of Object.entries(overrides)) if (code !== 'en' && Object.keys(table).length) text[code] = table;
+  if (overrides.en && Object.keys(overrides.en).length)
+    alert('英文文字是 BF547 程序里的查表键，打包工具暂不支持修改，导出时已略过英文的修改（其他语言照常导出）。');
+  if (!Object.keys(text).length) { alert('还没有可导出的修改'); return; }
+  const mod = { name: '界面文字修改', base_sha256: FW.sha256, text };
+  const blob = new Blob([JSON.stringify(mod, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mod.json'; a.click();
+});
+document.getElementById('reset').addEventListener('click', () => { if (confirmReset()) { overrides = {}; save(); buildTable(); render(); } });
+function confirmReset() { return window.confirm('撤销所有语言的全部文字修改？'); }
+
+load();
+// when served next to the repo, auto-load the stock firmware
+fetch('../firmware/stock/m9-1_216.upd').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => loadFirmware(new Uint8Array(b), 'm9-1_216.upd')).catch(() => {});
+</script>
+</body>
+</html>

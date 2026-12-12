@@ -1,0 +1,613 @@
+712f0	factory_get_hw_id	factory-data	reads a 16-byte factory ID record (0x71114) and parses its last two characters as a decimal hardware number; the merged tail at 0x7133c writes the GAINOFS table (id 1, 0x2a8 bytes) and commits	medium	digit parse of bytes 14/15; caller 0x77ea0 prints "IDs: CCD %d CcdBoard %d"
+7137c	factory_get_serial_number	factory-data	reads a 16-byte factory record and converts its first 8 characters to a decimal serial number	medium	memcpy 8 + strtol(…,10) at 0xc8690
+713c4	format_param3002_string	controller	reads value 0x3002 from the top-cover controller [0xe2f68] (0x34e20) and prints it with "%d", or "*******" on error	low	sprintf 0xc5a60; caller 0x66e20 (info screen strings)
+71428	ccddata_get_archive_ptr	factory-data	gets pointer/size of factory entry CCDDATA (id 3) into the calibration object (+0x38c/+0x390)	high	0x71a20 with id 3; entry table 0xe9afc
+71448	ccddata_add_blemish	factory-data	adds BLEMSUB (<=16 KB) and BLEMISH (<=64 KB) entries to the sensor-board archive	high	code
+714fc	ccddata_write_entry	factory-data	writes factory entry CCDDATA (id 3) into the store and reloads the blemish tables	medium	0x71afc id 3 then 0x71448; caller 0x77b2c (settingstoflash)
+71530	ccdcal_load_gainofs	factory-data	loads factory entry GAINOFS (id 1) into +0xd4 (0x2a8 bytes), converting the older 20-byte-record layout by key table 0xe99ec, else clears it; merged tail 0x71684 is a calibration-object ctor copy	medium	sizes 0x410/0x2a8, divide by 40, memset/memcpy
+716d0	ccdcal_ctor	factory-data	constructor of the sensor calibration object (vtable 0xfde5c): builds the factory-data store at +4 with callback 0x70f60 and clears blemish/version fields	medium	vtable store, 0x71c1c, zeroes +0x37c..+0x3b4
+7171c	ccddata_read_version	factory-data	opens the CCDDATA entry as an in-memory PWAD and fetches the pointer/size of its "VERSION" entry (+0x384/+0x388)	high	string "VERSION", PWAD 0x8244c/0x824c4
+717a4	ccdcal_reload_ccddata	factory-data	virtual method: re-reads blemish tables, the VERSION entry and the CCDDATA pointer	medium	calls 0x71448, 0x7171c, 0x71428; no direct callers
+717c8	ccdcal_load_all	factory-data	loads all sensor calibration: sync the ccddata flash copy, open misc/ccddata, GAINOFS, COLBAL (24 B), blemish, VERSION, FFLAGS and PRODTST	high	calls ccddata_sync, 0x71bec, 0x71530, ids 2/0/4
+718b0	factorydata_scratch_release	factory-data	drops a reference on the shared scratch buffer of the factory-data store and returns it to the buffer pool [0xe2fb0] when unused	medium	refcount +0xc0, pool free 0x82888
+71904	factorydata_scratch_release_global	factory-data	releases the scratch buffer of the global factory-data store [0x297068]	medium	wrapper of 0x718b0
+7191c	factorydata_scratch_acquire	factory-data	allocates the shared scratch buffer from pool [0xe2fb0] (timeout 6000) and hands out two halves of the requested size	medium	pool alloc 0x828a0, fields +0xb8..+0xc4
+719f0	factorydata_scratch_acquire_global	factory-data	acquires a scratch buffer from the global factory-data store [0x297068]	medium	wrapper of 0x7191c
+71a20	factorydata_get_entry_ptr	factory-data	maps a factory item id (table 0xe9afc: FFLAGS GAINOFS COLBAL CCDDATA PRODTST CTRLBNR CCDBNR CCDNR CAMNR AWBCALI DULOUTP) to its PWAD entry and returns pointer/size, ccddata copy first for sensor-board items	high	table dump; archive lookup 0x81d2c on +0x54 then +0
+71a88	factorydata_read_entry	factory-data	copies a factory item into a caller buffer (ccddata archive first for sensor-board items, else misc)	high	PWAD read 0x806dc
+71afc	factorydata_write_entry	factory-data	writes a factory item into the misc or ccddata archive, marks that archive dirty and calls the change callback (+0xc8)	high	0x82034, dirty flags +0xac/+0xb4
+71b84	factorydata_commit	factory-data	writes back the dirty misc and/or ccddata archives to flash	high	0x81fe0 on +0 and +0x54
+71bec	factorydata_open	factory-data	opens the "misc" (0x729cc) and "ccddata" (0x71f94) flash partitions as PWAD archives	high	callees and strings
+71c1c	factorydata_ctor	factory-data	constructor of the factory-data store (misc archive +0, ccddata archive +0x54, change callback) and registers it as global [0x297068]	high	calls 0x729f0/0x71fb4, stores this to 0x297068
+71c70	factorydata_ctor_dup	factory-data	second copy of the factory-data store constructor; merged tail 0x71cc4 is the static constructor of the sensor-board EEPROM object 0x297070	medium	identical body; 0x6e8b0 + __cxa_atexit 0x2da80
+71d00	sensorprom_static_init	factory-data	static-init entry calling the 0x71cc4 constructor for the sensor-board EEPROM object; merged 0x71d14 is its destructor	medium	R0=1,R1=0xffff pattern
+71d34	ccddata_sync	factory-data	compares the ccddata flash copy with the sensor-board EEPROM and recopies when the check words differ	high	code
+71e9c	ccd_eeprom_write	factory-data	writes the 256 KB sensor-board EEPROM (checksum, erase, program)	high	code
+71f20	ccddata_archive_release_buffer	factory-data	virtual: releases the 256 KB scratch buffer held by the ccddata archive object	medium	flag +0x50, 0x71904, 0x81b6c
+71f60	ccddata_archive_get_buffer	factory-data	virtual: obtains a 256 KB (1<<18) scratch buffer for rebuilding the ccddata archive	medium	0x719f0 with 0x40000
+71f94	ccddata_archive_open	factory-data	opens the "ccddata" flash partition (0x20e20000) as a PWAD archive	high	string "ccddata", 0x81bb8
+71fb4	ccddata_archive_ctor	factory-data	constructor of the ccddata flash archive object (vtable 0xfde70)	high	base ctor 0x81e04 + vtable
+71fd8	ccddata_archive_ctor_dup	factory-data	second copy of the ccddata archive constructor	high	identical to 0x71fb4
+71ffc	dcim_list_find_newest	fs	returns the largest key (and its index) of the 12-byte DCIM folder list entries (count +0x6c)	medium	max loop, stride 12
+7203c	dcim_list_find_oldest	fs	returns the smallest key (and its index) of the DCIM folder list entries	medium	min loop, stride 12
+72088	dcim_list_sort	fs	sorts the DCIM folder list entries by key (bubble swaps of 12-byte records, checking 5-char names)	medium	nested loops, strlen==5, memcpy swaps
+72164	dcim_list_find_name	fs	searches the DCIM folder list for a folder name	low	string compare 0xbb484 in loop
+721dc	dcim_list_insert	fs	inserts a folder (name, timestamp) into the bounded DCIM folder list, replacing the oldest when full	medium	uses 0x71ffc/0x7203c/0x72164, memcpy
+722a8	dcim_scan_folders	fs	scans "\DCIM" for 8-character folders whose 3-digit number is >=100, stats each and adds it to the folder list	high	string "\DCIM", FS find-first/next 0xa6014/0xa5f14, strtol
+72410	dcim_get_folder_list	fs	clears and rebuilds the DCIM folder list and copies the names (6-byte stride) and count to the caller; merged tail 0x72478 sets dual-output calibration default sizes	medium	calls 0x722a8/0x72088; caller 0x42724
+724f0	dualout_cal_get_size	factory-data	returns 0x20000, the expected DULOUTP format word	low	constant 1<<17
+72500	dualout_cal_check_format	factory-data	returns 0 when the DULOUTP header word equals 0x20000, else -9	medium	compare with 1<<17; caller 0x72800
+72518	dualout_cal_set_param	factory-data	stores a value pair in slot 0..3 at +0x5d44 of the dual-output calibration and marks it modified	low	index <=3, stride 8, tail 0x72478
+7254c	dualout_cal_get_param	factory-data	reads the value pair of slot 0..3 at +0x5d44 of the dual-output calibration	low	mirror of 0x72518
+72584	dualout_cal_mode_present	factory-data	reports whether mode 0..16 (0x544-byte blocks) of the dual-output calibration has data	low	B[+0x900+i*0x544]
+725c0	dualout_cal_take_modified	factory-data	returns and clears the modified flag +0x5d65	medium	read-and-clear byte
+725d8	dualout_cal_get_data	factory-data	returns pointer to the dual-output calibration block (+0x3b8) when loaded, else 0	medium	flag +0x5d64
+725f4	dualout_cal_clear	factory-data	clears the 0x59ac-byte dual-output calibration block and sets default sizes	medium	memset 0x59ac, 0x72478
+72618	dualout_cal_set_mode_flag	factory-data	sets the enable byte of a dual-output calibration mode found by 0x70de0	low	B[+0x540] in 0x544 block
+7267c	dualout_cal_get_coeffs	factory-data	copies the coefficient rows of one dual-output calibration mode to the caller	low	0x544 blocks, 0x108-byte rows, memcpy
+72738	dualout_cal_set_coeffs	factory-data	stores up to 5 rows of <=64 coefficients for one dual-output calibration mode	low	limits 0x40/5, memcpy
+727dc	dualout_cal_store	factory-data	writes factory item DULOUTP (id 10, 0x59ac bytes) to the factory-data store	high	0x71afc id 10; caller shell_cmd_ldoc
+72800	ccdcal_load_with_dualout	factory-data	loads all calibration (0x717c8) plus DULOUTP (0x59ac bytes) and validates its format	high	0x71a88 id 10, 0x72500
+72874	ccdcal_dualout_ctor	factory-data	constructor of the derived calibration object with dual-output data (vtable 0xfbc34)	medium	0x716d0 + vtable, flags +0x5d64/5
+7289c	ccdcal_dualout_ctor_dup	factory-data	second copy of the derived calibration constructor (the one used)	medium	identical; callers 0x7386c/0x738d0
+728c4	shared_buffer_acquire	rtos	waits for a buffer semaphore and returns the buffer pointer (+8) and size (+0xc); merged 0x728e8/0x728fc initialise such a buffer	medium	0xbfb2c wait, 0xbfe50 init
+72910	l1_scratch_buffer_init	rtos	initialises the shared L1 data-SRAM scratch buffer 0xff8000d0 (0x3140 bytes)	medium	constants; caller 0x33398
+72928	l1_scratch_buffer_init_dup	rtos	second copy of l1_scratch_buffer_init	medium	identical
+72940	misc_archive_save	factory-data	virtual: writes the rebuilt misc archive to flash (0x81c10) and releases the scratch buffer	medium	0x81c10 + vtbl+0x10
+72960	misc_archive_release_buffer	factory-data	virtual: releases the 128 KB scratch buffer held by the misc archive	medium	flag +0x50, 0x71904
+72998	misc_archive_get_buffer	factory-data	virtual: obtains a 128 KB (1<<17) scratch buffer for rebuilding the misc archive	medium	0x719f0 with 0x20000
+729cc	misc_archive_open	factory-data	opens the "misc" flash partition (0x20de0000) as a PWAD archive	high	string "misc", 0x81bb8
+729f0	misc_archive_ctor	factory-data	constructor of the misc flash archive object (vtable 0xfde94)	high	0x81e04 + vtable
+72a14	misc_archive_ctor_dup	factory-data	second copy of the misc archive constructor	high	identical
+72a38	power_shutdown_sequence	power	shutdown: sends message 400 to the threads [0xe2fd4]/[0xe2fd8] and waits, disconnects the [0xe2f8c] device, then (0x72b02) clears PB2 and halts via 0x73060; merged 0x72b20 is the countdown/retry handler	high	msg_send_wait x2, PORTB_CLEAR=4 at 0x72b02 (power_hold_release)
+72b54	powermgr_post_request	power	posts message 0x7532 with a request code and on/off flag to a thread mailbox (used to inhibit/allow auto power-off and to request standby)	medium	msg alloc 0x825d0 + msg_post; callers update 0x77ea0, standby 0x7316c
+72b9c	powermgr_try_shutdown	power	virtual: runs the shutdown sequence and, when a thread refuses, re-arms a 2 s retry timer (message 0x27d8)	medium	0x72a38, timer 0x81a6c, msg 0x27d8
+72c0c	powermgr_restart_autooff_timer	power	restarts the auto power-off timer (message 400) from the active profile's auto-off seconds unless inhibited or USB-busy	high	profile +0x488*0xac+0x58 x100 ticks, timer 0x81a6c msg 0x190
+72c90	powermgr_set_inhibit	power	sets or clears auto-off inhibit bits (+0x425c) from a request message and restarts the timer	medium	OR/AND-NOT of mask, 0x72c0c
+72cd8	powermgr_thread_init	power	power-manager thread start: message table, system time from the RTC, notifies device [0xe2f94], applies auto-off and warns via UI event 0x14/0x29 when SCLK is not 120 MHz	medium	PLL_CTL/PLL_DIV read, 0x7270e00, 0x73054, 0x72c0c
+72dd4	powermgr_ctor	power	constructor of the power-manager thread object (vtable 0xfdeb8): watchdog-reset check of SYSCR prints a banner; merged 0x72e78 (message 0x65 handler) and 0x72ec4 (USB-busy flag)	high	SYSCR 0xffc00104 bit 14, "Last Reset was from Watchdog"
+72ef0	powermgr_ctor_dup	power	second copy of the power-manager constructor (the one called at boot)	high	identical; caller 0x33398
+72f94	rtcsync_ctor	rtc	constructor of the RTC-to-system-time helper object (vtable 0xfdee8) embedded at power manager +0x41f8	medium	vtable + field 3
+72fb2	rtcsync_return0	rtc	virtual method stub returning 0	high	returns 0
+72fc0	rtc_to_system_time	rtc	reads date/time from the RTC chip (0x6bd3c), converts with mktime and sets the C library clock	high	year-1900, 0xc8e3c mktime, 0xc914c
+73054	rtcsync_run	rtc	thunk to rtc_to_system_time	high	single JUMP.L
+73060	power_final_halt	power	last shutdown step: stores settings, notifies thread [0xe2fd4] (msg 400), sets parameter 0x6002, writes WDOG_CTL=0x0ad0 (watchdog off) and spins forever with interrupts off; merged 0x730ec is another rtcsync ctor	high	WDOG 0xffc00200, endless loop
+73108	periph_power_pb2_off	power	clears PB2 (same line released at shutdown)	high	PORTB_CLEAR=4
+73124	standby_ph7_off	power	drives PH7 low, clears state bit 2 and starts a 30-tick timer (message 0x7531)	medium	PORTH_CLEAR=0x80, timer 0x81a6c
+7316c	standby_enter_when_idle	power	when requested and no acquisition buffer is busy, switches PB2 off (standby) and optionally notifies the power manager; merged 0x731f4 is its timer callback	medium	acq_count_busy_buffers, 0x73108, powermgr_post_request
+7321c	standby_init_pins	power	configures PB2 and PH7 as outputs driven low, initialises the semaphore and reports whether the boot was a normal (non-watchdog) start	medium	PORTB/PORTH CLEAR+DIR_SET, powermgr +0x4260 bit 2
+73280	standby_ctor	power	constructor of the standby/peripheral-power object (fields, timer +0x14, flags +0x64..+0x66)	medium	0x81808 timer init, 0x903cc
+732c4	standby_ctor_dup	power	second copy of the standby object constructor	medium	identical
+73308	standby_ph7_pulse	power	with interrupts locked, toggles PH7 seven times with busy-wait delays and then waits on a 2-tick timer (wake-up pulse sequence)	low	PORTH SET/CLEAR loop, gptimer_start
+733a8	standby_ph7_mark_done	power	waits on the semaphore, sets state bit 2 and releases the lock	low	0xbfaa4 wait, BITSET bit 2
+733dc	periph_power_pb2_on_wait	power	sets PB2 high and waits 200 ticks for the supply to settle	medium	PORTB_SET=4, gptimer_start 0xc8
+73430	standby_handle_power_request	power	handles a power request: powers PB2 on if needed, calls device [+0xc] vtbl+0x1c, waits 30 ticks, sets parameter 0x6001 and notifies the power manager	low	0x733dc, 0x685c4, param 0x6001, 0x72b54
+7353c	standby_wakeup	power	wake-up from standby: PB2 on, wait 100 ticks, start 30-tick timer and the SD card mount timer	medium	PORTB_SET=4, cardstate_start_mount_timer
+735e0	l1b_pool_init	rtos	initialises a memory pool on L1 data bank 0xff904000 (16 KB)	medium	0x828d0(pool, 0xff904000, 0x4000)
+735f8	l1b_pool_init_dup	rtos	second copy of l1b_pool_init	medium	identical
+73610	scratchpad_pool_init	rtos	initialises a memory pool on L1 scratchpad 0xffb00664 (2 KB)	medium	0x828d0(pool, 0xffb00664, 0x800)
+73628	scratchpad_pool_init_dup	rtos	second copy of scratchpad_pool_init	medium	identical
+73640	ccdproc_get_table_value	sensor	returns a value from the 5x? table at +0x5f2c of the CCD processing data (row offset +10 for mode 1) when loaded	low	flag +0x5d7d, index*5
+7366c	ccdproc_get_iso_entry	sensor	returns word +0x5f7c[i] of the CCD processing data (used by the ISO list)	low	caller ptpsvc_afe_read_iso_list
+73680	ccdproc_find_record	sensor	searches the 20-byte record list (+0x5d98, count +0x5d9c) for a key and returns its two data words	low	loop stride 0x14
+736ec	ccdproc_get_process_ptr	sensor	returns pointer (+0x5d90) and size (+0x5d94) of loaded data	low	getter
+7370c	ccdproc_get_iccprof_ptr	sensor	returns pointer (+0x5d88) and size (+0x5d8c) of loaded data (ICC profile)	low	getter, cf. 0x73934
+7372c	ccdproc_copy_coeffs	sensor	copies a 36-byte coefficient record for (mode, index) from +0x5da0	low	memcpy 0x24
+7377c	ccdproc_load_luts	sensor	under its lock loads all sensor calibration (0x72800), opens "luts.ar", takes the CCDDATA factory entry and the "CCD" LUT entry	high	strings "luts.ar","CCD"; many callers
+7386c	ccdproc_ctor	sensor	constructor of the CCD processing-data object (vtable 0xfdf08) on top of the calibration object; starts the procload thread at +0x5fc0	high	0x7289c, 0x73bd8
+738d0	ccdproc_ctor_dup	sensor	second copy of the CCD processing-data constructor	high	identical
+73934	ccdproc_load_iccprof	sensor	finds "ICCPROF" in luts.ar and records pointer/size of its entry	high	string "ICCPROF"
+739d4	ccdproc_load_lens_data	sensor	waits for the PROCESS block, opens it as PWAD and reads its "LENS" entry, then loads ICCPROF	medium	string "LENS", 0x73abc
+73abc	procload_wait_process	sensor	waits up to 100 ticks for the procload thread and returns the PROCESS block address 0x5abe80 and size	medium	event wait 0xbfa7c, 0x5abe80
+73b24	procload_thread_main	sensor	procload thread: opens luts.ar, DMA-copies the "PROCESS" entry (<4 MB) to RAM 0x5abe80 and signals completion	high	strings "luts.ar","PROCESS", 0x911e8 copy
+73bd8	procload_ctor	sensor	constructor of the "procload" thread object (debug module name "procload") and starts it	high	string "procload", 0x8088c
+73c50	procload_ctor_dup	sensor	second copy of the procload constructor; merged small virtual methods (clear flag, set +0x498/+0x4a4)	medium	identical start
+73d20	settings_validate_profiles	settings	validates the 6 user profiles (0xac bytes each): resets out-of-range fields +0x80 and +0x9c	medium	loop 6 x 0xac
+73d64	settings_table_static_init	settings	static constructor: initialises the settings mutex 0x2970f0 and fills the 49-entry descriptor table 0x103ee4 with field pointers into the settings object	high	R0=1/R1=0xffff pattern, table 0x103ee4
+73f88	settings_table_static_entry	settings	static-init entry calling settings_table_static_init	high	R0=1,R1=0xffff
+73f9c	settings_mutex_dtor	settings	destructor registered with atexit: destroys the settings mutex 0x2970f0	medium	0xbfa48
+73fb0	settings_post_change	settings	posts message 0x271a (setting changed: id, value, extra) to the UI thread [0xe2fd4]; merged 0x74004-0x74234 are 13 per-setting change callbacks that call it	high	msg 0x271a, callbacks referenced from table 0x103ee4
+74238	settings_set_folder_name	settings	stores a 6-char folder name for slot 0..9 (+0x44a) and in the table 0x1028d4	medium	index <=9, strncpy 6
+74280	settings_format_fw_version	settings	formats the firmware version string "1.216" (descriptor callback of key 0x12e)	medium	strings "1.216","p1"
+742e8	settings_format_value_percent	ui-menu	formats a menu value as "%d %%", "%s / %s" or "Off" and posts UI event 6	low	strings; caller 0x3f1f4
+743d8	format_protect_label	ui-playback	builds the "protect"/"unprotect" menu label for the current image	medium	strings "protect","unprotect", 0x40570 translate
+74480	settings_format_auto_review	ui-menu	formats the auto-review value: Off, 1s, 3s, 5s, Permanent, Release button, with optional "Histogram" prefix	high	strings
+745e8	settings_format_histogram_mode	ui-menu	formats the histogram setting (Standard/RGB, Clip +, Clip +/-) and refreshes related UI widgets	medium	strings "Std.","Clip +","RGB"
+747dc	settings_format_time	ui-menu	formats the current time with "%I:%M %p" or "%H:%M" depending on the time-format setting	high	strftime-like 0xc916c
+748b4	settings_format_date	ui-menu	reads the RTC and formats the date per date-format setting (dd/mm/yyyy, dd.mm.yyyy, yyyy/mm/dd)	high	strings, 0x6bd3c RTC read
+749c8	settings_wait_ready	settings	waits up to 1000 ticks for the settings-ready event (+0x4b4), returns -18 on timeout; merged 0x74a08 polls the flag	medium	event wait 0xbfa7c
+74a20	settings_object_init	settings	initialises the settings object: flags +0x4b0/+0x4b1, TLV state, the settingstoflash writer at +0x4d4 and the ready event	medium	0x774b4, 0x77268, 0x77b2c; caller 0x33398
+74a54	settings_object_init_dup	settings	second copy of settings_object_init	medium	identical
+74a88	settings_format_triple	ui-menu	formats three setting values (+0x28/+0x2c/+0x30) as "%s / %s / %s" via the value-name lookup 0x426ac	low	string "%s / %s / %s"
+74b20	settings_format_pair	ui-menu	formats setting values (+0x1c..+0x24) as "%s%s%s" or "%s / %s" via 0x426ac	low	strings
+74c74	settings_get_wb_custom_values	settings	copies the current profile's manual (grey-card) WB gains (profile +0x90/+0x94/+0x98 = settings 0x24..0x26) into a 3-word buffer; acqrec_fill_metadata puts them at rec+0x420	high	profile stride 0xac at +0x488; caller 0x379ce
+74cbc	settings_format_snapshot_profile	ui-menu	formats the profile/"Snapshot profile" name line	medium	string "Snapshot profile"; split from 0x74c74
+74d2c	settings_format_wb_manual	ui-menu	when white balance is mode 9 returns the name of the manual value (+0x8c) from string group 0x4003	medium	compare WB==9, 0x426ac
+74d7c	settings_default_folder_name	settings	fills an empty folder-name field with the default "LEICA"	medium	string "LEICA"
+74de8	settings_apply_profile	settings	after a profile switch re-posts change notifications for the dependent settings (WB, ISO, ...) and the profile name	low	5x settings_post_change, 0x5a6f0
+74f40	settings_deserialize	settings	parses a TLV settings record from flash into the settings object (under the settings lock)	medium	TLV reader 0x7741c/0x77300/0x77384
+750a8	settings_serialize	settings	writes the settings object into a TLV record with checksum	medium	TLV writer 0x77298/0x773bc/0x77478
+751c4	settings_store	settings	serialises the settings into buffer 0x39bce0 and hands it to the settingstoflash writer (optionally synchronous)	high	0x750a8, 0x778b4, 0x7792c; shell "setting store"
+75264	settings_wait_and_store	settings	waits for settings ready then stores them	high	0x749c8 + 0x751c4
+75280	settings_select_profile	settings	switches the active user profile (+0x488/+0x48c), copies profile data and stores settings	medium	callers main_msg_dispatch, shell "setting profile"
+75380	settings_select_profile6	settings	switches to profile slot 6 unless already 6 or 1	low	compare +0x48c
+753ac	settings_set_by_index	settings	generic setter: range-checks a value against table 0xe9bcc, writes the field (per-profile), calls the change callback and stores	high	43 callers, tables 0xe9bcc/0x103ee4
+75484	settings_new_folder	settings	resets the folder/file counter state (+0x490/+0x4394) and stores a new folder name, default "LEICA"	low	0x753ac id 5?, string "LEICA"
+75550	settings_create_folder	settings	creates a new DCIM folder name from the current slot and resets the file counter to 100	low	0x74238 + 0x75484; caller 0x480e8
+75584	settings_reset_defaults	settings	resets the settings object to factory defaults ("Profile 1")	high	0x77560, memcpy default name
+755f8	settings_save_user_profile	settings	copies the current settings into a user profile slot and stores	low	+0x208/+0x20c, 0x75264
+756ac	settings_set_flag_mask	settings	sets the 15-bit flag word +0x4a0 to a mask (0x7fff max)	low	mask 0x7fff
+75728	settings_set_sharpness	settings	locked setter for settings index 4 (sharpness, 0..4)	high	0x753ac idx 4; shell "setting sharp"
+75794	settings_set_idx15	settings	locked setter for settings index 0x15 (key 0x113, range 0..600)	low	0x753ac idx 0x15
+75800	settings_set_contrast	settings	locked setter for settings index 5 (contrast, 0..4)	high	idx 5; shell "setting contrast"
+7586c	settings_set_idx00	settings	locked setter for settings index 0 (key 0x100, range 0..2)	low	idx 0
+758d8	settings_set_flag_bit8	settings	sets/clears bit 8 of flag word +0x4a0	low	BITSET/BITCLR 8
+7594c	settings_set_idx02	settings	locked setter for settings index 2 (key 0x103, range 0..3)	low	idx 2
+759b8	settings_set_wb_custom_values	settings	stores the measured manual WB gains (Q14 R,G,B) into settings 0x24/0x25/0x26 of the profile after a successful grey-card shot	high	caller thumbproc_compute_awb
+75a44	settings_set_idx14	settings	locked setter for settings index 0x14 (key 0x112, 0..1)	low	idx 0x14
+75ab0	settings_reset_profile_defaults	settings	locked reset of the per-profile fields to defaults (0x774e4)	medium	0x774e4
+75b14	settings_set_flag_bit12	settings	sets/clears bit 12 of flag word +0x4a0	low	bit 12
+75b88	settings_set_idx03	settings	locked setter for settings index 3 (key 0x104, 0..2)	low	idx 3
+75bf4	settings_set_idx1c	settings	locked setter for settings index 0x1c (key 0x11a, 0..2)	low	idx 0x1c
+75c60	settings_load	settings	loads settings: defaults, read the newest flash record (0x7782c), deserialize, validate profiles, signal ready	high	shell "setting load"; callers 0x40a44/0x41614
+75d60	settings_set_flag_bit0	settings	sets/clears bit 0 of flag word +0x4a0	low	bit 0
+75dd4	settings_set_idx01	settings	locked setter for settings index 1 (key 0x101, 0..255)	low	idx 1
+75e40	settings_set_idx0c	settings	locked setter for settings index 0xc (key 0x10b, 0..3)	low	idx 0xc
+75eac	settings_set_flag_bit14	settings	sets/clears bit 14 of flag word +0x4a0	low	bit 14
+75f20	settings_set_iso	settings	locked setter for settings index 0x20 (ISO, 0..255)	high	idx 0x20; shell "setting iso"
+75f8c	settings_set_flag_bit4	settings	sets/clears bit 4 of flag word +0x4a0	low	bit 4
+76000	settings_set_idx10	settings	locked setter for settings index 0x10 (key 0x110, 0..2)	low	idx 0x10
+7606c	settings_set_flag_bit10	settings	sets/clears bit 10 of flag word +0x4a0	low	bit 10
+760e0	settings_set_colorspace	settings	locked setter for settings index 0x18 (color space, 0..2)	high	idx 0x18; shell "setting color"
+7614c	settings_set_lcd_brightness	settings	locked setter for settings index 0xe (LCD brightness, 0..4)	high	idx 0xe; shell "setting lcd"
+761b8	settings_set_idx08	settings	locked setter for settings index 8 (key 0x107, 0..5)	low	idx 8
+76224	settings_set_flag_bit13	settings	sets/clears bit 13 of flag word +0x4a0	low	bit 13
+76298	settings_set_white_balance	settings	locked setter for settings index 0x22 (white balance, 0..9) that also posts the change	high	idx 0x22; shell "setting wb"
+76328	settings_set_flag_bit6	settings	sets/clears bit 6 of flag word +0x4a0	low	bit 6
+7639c	settings_set_idx12	settings	locked setter for settings index 0x12 (key 0x13a, 0..255)	low	idx 0x12
+76408	settings_set_flag_bit11	settings	sets/clears bit 11 of flag word +0x4a0	low	bit 11
+7647c	settings_set_date_format	settings	locked setter for settings index 0x1a (date format, 0..2)	high	idx 0x1a; shell "setting date"
+764e8	settings_set_idx2e	settings	locked setter for settings index 0x2e (key 0x12f, 1..2)	low	idx 0x2e
+76554	settings_set_idx0a	settings	locked setter for settings index 0xa (key 0x109, 3..7)	low	idx 0xa
+765c0	settings_set_flag_bit9	settings	sets/clears bit 9 of flag word +0x4a0	low	bit 9
+76634	settings_set_idx1e	settings	locked setter for settings index 0x1e (key 0x11c, 0..1)	low	idx 0x1e
+766a0	settings_set_flag_bit2	settings	sets/clears bit 2 of flag word +0x4a0	low	bit 2
+76714	settings_set_saturation	settings	locked setter for settings index 0xd (saturation, 0..6)	high	idx 0xd; shell "setting sat"
+76780	settings_set_jpeg_resolution	settings	locked setter for settings index 0x28 (JPEG resolution, 0..4)	high	idx 0x28; shell "setting res"
+767ec	settings_set_idx16	settings	locked setter for settings index 0x16 (key 0x114, 0..1)	low	idx 0x16
+76858	settings_set_flag_bit7	settings	sets/clears bit 7 of flag word +0x4a0	low	bit 7
+768cc	settings_set_idx06	settings	locked setter for settings index 6 (key 0x137, 0..2)	low	idx 6
+76938	settings_set_field49c	settings	sets field +0x49c and posts UI event 0x14 (9, bit 31 when value 1)	low	ui_post_event; caller 0x7f480
+769b0	settings_set_idx23	settings	locked setter for settings index 0x23 (key 0x124, 0..62)	low	idx 0x23
+76a1c	settings_set_flag_bit3	settings	sets/clears bit 3 of flag word +0x4a0	low	bit 3
+76a90	settings_set_idx13	settings	locked setter for settings index 0x13 (key 0x111, 0..5)	low	idx 0x13
+76afc	settings_set_idx2a	settings	locked setter for settings index 0x2a (key 0x12b, 0..1)	low	idx 0x2a
+76b68	settings_set_time_format	settings	locked setter for settings index 0x1b (time format 12/24 h)	high	idx 0x1b; shell "setting time"
+76bd4	settings_set_flag_bit5	settings	sets/clears bit 5 of flag word +0x4a0	low	bit 5
+76c48	settings_set_idx0b	settings	locked setter for settings index 0xb (key 0x10a, 0..1)	low	idx 0xb
+76cb4	settings_apply_lcd_brightness	settings	change callback of LCD brightness: applies the active profile's value (+0x3c) to the display (0x6a3e4)	medium	descriptor callback of idx 0xe
+76d34	settings_set_idx1f	settings	locked setter for settings index 0x1f (key 0x11d, 0..8)	low	idx 0x1f
+76da0	settings_set_flag_bit1	settings	sets/clears bit 1 of flag word +0x4a0	low	bit 1
+76e14	settings_set_histogram	settings	locked setter for settings index 0xf (histogram mode, 0..1)	high	idx 0xf; shell "setting histo"
+76e80	settings_set_file_format	settings	locked setter for settings index 0x27 (acquisition file format, 0..8)	high	idx 0x27; shell "setting acq"
+76eec	settings_set_idx17	settings	locked setter for settings index 0x17 (key 0x115, 0..4)	low	idx 0x17
+76f58	settings_set_idx07	settings	locked setter for settings index 7 (key 0x138, 0..2)	low	idx 7
+76fc4	settings_set_idx21	settings	locked setter for settings index 0x21 (key 0x122, 0..18)	low	idx 0x21
+77030	settings_set_idx11	settings	locked setter for settings index 0x11 (key 0x139, 0..255)	low	idx 0x11
+7709c	settings_set_raw_format	settings	locked setter for settings index 0x19 (DNG raw format, 0..1)	high	idx 0x19; shell "setting dng"
+77108	settings_set_idx09	settings	locked setter for settings index 9 (key 0x108, 1..22)	low	idx 9
+77174	settings_set_idx1d	settings	locked setter for settings index 0x1d (key 0x11b, 0..1)	low	idx 0x1d
+771e0	settings_set_idx2f	settings	locked setter for settings index 0x2f (key 0x130, 0..2)	low	idx 0x2f
+77268	tlv_state_clear	settings	zeroes a 6-word TLV buffer state	medium	six stores
+77284	tlv_attach_buffer	settings	sets buffer pointer and size of a TLV state	medium	two stores
+77298	tlv_writer_begin	settings	starts writing a TLV record after a 16-byte header (merged 0x772b4 appends a tag/len=4/u32 item)	medium	+0x10 header, -0x14 room
+77300	tlv_read_item	settings	reads the next TLV item (tag, length) and copies its data	medium	memcpy, used by deserialize
+77384	tlv_read_next	settings	advances the TLV reader and reads the next item	low	wrapper of 0x77300
+773bc	tlv_write_item	settings	appends a TLV item (tag, length, data) to the record	medium	memcpy, used by serialize
+7741c	tlv_reader_begin	settings	checks the record header and checksum (0xd3390) before reading	medium	0xd3390
+77478	tlv_writer_finish	settings	writes the record header with item count and checksum	medium	0xd3390
+774b4	settings_set_dirty_flags	settings	sets flags +0x4b0 and +0x4b1 to 1; merged copy at 0x774cc	medium	two byte stores
+774e4	settings_profile_defaults	settings	writes the factory defaults of one user profile (0xac bytes: ISO 0x10, WB 9, auto-off 120 s, ...)	medium	constant stores
+77560	settings_factory_defaults	settings	fills the whole settings object with defaults (profile names "Profile 1", folder "LEICA") and default profiles	high	strings, memset/memcpy, 0x774e4
+776c4	nop_stub_776c4	misc	empty function (single NOP)	high	1 insn
+776c6	settingsflash_return0	settings	virtual method stub returning 0	high	returns 0
+776d4	settingsflash_build_record	settings	copies the serialized settings into the flash write buffer with a header	low	0xbb0e8, memcpy; caller 0x778b4
+77764	settingsflash_find_latest	settings	scans the settings flash area for the newest valid record	low	loop, parameter read 0x34e20
+7782c	settingsflash_read	settings	reads the newest settings record from flash into a buffer	medium	0x77764, memcpy; caller settings_load
+7789c	settingsflash_signal	settings	signals the settingstoflash thread event	medium	0xbfad8
+778b4	settingsflash_request_write	settings	queues a settings record for the settingstoflash thread	medium	0x776d4, 0x7789c
+7792c	settingsflash_write	settings	writes the queued settings record to the parallel flash	medium	flash access via parameter object 0x34e20; callers 0x751c4/0x77a3c
+77a3c	settingsflash_thread_main	settings	settingstoflash thread loop: waits for requests and writes them	medium	event wait, 0x7792c; no direct caller
+77a88	settingsflash_ctor	settings	constructor of the "settingstoflash" thread object (vtable 0xfdf84)	high	string "settingstoflash"
+77b2c	settingsflash_ctor_dup	update	second settingstoflash constructor; merged methods: scratch alloc/free, factory writes (0x7105c, 0x714fc) and update partition writers for luts.ar, gui.ar, bf.ar, fpga, body (0x9e7c4)	high	strings; FLASH WRITE paths
+77d60	update_write_app	update	writes the new main program to the alternate "app" slot (0x20020000/0x201a0000) and updates the FIS directory	high	"app", fis_create_image 0x820bc
+77df0	update_parse_fw_version	update	finds "FIRMWARE_VERSION " in a buffer and parses "%u.%u"; merged 0x77e5c runs an update step with auto-off inhibited	high	strings, sscanf
+77ea0	update_check_hw_ids	update	collects hardware IDs (CCD, CcdBoard, CtrlBoard, Body version 0x3003), prints them and runs the RULES check of the update	high	"IDs: CCD %d CcdBoard %d CtrlBoard %d, Body %d"
+77f70	m9_updater_ctor	update	constructor of the M9 updater (vtable 0xfdfd8): file pattern "M9"/"UPD", component table 0xe9f38	high	strings, 0x9e77c base ctor; caller 0x33398
+77fc0	m9_updater_ctor_dup	update	second copy of the M9 updater constructor	high	identical
+78010	update_components_static_init	update	static constructor: builds the update component table (BF547, BF561, FPGA, GUI, LUTS, BODY with their partition writers) and RULES ids (ccd-id, ccdboard-id, ctrlboard-id, body-id)	high	strings, writer pointers 0x77d60/0x77cc0/...
+7876c	update_components_static_entry	update	static-init entry calling 0x78010	high	R0=1,R1=0xffff
+78780	script_run_file	debug-shell	runs the script file named at +0x41c8 through the line interpreter at +0x40b0 (0x9f2ec)	high	0x9f2ec
+787a0	script_line_handler	debug-shell	script line hook: handles nested "execfile <name>" (depth <= 7), passes every other line to the debug shell executor 0x834f8	high	strings "execfile ","execfile %s"; vtable 0xfdffc+0x18
+7883c	script_thread_main	debug-shell	script thread loop: waits for a request, runs the file, stores the result and signals completion	high	event bits 1/2, 0x78780
+7889c	script_execfile	debug-shell	asks the script thread to execute a file (e.g. \M9DbgCmd.ini from the SD card) and optionally waits for the result	high	caller card_mount with "\M9DbgCmd.ini"
+7891c	script_runner_ctor	debug-shell	constructor of the script runner thread (vtable 0xfdffc) with its line interpreter	high	0x80824, 0x9efe0
+78994	script_runner_ctor_dup	debug-shell	second copy of the script runner constructor (called from the cardstate constructor)	high	callers cardstate_ctor
+78a0e	shell_cmd_mount	debug-shell	handler of debug shell command "mount": empty stub returning 0	high	command table (pointer 0x78a0c, NOP before LINK)
+78a1e	shell_cmd_umount	debug-shell	handler of debug shell command "umount": empty stub returning 0	high	command table (pointer 0x78a1c)
+78a2e	shell_cmd_ccmd	debug-shell	handler of "ccmd" (returns -3, not implemented); merged handlers "connect" 0x78a3c and "disconnect" 0x78a58 call vtbl+0xc/+0x10 of the USB device object [0xe2f8c]	high	command table pointers 0x78a2c/0x78a3c/0x78a58
+78a76	shell_cmd_lcdcheck	debug-shell	handler of "lcdcheck" (stub returning 0); merged "lsdbg" 0x78a84 prints the "test" debug flag	high	command table pointers 0x78a74/0x78a84
+78ab0	shell_cmd_bftiming	debug-shell	handler of "bftiming": prints BF561 image-processing timing statistics (Blemish, DualOutput, LoadL3L1, Shading ...)	high	command table; strings
+78fd4	shell_cmd_lcdw	debug-shell	handler of "lcdw" (LCD panel register write); merged "stemp" 0x79030 (set dual-output temperature) and "datasrc" 0x79068 (set data source)	high	command table; strings
+790b4	shell_cmd_gpio	debug-shell	handler of "gpio": reads or writes any GPIO pin via the PORTx registers at 0xffc014c0	high	command table; strings "old/new: GPIO(%d)"
+79150	shell_cmd_ws	debug-shell	handler of "ws": writes raw sectors of the SD card (range from args), then remounts	high	command table; "write Card from sector %d to %d"
+791f4	shell_cmd_ps	debug-shell	handler of "ps": screenshot, writes the LCD frame buffer as %8.8d.bmp to the card	high	command table; "%8.8d.bmp","BM"
+793cc	shell_cmd_relb	debug-shell	handler of "relb": sends controller request 1 (shutter release) and waits the given time	medium	command table; controller request 0x34e20(1)
+79440	shell_cmd_updatebody	debug-shell	handler of "updatebody": controller request 0x2001 (reflash top-cover controller from the body partition); merged "bfcheck" 0x7947c (capture self-test with fixed settings) and "bfluts" 0x79560	high	command table; "Update returned %d"
+7957c	bfstatus_poll_enable	debug-shell	starts the "BF GetStatus Thread" on first use and sets/clears its run event (0x29b874)	high	string "BF GetStatus Thread", 0x8088c
+795ec	shell_cmd_bfstatus	debug-shell	handler of "bfstatus": switches the BF561 status polling thread on or off	high	command table; 0x7957c
+79630	bfstatus_poll_toggle	debug-shell	toggles BF561 status polling (flag 0x10447c)	medium	0x7957c; caller 0x48740
+79654	shell_cmd_bfsdram	debug-shell	handler of "bfsdram": memory test of BF561 SDRAM via the BF561 access routine 0x6c398	high	command table; " ERROR @%8.8Xh"
+79750	shell_cmd_bfwqm	debug-shell	handler of "bfwqm": writes a 32-bit word into BF561 memory (prints old value)	high	command table; "before: 0x%08x"
+797e8	shell_cmd_bfwwm	debug-shell	handler of "bfwwm": writes a 16-bit word into BF561 memory	high	command table
+7986c	shell_cmd_bfwbm	debug-shell	handler of "bfwbm": writes a byte into BF561 memory; merged "sleep" 0x798ec and "dmastat" 0x79948	high	command table
+79968	shell_cmd_bfread	debug-shell	handler of "bfread": reads a block of BF561 memory into a pool buffer; merged "bfsetimage" 0x799e8	high	command table
+79a24	shell_cmd_bfrqm	debug-shell	handler of "bfrqm": dumps 32-bit words of BF561 memory	high	command table
+79b24	shell_cmd_bfrwm	debug-shell	handler of "bfrwm": dumps 16-bit words of BF561 memory	high	command table
+79c24	shell_cmd_bfrbm	debug-shell	handler of "bfrbm": dumps bytes of BF561 memory	high	command table
+79d0c	shell_cmd_bfid	debug-shell	handler of "bfid": prints the master/slave BF561 IDs	high	command table; "Blackin IDs"
+79d54	shell_cmd_stb	debug-shell	handler of "stb": saves the thumbnail buffer 0x181c700 as thumbs.raw on the card	high	command table; "thumbs.raw"
+79d9c	slideshow_show_file	debug-shell	reads one image file from the card and shows it on the LCD (helper of the slideshow command)	medium	fopen/fread, 0x6a2d8/0x6a300; caller shell_cmd_slideshow
+79e7c	shell_cmd_slideshow	debug-shell	handler of "slideshow": shows every file of a card directory on the LCD	high	command table; "Slideshow finished!!"
+79f3c	shell_cmd_song	debug-shell	handler of "song": plays a beeper melody (also reached from main_msg_dispatch); merged "sdlock" 0x7a0d0	high	command table; beep_sequence
+7a114	shell_cmd_beep	debug-shell	handler of "beep": plays a tone of given frequency/length; merged "setled" 0x7a170	high	command table; beep_task
+7a1a8	shell_cmd_drv	debug-shell	handler of "drv"; merged "bufstat" 0x7a1bc prints the acquisition buffer table (state, BlackRef, AcqTickCount)	high	command table; strings
+7a320	shell_cmd_ep	debug-shell	handler of "ep": reads the sensor-board EEPROM to eeprom.bin, erases it, or writes it back from eeprom.bin on the card	high	command table; "eeprom.bin","erase eeprom"; EEPROM WRITE
+7a520	shell_cmd_ldoc	debug-shell	handler of "ldoc": loads a dual-output calibration file from the card (or clears it) and stores it as factory item DULOUTP	high	command table; dualout_cal_store; FLASH WRITE
+7a61c	shell_cmd_pt	debug-shell	handler of "pt": posts an arbitrary UI event (hex id/params)	high	command table; ui_post_event
+7a6a0	shell_cmd_wparam	debug-shell	handler of "wparam": writes a parameter of the top-cover controller (body_write_param)	high	command table; "result of write id %d"
+7a714	shell_cmd_power	debug-shell	handler of "power": off / standby / wakeup / on via power messages; merged "key" 0x7a7f8 injects a key event	high	command table; strings
+7a820	shell_cmd_setting	debug-shell	handler of "setting": store/load/sync, prints the profile table, sets iso/wb/dng/acq/res/contrast/sat/sharp/histo/color/lcd/time/date/profile	high	command table; strings
+7ad48	shell_cmd_vers	debug-shell	handler of "vers": prints program and RedBoot versions; merged "updatear" 0x7adc4 (0x9eda4) and "updatesd" 0x7addc (0x77e5c, update from card)	high	command table; strings
+7adf4	shell_cmd_lscard	debug-shell	handler of "lscard": lists the DCF directory tree and volume info of the card	high	command table; strings
+7aff0	shell_cmd_format	debug-shell	handler of "format": sends EvFormatCard to the card thread, then lists the card	high	command table; "Event EvFormatCard returned %d"
+7b064	shell_cmd_ured	debug-shell	handler of "ured": jumps into the RedBoot update stub (also reached from main_msg_dispatch)	high	command table; redboot_update_stub
+7b084	shell_cmd_fw	debug-shell	handler of "fw": writes an FPGA register through "fpgapio"; merged "fr" 0x7b100 reads one	high	command table; "FPGA: write [%04x]=%04x"
+7b168	shell_cmd_setprio	debug-shell	handler of "setprio": changes the priority of a named thread	high	command table; 0x83948 thread lookup
+7b1bc	shell_cmd_ccdinit	debug-shell	handler of "ccdinit": initialises the AD9972 analog front end	high	command table; "ad9972"
+7b1d4	shell_cmd_senon	debug-shell	handler of "senon": switches sensor power (PB2/PH7) on and inits the AFE; merged "adcr" 0x7b20c reads an AD9972 register	high	command table; PORTB/PORTH writes
+7b280	shell_cmd_adcw	debug-shell	handler of "adcw": writes an AD9972 AFE register	high	command table
+7b2fc	shell_cmd_dbg	debug-shell	handler of "dbg": sets debug flags of named modules (test, bfimg, fcint, ptpint, scsiint, dr, dirtree, rdt, usbdev, ptpramfs, ffw, update, ar)	high	command table; strings
+7b4fc	shell_init_commands	debug-shell	C++ static constructor: builds the debug shell command table (66 commands, 32-byte records name/usage/help/handler)	high	code
+7cf54	shell_init_commands_entry	debug-shell	static-init entry calling shell_init_commands	high	R0=1,R1=0xffff
+7cf68	shell_cmd_sdtest	debug-shell	handler of "sdtest": SD card write/read speed test with TESTFILE.TST files and on-screen result	high	command table; strings
+7d518	shell_cmd_rel	debug-shell	handler of "rel" (byte receiver / stored-file buffers); merged "broff" 0x7d5a0, "fsfstat" 0x7d5d4, "galbuf" 0x7d624	high	command table; strings
+7d738	shell_cmd_rtc	debug-shell	handler of "rtc": reads/sets the RTC chip and prints time()	high	command table; strings
+7d8e4	usb_ptp_device_get	usb-ptp	returns the USB PTP device object 0x29c0c0	medium	returns constant; caller shell_cmd_dbg ("ptpramfs")
+7d8f8	usb_devices_static_init	usb-ptp	static constructor: builds the USB PTP device 0x29c0c0 (0x80190) and the second USB function object 0x2a5ca0 (0x7e004) and registers their destructors; first part returns 0x29c0c0	medium	__cxa_atexit 0x2da80 with 0x7dc54/0x7dc18
+7d96c	usb_devices_static_entry	usb-ptp	static-init entry calling 0x7d90c	high	R0=1,R1=0xffff
+7d980	usb_ptp_post_message	usb-ptp	posts a message to the USB PTP device thread (used by the top-cover controller module)	low	msg alloc + msg_post; caller 0x35c40
+7d9dc	usb_notify_card_change	usb-ptp	tells both USB function objects that the SD card was mounted or unmounted	medium	callers card_mount/card_unmount; 0x7ded4/0x80140
+7da1c	usb_stack_thunk_9ccd0	usb-ptp	thunk to 0x9ccd0 (USB stack)	low	single JUMP.L
+7da28	usb_stack_init	usb-ptp	boot-time USB initialisation: creates the USB controller/stack objects (0x9cb9c, vtable 0xfe064, 0x9d4b4, 0x9de98, 0x9df90) and starts it	medium	caller 0x33398 boot init
+7dac4	usb_stack_init_dup	usb-ptp	second copy of usb_stack_init; merged small methods passing the two USB function objects to 0x9cd1c	medium	identical start
+7dba4	usb_start_threads	usb-ptp	starts the USB stack thread(s), sets priorities and binds the card-state module	low	0x9cc0c, 0x9a968, 0xbfee0, 0x7dfbc; caller 0x34544
+7dc18	usb_function2_dtor_7dc18	usb-ptp	destructor of USB function object 0x2a5ca0 (registered with atexit)	low	vtable 0xfef10, 0x80a00
+7dc54	usb_ptp_device_dtor	usb-ptp	destructor of the USB PTP device; merged methods return the high/full-speed device, configuration, interface and endpoint descriptors (0xea3f8..0xea478)	medium	descriptor bytes 12 01 / 09 02 / 07 05
+7ddac	usb_get_string_desc_en	usb-ptp	requests string descriptor 3 in language 0x409 via vtbl+0x1c	medium	constants 3, 0x409
+7ddc4	usb_get_serial_string	usb-ptp	USB string callbacks; builds the serial number string "%08d" from controller value (0x34e20)	medium	string "%08d"
+7de64	usb_function_ctor	usb-ptp	constructor of a USB function/interface object (vtable 0xfe1ac)	low	0x9c8c0 base
+7de9c	usb_function_ctor_dup	usb-ptp	second copy of usb_function_ctor	low	identical
+7ded6	usb_msc_static_init	usb-ptp	static constructor of object 0x2a9fe0 (0x804a4, descriptor 0xea488) with atexit destructor 0x7df44	low	R0=1/R1=0xffff pattern
+7df30	usb_msc_static_entry	usb-ptp	static-init entry calling 0x7dee4	high	R0=1,R1=0xffff
+7df44	usb_msc_static_dtor	usb-ptp	destructor of object 0x2a9fe0	low	0x80434
+7df58	usb_on_connect_event	usb-ptp	USB connect/disconnect callback: posts UI events and a message to the device thread	low	ui_post_event, msg_post, 0x94a94
+7dfbc	usb_bind_cardstate	usb-ptp	binds the card-state debug module to 0x2a9fe0 and registers it with the USB stack	low	0x803d8, 0x9bc30, 0x94b94
+7e004	usb_function2_ctor	usb-ptp	constructor of USB function object 0x2a5ca0 (base 0x950a8, vtable 0xfe1d8)	low	vtable store
+7e024	usb_function2_ctor_dup	usb-ptp	second copy of usb_function2_ctor	low	identical
+7e044	ptp_storage_sdcard_ctor	usb-ptp	constructor of the PTP storage backed by the SD card ("SD-Card") with its JPEG/DNG reader objects	medium	0x97ee0 base, jpeg_reader_file_ctor; caller 0x7e58c
+7e0e0	ptp_storage_get_thumb	usb-ptp	virtual: reads the thumbnail/header of an object (0x7e450 then 0x7e30c)	low	no direct callers
+7e154	ptp_storage_get_objinfo	usb-ptp	virtual: fills a PTP ObjectInfo record from the cached image info (field copies)	low	8x memcpy, 0x7e58c/0x7e35c
+7e250	ptp_storage_sdcard_ctor_dup	usb-ptp	second copy of the SD-card PTP storage constructor	medium	identical
+7e2ec	nop_stub_7e2ec	misc	empty function (RTS)	high	2 insns
+7e2f0	vmethod_empty_7e2f0	misc	empty virtual method	high	LINK/UNLINK/RTS
+7e300	vmethod_empty_7e300	misc	empty virtual method	high	LINK/UNLINK/RTS
+7e30c	ptp_read_jpeg_header	usb-ptp	parses the JPEG header of an object and reads a segment through the reader object	low	jpegsrc_parse_header, jpeg_read_segment_b
+7e35c	ptp_fill_info_from_jpeg	usb-ptp	parses a JPEG object and copies its dimensions/format fields into the ObjectInfo	low	jpegsrc_parse_header + memcpys
+7e450	ptp_get_exif_thumbnail	usb-ptp	extracts the EXIF thumbnail of an image via the TIFF/EXIF readers using the shared buffer	low	tiff_stream_get_a, shared_buffer_acquire, jpeg_exif_writer_ctor
+7e58c	ptp_get_object_info	usb-ptp	builds object info for a card file; merged 0x7e6d8 is the static constructor of the "SD-Card" (0x2aa0d0) and "RamDisk" (0x2aa4d0) PTP storages	medium	strings "SD-Card","RamDisk"
+7e758	ptp_storages_static_entry	usb-ptp	static-init entry calling 0x7e6d8	high	R0=1,R1=0xffff
+7e76c	ptp_storage_get_info	usb-ptp	fills storage description strings and capacity (0x35f4c/0x35164)	low	string copy, two queries
+7e7fc	ptp_post_message	usb-ptp	posts a message to a thread mailbox from the PTP side	low	msg alloc + msg_post
+7e840	ptp_session_close	usb-ptp	closes the session through 0x96a50 and a virtual call	low	0x96a50
+7e864	ptp_responder_vmethods	usb-ptp	small responder methods forwarding to 0x972f4/0x95be4	low	jumps
+7e89c	ptp_responder_ctor_dup	usb-ptp	second copy of the PTP responder setup (identical to 0x7ecc8)	medium	same strings
+7e9d8	ptp_on_session_event	usb-ptp	session start/end handler: posts messages 0x27d9/0x2729 and UI event 0x14/9, closes session	low	msg ids, ui_post_event
+7eab0	ptp_responder_small_methods	usb-ptp	small getters/setters of the PTP responder	low	no calls
+7eb3c	ptp_thread_init	usb-ptp	starts the "ptpfj" PTP thread and initialises the responder queues	medium	string "ptpfj", 0x8088c
+7ecc8	ptp_responder_init	usb-ptp	builds the PTP responder: DeviceInfo (Leica Camera AG, M9 Digital Camera, 1.216), service object, storages and the device properties; merged dtors	high	strings, ptpsvc_ctor, property ctors
+7ef20	ptp_prop_vmethods_ctrl	usb-ptp	property methods; one writes a value to the top-cover controller via request 0x100	low	controller request 0x34e20(0x100)
+7ef70	ptp_prop_get_ctrl_3004	usb-ptp	reads controller value 0x3004 for a property (likely battery level)	low	controller request 0x3004
+7efac	ptp_prop_d00a_ctor	usb-ptp	constructor of vendor device property 0xD00A (uint32)	medium	0x9a2f0(0xd00a, type 5)
+7eff0	ptp_prop_d00a_ctor_dup	usb-ptp	second copy of the 0xD00A property constructor	medium	identical
+7f034	ptp_prop_d004_ctor	usb-ptp	constructor of vendor device property 0xD004 (uint8)	medium	0xd004, type 2
+7f068	ptp_prop_d004_ctor_dup	usb-ptp	second copy of the 0xD004 property constructor	medium	identical
+7f09c	ptp_prop_battery_ctor	usb-ptp	constructor of device property 0x5001 BatteryLevel	high	0x5001 type 1
+7f0d4	ptp_prop_battery_ctor_dup	usb-ptp	second copy of the BatteryLevel property ctor; merged setter calls settings_set_idx02	medium	identical
+7f124	ptp_prop_d00b_ctor	usb-ptp	constructor of vendor device property 0xD00B (uint16, enum table 0xea5d0)	medium	0xd00b type 4
+7f164	ptp_prop_d00b_ctor_dup	usb-ptp	second copy of the 0xD00B property constructor	medium	identical
+7f1a4	ptp_prop_whitebalance_ctor	usb-ptp	constructor of device property 0x5005 WhiteBalance (enum table 0xea540)	high	0x5005 type 4
+7f1e8	ptp_prop_whitebalance_ctor_dup	usb-ptp	second copy of the WhiteBalance property constructor	high	identical
+7f22c	ptp_prop_d006_ctor	usb-ptp	constructor of vendor device property 0xD006 (uint8)	medium	0xd006 type 2
+7f274	ptp_prop_d006_ctor_dup	usb-ptp	second copy of the 0xD006 property constructor	medium	identical
+7f2bc	ptp_prop_d002_ctor	usb-ptp	constructor of vendor device property 0xD002 (uint8, table 0x104568)	medium	0xd002 type 2
+7f2fc	ptp_prop_d002_ctor_dup	usb-ptp	second copy of the 0xD002 property constructor	medium	identical
+7f33c	ptp_prop_capture_delay_ctor	usb-ptp	constructor of device property 0x5012 CaptureDelay (uint32, table 0x10455c)	high	0x5012 type 6
+7f37c	ptp_prop_capture_delay_ctor_dup	usb-ptp	second copy of the CaptureDelay property constructor	high	identical
+7f3bc	ptp_prop_exposure_bias_ctor	usb-ptp	constructor of device property 0x5010 ExposureBiasCompensation (int16, table 0xea4f0)	high	0x5010 type 3
+7f3fc	ptp_prop_exposure_bias_ctor_dup	usb-ptp	second copy of the ExposureBias property constructor	high	identical
+7f43c	ptp_prop_image_size_ctor	usb-ptp	constructor of device property 0x5003 ImageSize (string)	high	0x5003 type 0xffff
+7f480	ptp_prop_whitebalance_set	usb-ptp	sets white balance from a PTP value (maps each PTP code to settings_set_white_balance / colour temperature), also file format and field +0x49c setters	medium	jump table to settings setters
+7f610	ptp_prop_d001_ctor	usb-ptp	constructor of vendor device property 0xD001 (string)	medium	0xd001 type 0xffff
+7f678	ptp_prop_d001_set	usb-ptp	property setter dispatch: selects user profile and sets settings 0x16/0x03/0x21 and ISO from PTP values	low	calls settings_select_profile, settings_set_iso
+7f794	ptp_prop_exposure_index_ctor	usb-ptp	constructor of device property 0x500F ExposureIndex (ISO, uint16)	high	0x500f type 4
+7f808	ptp_prop_exposure_index_ctor_dup	usb-ptp	second copy of the ExposureIndex constructor; merged ImageSize setter calls settings_set_jpeg_resolution	medium	identical start
+7f894	ptp_format_image_size	usb-ptp	formats a JPEG resolution index as "%dx%d" and stores it in a PTP string	medium	string "%dx%d", 0x6cd1c
+7f91c	ptp_prop_image_size_get	usb-ptp	gets the current ImageSize string under the settings lock	low	0x7f894, settings lock
+7f990	ptp_prop_image_size_enum	usb-ptp	builds the ImageSize enumeration	low	0x7f894, 0x99f4c
+7f9ac	ptp_prop_get_setting_a	usb-ptp	property getter reading a settings field under the settings lock	low	settings mutex
+7fa1c	ptp_prop_get_whitebalance	usb-ptp	maps the current white-balance setting to the PTP value (jump table)	low	settings mutex, jump table
+7fad8	ptp_prop_get_setting_b	usb-ptp	property getter reading settings fields under the lock	low	settings mutex
+7fb6c	ptp_prop_get_setting_c	usb-ptp	property getter reading a settings field under the lock	low	settings mutex
+7fbd0	ptp_prop_get_setting_d	usb-ptp	property getter reading a settings field under the lock	low	settings mutex
+7fc40	ptp_prop_get_setting_e	usb-ptp	property getter reading a settings field under the lock	low	settings mutex
+7fcb0	ptp_prop_get_setting_f	usb-ptp	property getter reading a settings field under the lock	low	settings mutex
+7fd20	ptp_prop_get_iso	usb-ptp	property getter converting the ISO setting to the PTP ExposureIndex value	low	settings mutex, 0x70fa8
+7fdc8	ptp_ramdisk_get_thumb	usb-ptp	RamDisk storage: reads the thumbnail/header of the in-memory image	low	0x7e450, 0x7e30c
+7fe34	ptp_storage_ramdisk_ctor	usb-ptp	constructor of the PTP "RamDisk" storage (last captured image in RAM) with DNG/JPEG sub-readers	medium	caller 0x7e58c with "RamDisk"; dng_reader_ctor
+7fed4	ptp_ramdisk_get_objinfo	usb-ptp	RamDisk storage: fills ObjectInfo from the in-memory image	low	memcpys, 0x7e58c/0x7e35c
+800a0	ptp_storage_ramdisk_ctor_dup	usb-ptp	second copy of the RamDisk storage constructor	medium	identical
+80140	usb_ptp_notify_card	usb-ptp	posts a card-changed message to the PTP device thread	low	msg alloc + msg_post; caller 0x7d9dc
+80190	usb_ptp_device_ctor	usb-ptp	constructor of the USB PTP device object (vtable 0xfe0f0) with the PTP responder at +0x4500	medium	0x9acd8, 0x7ecc8
+801bc	usb_ptp_device_ctor_dup	usb-ptp	second copy of the USB PTP device constructor	medium	identical
+801e8	usb_ptp_vmethods_a	usb-ptp	USB PTP device virtual methods (0x9ba3c, 0x6d654)	low	no direct callers
+80248	usb_ptp_vmethods_b	usb-ptp	USB PTP device virtual methods (timers 0x81a9c/0x81998, 0x6d66c)	low	no direct callers
+802c8	usb_connect_notify_body	usb-ptp	tells the controller module about USB connection state (0x35a34/0x36318)	low	callers 0x80318
+80318	usb_on_connection_change	usb-ptp	virtual: handles USB connect/disconnect, notifies controller and remounts the card	low	cardstate_remount, 0x802c8
+803d8	usb_set_cardstate_module	usb-ptp	looks up the "cardstate" debug module and stores it at +0xec	medium	string "cardstate", 0x909ec
+803f8	usb_msc_deleting_dtor	usb-ptp	deleting destructor of the object with vtables 0xfe604/0xfe678	low	dtor + operator delete 0xbf734
+80434	usb_msc_dtor	usb-ptp	destructor of the object with vtables 0xfe604/0xfe678	low	vtable stores, 0x9baa8
+8046c	usb_msc_dtor_dup	usb-ptp	second copy of the destructor	low	identical
+804a4	usb_msc_ctor	usb-ptp	constructor of the object 0x2a9fe0 (vtables 0xfe604/0xfe678, base 0x9bae8, mailbox 0x81764)	low	caller 0x7ded6
+804f4	usb_msc_ctor_dup	usb-ptp	second copy of usb_msc_ctor; merged tail 0x80540-0x80600 are PWAD archive virtual methods (find entry 0x827e4, deleting dtor)	low	vtable 0xfe68c
+80604	pwad_archive_dtor	fs	destructor of the PWAD archive reader (vtable 0xfe68c, destroys its mutex); merged 0x8061c is a ctor copy	high	vtable 0xfe68c; callers ccddata/ptpsvc
+80640	pwad_archive_ctor	fs	constructor of the PWAD archive reader: sets vtable 0xfe68c and inits the mutex at +0x1c	high	vtable, mutex init 0xbfe34
+80664	pwad_archive_open	fs	opens a PWAD archive by name (virtual load) and checks its magic	high	strlen/strncpy, 0x827a0 magic check; callers guires_open_archive etc.
+806dc	pwad_archive_read_entry	fs	reads a named entry of an open PWAD archive into a caller buffer, returns its size	high	0x827e4 find entry, virtual read; callers factory-data
+80758	pwad_archive_read_entry_at	fs	looks up a named entry and reads it through vtbl+8 with a fixed size of 4 (variant read)	medium	0x827e4; returns -1/-7
+807c0	pwad_archive_has_entry	fs	returns 1 if the archive is valid and contains the named entry	high	0x827e4; callers update 0x9e508/0x9e904
+80824	thread_base_ctor	rtos	constructor of the thread base class (vtable 0xfe6d4, name "Unnamed", priority defaults); merged duplicate 0x80858	high	string "Unnamed"; callers script_runner_ctor etc.
+8088c	thread_start	rtos	starts a thread object: calls its create (vtbl+0x14) then resume (vtbl+8) methods	high	38 callers incl. cardstate_init_thread, fsf_ctor
+808ac	thread_vmethod_stubs	rtos	empty thread virtual methods and a forwarder to vtbl+0xc	medium	tiny
+808cc	thread_vmethod_empty	rtos	empty virtual method of the thread base	high	LINK/UNLINK/RTS
+808d8	msgthread_request_quit	rtos	sets the quit request of a message thread and signals its condition; merged default handler prints "shutting down..."	medium	string "shutting down...\n"; caller 0x80d4c
+80928	msgthread_on_echo	rtos	default message handler: prints "<name>: EchoRequest received"	high	string
+80948	msgthread_on_delay	rtos	default message handler: sleeps for the given ticks and prints "delayed %d"; merged thread dtors (vtable 0xfe6d4)	high	string "delayed %d\n", 0xc0030 delay
+809a8	thread_base_dtor	rtos	destructor of the thread base (restores vtable 0xfe6d4)	high	vtable store; 9 callers
+809c0	msgthread_deleting_dtor_809c0	rtos	deleting destructor of the message thread (vtable 0xfe6a4) plus a non-deleting copy	high	operator delete 0xbf734
+80a00	msgthread_dtor	rtos	destructor of the message thread class (vtable 0xfe6a4)	high	many callers (static dtors)
+80a1c	msgthread_ctor	rtos	constructor of the message thread class: base thread, mailbox list, mutex and condition variable	high	0x80824, mutex/cond init 0xbfe34/0xbfe28/0xbfe40
+80a98	msgthread_queue_count	rtos	counts queued messages with the scheduler locked	low	sched lock 0xbff48/unlock 0xc0118
+80ae0	msgthread_ctor_dup	rtos	second copy of the message thread constructor	high	identical
+80b5c	msg_send_wait	rtos	sends a message to a thread's mailbox and waits for the reply (with timeout)	high	name from docs; cond wait
+80c38	msg_post	rtos	posts a message to a thread's mailbox without waiting	high	name from docs; 0xbfad8 signal
+80ce0	msg_post_front	rtos	inserts a message at the front of a thread's mailbox and signals it	low	same pattern as msg_post
+80d18	msg_post_variant	rtos	another mailbox insert variant (list position differs) and signal	low	same pattern
+80d4c	msgthread_run_loop	rtos	main loop of a message thread: waits on its mailbox, dispatches each message to the virtual handler, handles built-in quit/delay/echo messages and frees them; merged 0x80f58 is the "ti" built-in command stub	high	callers via vtable; calls 0x808d8/0x80948/0x80928, pool free 0x82574
+80f5a	vmethod_return0_80f5a	misc	virtual method returning 0	high	3 insns
+80f68	shell_builtin_reset	debug-shell	built-in command "reset": resets the device (calls 0xba410)	high	built-in table 0x83116 "reset the device"
+80f78	shell_builtin_rqm	debug-shell	built-in command "rqm <addr> <len> <rep>": dumps 32-bit words of any memory address	high	built-in table; "%lx"
+81008	shell_builtin_rwm	debug-shell	built-in command "rwm": dumps 16-bit words of any memory address	high	built-in table
+81090	shell_builtin_rbm	debug-shell	built-in command "rbm": dumps bytes of any memory address	high	built-in table
+81118	shell_builtin_wqm	debug-shell	built-in command "wqm <addr> <value>": writes a 32-bit word to any address (incl. MMRs)	high	built-in table; "before: 0x%08x"
+81178	shell_builtin_wwm	debug-shell	built-in command "wwm": writes a 16-bit word to any address	high	built-in table; "before: %04x"
+811ec	shell_builtin_wbm	debug-shell	built-in command "wbm": writes a byte to any address; merged 0x81258 "si" prints that stack measurement is disabled	high	built-in table; strings
+81270	shell_builtin_delaysync	debug-shell	built-in command "delaysync <thread> [ticks]": sends a delay message to a thread and waits	high	built-in table; msg_send_wait
+81308	shell_builtin_mi	debug-shell	built-in command "mi": prints total and max free heap; merged 0x81344 "ping" sends an echo message ("hallo welt") to a thread	high	built-in table; strings
+813b8	shell_builtin_msg	debug-shell	built-in command "msg <thread> <bytes..>": sends an arbitrary message to a named thread; merged 0x8147c "help" lists all commands	high	built-in table; strtol, msg_post
+814b0	shell_builtin_delay	debug-shell	built-in command "delay <thread> [ticks]": posts a delay message to a thread	high	built-in table 0x83040
+81544	pwad_file_open	fs	opens a PWAD archive stored as a file (e.g. on the card): reads and XOR-decrypts header and directory, checks the "PWAD" magic	medium	"rb", xor_cipher_cyclic 0x9ff14, 0x827a0
+81624	pwad_file_read	fs	reads part of a file-backed PWAD archive (seek, read, XOR-decrypt)	medium	fs_fseek, fs_read, xor_cipher_cyclic
+81674	pwad_file_deleting_dtor	fs	deleting destructor of the file-backed PWAD archive (closes file)	high	vtable 0xfe6f4, fs_fclose, delete
+816ac	pwad_file_dtor	fs	destructor of the file-backed PWAD archive (closes file); used by the card update check	high	callers upd_rules_check, upd_check_card_for_update
+816dc	pwad_file_dtor_dup	fs	second copy of pwad_file_dtor	high	identical
+8170c	pwad_file_ctor	fs	constructor of the file-backed PWAD archive (vtable 0xfe6f4); used for update archives on the card	high	pwad_archive_ctor; callers update check
+81738	pwad_file_ctor_dup	fs	second copy of pwad_file_ctor	high	identical
+81764	timer_base_ctor	rtos	constructor of the software timer base class (vtable 0xfe748, period 1, inactive); merged duplicate	high	vtable; many subclasses
+817b4	timer_on_alarm	rtos	alarm callback: calls the timer's virtual expire method and clears the active flag for one-shot timers	high	vtbl+8, +0x39 periodic flag
+817dc	timer_callback_ctor	rtos	constructor of a callback timer (vtable 0xfe734, user arg at +0x40)	medium	callers ptp_xport_ctor
+81808	timer_init	rtos	constructor of a callback timer (vtable 0xfe734) - same as timer_callback_ctor	high	name from summary; 12 callers
+81834	timer_type2_ctor	rtos	constructor of another timer subclass (vtable 0xfe720)	low	vtable
+81860	timer_type2_ctor_dup	rtos	second copy of timer_type2_ctor	low	identical
+8188c	timer_flag_ctor	rtos	constructor of an event-flag timer (vtable 0xfe70c): on expiry sets bits in an eCos flag	medium	vtable; merged method calls flag set 0xbfad8
+818b4	timer_flag_ctor_dup	rtos	second copy of timer_flag_ctor; merged expire methods (flag set / post)	medium	callers fpga_ctor
+81914	timer_msg_on_expire	rtos	expire method of a message timer: allocates a message with 16 stored bytes and queues it to the target thread	high	msg alloc 0x825d0, mailbox ring of 64, signal
+81998	timer_arm	rtos	arms a timer (period, periodic flag); creates/enables the eCos alarm	high	0xc0064 tick count; callers timer start
+81a2c	timer_flag_start	rtos	sets flag object/bits and arms the flag timer; merged callback-timer start	medium	callers fpga_power_request
+81a6c	timer_start	rtos	starts a message timer: stores target thread and 3 message words, then arms it	high	name from summary; 15 callers (msgbox_show...)
+81a9c	timer_stop	rtos	stops a timer (disables its eCos alarm)	high	cyg_alarm_disable
+81ac0	timer_deleting_dtor	rtos	deleting destructor of the timer base (deletes the alarm)	high	cyg_alarm_delete, delete
+81b14	timer_dtor	rtos	destructor of the timer base (deletes the alarm)	high	cyg_alarm_delete; 34 callers
+81b3c	flash_archive_ensure_loaded	flash	loads the archive image if not yet loaded (virtual read into +0x34/+0x38)	low	caller 0x81e30
+81b6c	flash_archive_release	flash	frees the in-RAM archive buffer and resets state; merged method returns flash geometry (base+0x50, sector 0x20000)	medium	callers ccddata/misc archive release
+81bb8	flash_archive_open	flash	stores the partition name/size, then opens the archive with pwad_archive_open	high	callers ccddata_archive_open, misc_archive_open
+81bd8	flash_archive_locate	flash	looks up the FIS partition of the archive (0xb9420) and stores its flash address	medium	returns -7 if missing
+81c10	flash_archive_write	flash	writes the rebuilt archive image to its FIS flash partition (erase via 0x8208c, then fis_create_image); used for misc and ccddata archives	high	"fis_create_image returned %d"; callers ccd_eeprom_write, misc_archive_save; FLASH WRITE
+81cb4	flash_archive_copy_from_flash	flash	locates the partition and copies its current contents into the RAM buffer (rest cleared)	medium	0xb9420, memcpy/memset; caller 0x81e30
+81d2c	pwad_mem_get_entry_ptr	fs	returns a pointer and size of a named entry inside an archive held in memory (under its mutex)	high	0x827e4; callers guires_load_font etc.
+81d90	pwad_mem_archive_ctor	fs	constructor of the in-memory PWAD archive (vtable 0xfe7a4)	high	pwad_archive_ctor; callers guires_ctor, ptpsvc
+81db4	pwad_mem_archive_ctor_dup	fs	second copy of pwad_mem_archive_ctor (base of the flash archive)	high	identical
+81dd8	flash_archive_ctor_dup	flash	second copy of the writable flash archive constructor (vtable 0xfe780)	high	0x81db4
+81e04	flash_archive_ctor	flash	constructor of the writable flash archive class (vtable 0xfe780) used for misc/ccddata	high	callers ccddata_archive_ctor, misc_archive_ctor
+81e30	flash_archive_rebuild	flash	rebuilds the PWAD image in RAM replacing/adding/removing one entry (directory, magic "PWAD") and writes it back via the virtual write	high	"PWAD", 0x82840; callers 0x81fe0/0x82034; FLASH WRITE path
+81fe0	flash_archive_flush	flash	commits the archive without changing an entry (uses a dummy name "__this_one_definitely_doesnt_exist__")	high	string; caller factorydata_commit
+82010	flash_archive_remove_entry	flash	removes an entry and rewrites the archive	medium	0x81e30 with null data
+82034	flash_archive_write_entry	flash	replaces/adds a named entry and rewrites the archive	high	caller factorydata_write_entry
+82054	flash_archive_write_entry_b	flash	variant of write_entry (different flags)	low	0x81e30
+82078	set_global_2aa8d0	misc	stores R0 into global 0x2aa8d0	medium	single store; caller 0x70b68
+8208c	flash_erase_region	flash	erases a flash region through the flash device (virtual call, then 0xb9234)	medium	callers ccddata_sync, upd_write_partition; FLASH ERASE
+820bc	fis_create_image	flash	creates/updates a FIS directory image entry and programs flash (0xb8d30)	high	callers update_write_app, upd_write_partition, ccddata_sync; FLASH WRITE
+82118	redboot_get_build_date	misc	parses the build date after " - built" in the RedBoot version string (at [0x3ffff38]) and caches day/month/year	medium	strings " - built", ", "; parse_date_mdy_wrapper
+821d4	fis_lookup_alias	flash	looks up "alias/%s" in the FIS/config via a virtual call	low	string "alias/%s"
+82228	redboot_get_version_number	misc	finds a key in the RedBoot version string and parses the decimal number after it (cached in 0x10456c)	medium	strstr 0xbb6a4, strtol; caller 0x5dd28
+82294	irq_object_ctor	hal	constructor of the interrupt object (vtable 0xfe7bc)	high	callers irqobj_ctor*
+8230c	irq_object_isr_dsr	hal	generic ISR/DSR trampolines: call the object's virtual handler, acknowledge and unmask the interrupt	high	cyg_interrupt_acknowledge/unmask
+823a8	irq_object_mask	hal	masks the object's interrupt vector	high	cyg_interrupt_mask; callers gptimer
+823cc	irq_object_attach	hal	creates and attaches the eCos interrupt (ISR 0x8230c, DSR 0x822ec); merged in-memory PWAD methods (magic check, copy)	high	cyg_interrupt_create/attach
+8244c	pwad_mem_attach	fs	attaches an archive image in memory to a PWAD object and validates the magic	high	0x827a0; callers ccddata etc.
+824c4	pwad_get_entry_ptr	fs	returns pointer and size of a named entry of an attached archive (mutex protected)	high	0x827e4; callers ccdproc_load_iccprof etc.
+82528	msg_pool_init_freelist	rtos	initialises a 512-slot free list of 20-byte message blocks	medium	loop 0x1ff, stride 0x14
+82574	msg_pool_free	rtos	returns a message block to the 512-entry message pool ring (scheduler locked)	high	ring +0x800/+0x804; caller msgthread_run_loop
+825d0	msg_alloc	rtos	takes a free message block from the message pool (0x2aa8e4); returns 0 if empty	high	71 callers; scheduler lock
+8261c	msg_pool_init	rtos	initialises the global message pool; merged static constructor for pool 0x2aa8e4	high	same loop as 0x82528
+82690	msg_pool_static_entry	rtos	static-init entry calling 0x82668	high	R0=1,R1=0xffff
+826a4	locked_buffer_ctor	rtos	constructor of a mutex-protected shared buffer handle (pool at +0x14)	medium	cyg_mutex_init
+826c4	locked_buffer_get	rtos	gets (allocating on first use with 6000-tick timeout) the shared buffer of a handle	medium	0x828a0/0x82894; callers render_image
+82724	locked_buffer_ctor_dup	rtos	second copy of locked_buffer_ctor	medium	callers render_ctor
+82744	locked_buffer_put	rtos	releases the buffer held by a handle	medium	0x8287c; callers render_image
+82770	pwad_header_set	fs	fills a PWAD header (4-byte magic, entry count, directory offset)	high	callers pwad_file_open, flash_archive_rebuild
+827a0	pwad_header_check	fs	checks a PWAD header: size field 0xc and magic "PWAD"	high	string "PWAD", memcmp
+827e4	pwad_find_entry	fs	searches a PWAD directory for an entry name (8+ char names), returns the entry	high	strlen/strcmp/memcmp; 8 callers
+82840	pwad_dir_entry_set	fs	fills a PWAD directory entry (offset, size, name)	medium	memset+strcpy; caller flash_archive_rebuild
+8287c	bufres_release	rtos	thunk: release a shared buffer resource (0x82a34)	medium	callers gallery_unlock
+82888	bufres_free	rtos	thunk: free a shared buffer resource (0x82a90)	medium	18 callers
+82894	bufres_try_acquire	rtos	thunk: try to acquire a shared buffer resource without waiting (0x82af4)	medium	callers gallery_lock
+828a0	bufres_acquire	rtos	thunk: acquire a shared buffer resource with timeout (0x82964)	medium	20 callers
+828b8	bufres_init_b	rtos	initialises a shared buffer resource (variant)	low	0x8290c
+828d0	bufres_init	rtos	initialises a shared buffer resource (buffer, size)	medium	0x8290c; callers l1b_pool_init
+828e8	bufres_take_locked	rtos	marks the resource taken and returns its buffer (lock held)	low	caller 0x82964
+8290c	bufres_ctor	rtos	sets up mutex and semaphore of a shared buffer resource	high	cyg_mutex_init, cyg_semaphore_init
+82938	bufres_ctor_dup	rtos	second copy of bufres_ctor	high	identical
+82964	bufres_acquire_impl	rtos	acquires a shared buffer: no-wait, wait forever or timed wait on the semaphore	high	cyg_semaphore_trywait/wait/timed_wait
+82a34	bufres_release_impl	rtos	changes the resource state from taken to released if the buffer matches (errors -19/-13)	medium	state at +0x1c
+82a90	bufres_free_impl	rtos	frees the resource and posts its semaphore	medium	cyg_semaphore_post
+82af4	bufres_try_acquire_impl	rtos	non-blocking acquire of the resource	medium	mutex, state checks
+82b78	shell_print_result	debug-shell	prints a command result: "OK", "result = %d", timing, or the error text for each error code	high	strings
+82c4c	shell_print_help	debug-shell	prints the command list " %-24s - %s"	high	string; caller help
+82c98	shell_tokenize	debug-shell	splits a command line into argv on tab/space/comma; merged shell object destructor	high	string "\t ,"
+82d20	shell_builtin_commands_init	debug-shell	static constructor: registers built-in commands help, msg, ping, mi, ti, si, delay, delaysync, reset, rbm/rwm/rqm, wbm/wwm/wqm	high	strings
+83464	shell_builtin_static_entry	debug-shell	static-init entry calling 0x82d64	high	jump
+83478	shell_find_command	debug-shell	looks up a command name in the shell table (shell obj +0x43fc)	high	strview_equals; callers 0x834f8/0x83600
+834f8	shell_exec_script_line	debug-shell	executes one command line coming from a script file (cmdfile_exec_line): tokenise, lookup, run, print result	high	caller 0x9f030; "ERROR: unknown command"
+83600	shell_exec_tty_line	debug-shell	executes one command line typed on the serial console	high	caller 0x83758
+83714	shell_thread_ctor	debug-shell	constructor of the debug shell thread object (vtable 0xfe7f0)	high	msgthread_ctor; caller hal_startup
+83758	shell_tty_thread	debug-shell	opens /dev/tty0 and reads command lines for the debug shell	high	docs name (listed at 0x8375a); string "/dev/tty0"
+83864	shell_thread_deleting_dtor	debug-shell	deleting destructor of the shell thread	medium	msgthread_dtor + delete
+838b0	thread_registry_add	rtos	appends a thread to the global registry 0x2adac0	medium	count at +0x400
+838cc	thread_registry_find_by_id	rtos	finds a registered thread by its id; merged static constructor of the registry	medium	callers ptp ops
+83934	thread_registry_static_entry	rtos	static-init entry calling 0x8390c	high	R0=1,R1=0xffff
+83948	thread_registry_find_by_name	rtos	finds a registered thread by name (strcmp)	high	callers shell commands msg/setprio
+83998	jpeg_dec_set_window	image-file	sets the output window (x, y, w, h) of a JPEG decoder	low	callers guires_decode_image, jpegsrc_prepare
+839bc	jpeg_dec_clear_window	image-file	clears the output window of a JPEG decoder	low	same callers
+839dc	jpeg_encoder_ctor	image-file	constructor of a JPEG codec object (vtable 0xfe8f8) with its Huffman/quant tables	low	0x85310, 0x851c4, 0x843fc
+83a5c	jpeg_reader_parse_headers	image-file	parses JPEG markers up to SOS	medium	jpeg_parse_a, jpeg_next_marker; caller jpegsrc_load
+83b04	jpeg_reader_base_ctor	image-file	constructor of the JPEG marker reader (vtable 0xfe820)	medium	jpeg_parser_ctor
+83b60	jpeg_reader_ctor	image-file	constructor of the JPEG reader subclass (vtable 0xfe83c)	medium	callers jpeg_file_reader_ctor
+83bec	jpeg_reader_methods	image-file	JPEG reader virtual methods (alignment via modulo) and deleting destructor	low	__umodsi3, delete
+83c8c	jpeg_reader_dtor	image-file	destructor of the JPEG reader (vtable 0xfe83c)	medium	callers imgw_jpeg_begin, ptp_get_exif_thumbnail
+83ca4	jpeg_encode_exif_thumbnail	image-file	encodes a small JPEG (EXIF thumbnail) from an image buffer using an MDMA stream and the JPEG encoder object	low	mdma_acquire_stream, 0x84cac/0x84bcc; caller ptp_get_exif_thumbnail
+83d3c	jpeg_reader_dtor_b	image-file	destructor of a JPEG reader/writer object (vtable 0xfe83c)	low	callers jpeg_exif_writer_ctor
+83d6c	jpeg_write_icc_segment	image-file	writes the APP2 "ICC_PROFILE" segment with the colour profile	medium	string "ICC_PROFILE"
+83df8	jpeg_encode_thumbnail_into_exif	image-file	encodes the EXIF thumbnail JPEG into the APP1 block (MDMA + encoder)	low	mdma_acquire_stream, 0x84bcc; caller 0x83ea0
+83ea0	jpeg_write_exif_segment	image-file	writes the APP1 "Exif" segment (TIFF header, IFDs, embedded thumbnail)	medium	string "Exif"
+83fd0	jpeg_write_headers	image-file	writes the JPEG file header: SOI, Exif APP1, ICC APP2 and the remaining markers	medium	calls 0x83ea0/0x83d6c; caller imgw_jpeg_begin
+84050	jpeg_codec_base_ctor	image-file	constructor of the JPEG codec base object (vtable 0xfe850)	medium	callers codec ctors
+840a0	jpeg_codec_set_format	image-file	checks image format (1..4) and size alignment and sets block geometry; returns -12500.. errors	medium	error codes -0x30d4..; callers jpegdec_start_decompress
+841b4	jpeg_codec_is_le1	image-file	returns R1 <= 1	medium	2 insns
+841c8	jpeg_codec_vcall_thunks_a	image-file	empty method plus thunks calling vtable slots +8/+0xc of the codec source object	low	JUMP (P2)
+841f4	jpeg_src_vcall_10	image-file	thunk: virtual call slot +0x10 of the encoder source/sink object	low	caller jpeg_encode_image
+84204	jpeg_src_vcall_14	image-file	thunk: virtual call slot +0x14	low	caller jpeg_encode_image
+84214	jpeg_src_vcall_18	image-file	thunk: virtual call slot +0x18	low	caller jpeg_encode_image
+84224	jpeg_src_vcall_1c	image-file	thunk: virtual call slot +0x1c	low	caller jpeg_encode_image
+84234	jpeg_src_vcall_20	image-file	thunk: virtual call slot +0x20	low	5 callers in 0xe1f6c..0xe2ca4
+84244	jpeg_src_vcall_24	image-file	thunk: virtual call slot +0x24; merged getter of [0xea5f4]+0x20	low	5 callers
+84270	jpeg_src_vcall_thunks_b	image-file	empty method plus thunks for slots +0x28/+0x2c	low	JUMP (P2)
+8429c	jpeg_src_vcall_30	image-file	thunk: virtual call slot +0x30	low	caller jpeg_encode_image
+842ac	jpeg_src_vcall_34	image-file	thunk: virtual call slot +0x34	low	caller jpeg_encode_image
+842bc	jpeg_src_vcall_38	image-file	thunk: virtual call slot +0x38	low	caller jpeg_encode_image
+842cc	jpeg_src_vcall_3c_48	image-file	thunks for virtual slots +0x3c/+0x40/+0x44/+0x48	low	caller jpeg_encode_image
+84318	jpeg_src_default_empty_entry	image-file	entry (NOP padding) of the empty default method at 0x8431c	medium	calls target the NOP before LINK
+8431c	jpeg_src_default_empty	image-file	empty default virtual method	high	LINK/UNLINK/RTS
+8432a	jpeg_src_default_ret0_a	image-file	default virtual method returning 0	high	3 insns
+8433a	jpeg_src_default_ret0_b	image-file	default virtual method returning 0	high	3 insns
+8434a	jpeg_src_default_ret0_c	image-file	default virtual method returning 0	high	3 insns
+8435c	jpeg_src_default_empty_b	image-file	empty default virtual method	high	LINK/UNLINK/RTS
+84368	jpeg_src_default_ret0_d_entry	image-file	entry (NOP padding) of the method at 0x8436a	medium	called from jpeg_encode_image
+8436a	jpeg_src_default_ret0_d	image-file	default virtual method returning 0	high	3 insns
+84378	jpeg_src_default_ret0_e_entry	image-file	entry (NOP padding) of the method at 0x8437a	medium	called from jpeg_encode_image
+8437a	jpeg_src_default_ret0_e	image-file	default virtual method returning 0	high	3 insns
+84388	jpeg_src_default_ret0_f_entry	image-file	entry (NOP padding) of the method at 0x8438a	medium	called from jpeg_encode_image
+8438a	jpeg_src_default_ret0_f	image-file	default virtual method returning 0	high	3 insns
+84398	jpeg_src_default_ret0_g_entry	image-file	entry (NOP padding) of the method at 0x8439a	medium	called from jpeg_encode_image
+8439a	jpeg_src_default_ret0_g	image-file	default virtual method returning 0	high	3 insns
+843a8	jpeg_src_default_ret0_h_entry	image-file	entry (NOP padding) of the method at 0x843aa	medium	called from jpeg_encode_image
+843aa	jpeg_src_default_ret0_h	image-file	default virtual method returning 0	high	3 insns
+843ba	jpeg_codec_base_methods	image-file	default method returning 0 and the deleting destructor of the codec base (vtable 0xfe850)	medium	delete 0xbf734
+843fc	jpeg_codec_base_dtor	image-file	destructor of the JPEG codec base (vtable 0xfe850)	medium	16 callers
+8442c	jpeg_codec_set_output	image-file	stores the output buffer pointer and size (+0x34/+0x38)	medium	2 stores
+84440	jpeg_codec_release_l1	image-file	releases the encoder state held in L1 memory (call into L1 code 0xffa047e8)	low	L1 call
+84464	jpeg_codec_free_state	image-file	frees the encoder working state (0xe0fc0)	low	caller 0x851c4
+8448c	jpeg_codec_init_params	image-file	initialises the JPEG library parameters (defaults, quality/format via jpeg_enc_set_param) and reads back sizes	medium	jpeg_enc_default_params/set_param/get_param
+8453c	jpeg_decoder_dtor_b	image-file	destructor of the JPEG decoder object (vtable 0xfbd54)	low	0x84050
+84568	jpeg_decoder_base_ctor	image-file	constructor of the JPEG decoder object (vtable 0xfbd54)	medium	callers jpegdec_ctor
+84594	jpeg_enc_get_state	image-file	small getter of the encoder object	low	callers jpeg_encode
+845a8	jpeg_enc_finish	image-file	calls the L1 encoder finish routine 0xffa00e84	low	callers jpeg_encode
+845bc	jpeg_enc_encode_rows	image-file	calls the L1 encoder row routine 0xffa016ac	low	callers jpeg_encode
+845d8	jpeg_enc_start	image-file	locks the JPEG arena and sets the encoder parameters (7 jpeg_enc_set_param calls), then starts the L1 encoder	medium	0x855a0/0x85580, jpeg_enc_set_param
+8468c	jpeg_encoder_input_dtor	image-file	destructor of the encoder input object (vtable 0xfc184)	low	0x84050
+846d0	jpeg_encoder_input_ctor	image-file	constructor of the encoder input object (vtable 0xfc184)	medium	callers jpegenc_input_ctor
+84714	jpeg_dma_setup_channels	image-file	sets up the two DMA channel register blocks (0xffc00c40 + n*0x40) used for input/output	medium	mmr 0xffc00c40
+84764	jpeg_dma_wait_idle	image-file	busy-waits until both DMA channels are idle and clears the running flags	medium	polls DMA status bit 8
+847b8	jpeg_dma_start_out	image-file	starts the output DMA channel	low	caller 0x84998
+8480c	jpeg_dma_cb_a	image-file	encoder callback: waits for DMA and calls L1 routine 0xffa0099c	low	0x84764
+8487c	jpeg_dma_cb_b	image-file	encoder callback: DMA wait and L1 routine 0xffa00a88	low	0x84764
+84930	jpeg_dma_cb_c	image-file	encoder callback: DMA wait and L1 routines	low	0x84764
+84998	jpeg_dma_cb_d	image-file	encoder callback: input/output DMA handling with L1 routines	low	0x847b8, 0x84764
+84a6c	jpeg_alloc_work_buffers	image-file	allocates encoder working buffers from the JPEG arena	medium	0x85500/0x85518
+84b8c	jpeg_setup_buffers_and_dma	image-file	allocates buffers then sets up DMA channels	medium	0x84a6c, 0x84714
+84bcc	jpeg_encode_run	image-file	runs a complete encode (format check, start, rows, finish)	medium	calls 0x840a0/0x845d8/0x845bc/0x845a8
+84cac	jpeg_thumb_encoder_ctor	image-file	constructor of the thumbnail encoder object (vtable 0xfe8a4)	medium	0x846d0; callers 0x83ca4/0x83df8
+84cec	jpeg_thumb_encoder_ctor_dup	image-file	second copy of jpeg_thumb_encoder_ctor	medium	identical
+84d2c	jpeg_reserve_4k	image-file	reserves 4 KB from the encoder's output buffer for internal use (error -12502 if too small)	medium	constants 0x1000/0x800
+84d7c	jpeg_compute_strip_size	image-file	computes strip/MCU row counts for the encoder	low	__udivsi3
+84e04	jpeg_dma_methods	image-file	encoder DMA helper methods	low	no calls
+84ecc	jpeg_build_dma_descriptors	image-file	builds the DMA descriptor chain (config 0x4728) for writing the compressed stream	medium	descriptor writes
+84fbc	jpeg_dma_methods_b	image-file	encoder DMA helper methods	low	no calls
+85072	jpeg_codec_getters	image-file	default method returning 0 and getter of +0x90	medium	tiny
+85092	jpeg_flush_output	image-file	flushes compressed output through the descriptor chain	low	0x84ecc
+850de	jpeg_codec_ret1	image-file	virtual method returning 1	high	3 insns
+850ec	jpeg_dma_init_mdma	image-file	acquires an MDMA stream and programs DMA registers (0xffc00c40) for the encoder	medium	mdma_acquire_stream, mmr
+851c4	jpeg_encoder_open	image-file	opens the JPEG encoder: reserves memory, sets up DMA, initialises library parameters, releases on error	medium	many calls; caller jpeg_encoder_ctor
+85310	jpeg_encoder_ctor_b	image-file	constructor of the JPEG encoder object (vtable 0xfe8f8)	medium	0x84568
+85334	jpeg_encoder_ctor_b_dup	image-file	second copy of jpeg_encoder_ctor_b	medium	identical
+853b0	jpeg_output_chunk	image-file	writes one chunk of encoded output	low	caller 0x85460
+85460	jpeg_output_flush_all	image-file	writes remaining encoded output chunks	low	0x853b0, 0x84ecc
+85500	arena_advance	image-file	advances the JPEG work-memory arena pointer by a 4-byte aligned size	high	align +3 & ~3
+85518	arena_align	image-file	aligns the arena pointer; merged arena_alloc(n*size) on global arena 0x2adec4	high	code
+85550	vmethod_empty_85550	misc	empty function	high	LINK/UNLINK/RTS
+85560	vmethod_empty_85560	misc	empty function	high	LINK/UNLINK/RTS
+8556c	arena_static_dtor	image-file	destroys the arena mutex 0x2aded0	high	cyg_mutex_destroy
+85580	arena_unlock	image-file	unlocks the JPEG arena mutex	high	cyg_mutex_unlock
+855a0	arena_lock	image-file	locks the JPEG arena mutex	high	cyg_mutex_lock
+855c8	arena_ctor	image-file	arena constructor (mutex init); merged static constructor of arena 0x2adec4	high	cyg_mutex_init, atexit
+85624	arena_static_entry	image-file	static-init entry calling 0x855e8	high	jump
+85638	seq_static_init	ui-playback	static constructor: mutex and reset of an image sequence list (seq_reset_wrapper)	low	0x87ba0
+85670	seq_set_list_thunk	ui-playback	thunk to seq_set_list	medium	jump
+85684	seq_load_from_ids_thunk	ui-playback	thunk to seq_load_from_ids	medium	jump
+85698	seq_thread_ctor	ui-playback	constructor of a message thread subclass (vtable 0xfe94c) owning an image sequence	low	msgthread_ctor, 0x87d60; callers acq_ctor
+856d4	seq_thread_ctor_dup	ui-playback	second copy of seq_thread_ctor	low	identical
+85710	dcf_node_get_first	fs	returns the first word of a DCF node	medium	callers dcf_remove_folder etc.
+85720	dcf_folder_slot_ptr	fs	returns &table[0x2adee8 + 4*n] (DCF folder slot)	medium	callers shell_cmd_lscard, ptp_object_path
+85738	dcf_list_append	fs	links a node into a DCF list (count +0x64, head +0x68) and sets its owner	medium	callers dcfcur_register
+8575c	dcf_list_remove	fs	unlinks a node from a DCF list	medium	caller shell_cmd_lscard
+85794	dcf_node_methods	fs	DCF node virtual methods (folder path build, free files)	low	dcf_build_folder_path, dcf_folder_free_files; caller dcf_alloc_node

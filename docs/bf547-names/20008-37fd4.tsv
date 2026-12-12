@@ -1,0 +1,265 @@
+20008	jpeg_src_mdma_fetch_blocks	image-file	JPEG encoder input: C++ virtual method (vtable 0xfd714) that drives MDMA3 descriptors to fetch the next source strip into L1 scratchpad and spreads it into 8x8 blocks; also holds a second entry 0x20484 = RGB24 to YCbCr conversion (0.299/0.587/0.114 coefficients)	medium	L1-resident code (copied to 0xffa00000 by 0x33398); vtable 0xfd714 slot; MMR MDMA3 0xffc01fa8/fc8/fe0; consts 0x1323/0x2591/0x74c/-0xacd/0x1533; 0xffa0047c called by 0x84998
+209a4	jpeg_mdma_queue_next_strip	image-file	computes source address of the next image strip and programs a pair of MDMA descriptors (config 0x4728/0x442a) for the JPEG codec stream	medium	called as 0xffa0099c from 0x8480c/0x84998; MDMA config words 0x4729/0x442b; SSYNC
+20a90	jpeg_mdma_stream_transfer	image-file	JPEG stream-buffer MDMA transfer routine (copies codec input/output buffer chunks with MDMA, updates remaining count); second entry 0x20b2c is a virtual method in vtable 0xfe8f8	low	called as 0xffa00a88 from 0x8487c/0x84930/0x84998; MDMA config 0x4428/0x442a; data ref 0xfe91c->0xffa00b24
+20e8c	jpeg_enc_delete	image-file	frees the JPEG encoder instance: table arrays, work buffers and the MDMA helper object	medium	called as 0xffa00e84 from 0x845a8; calls free-stub 0x8554c and 0x21be8, 0x21704
+20ec4	jpeg_enc_new	image-file	allocates the JPEG encoder instance and its tables (calloc 0x85530) and initialises it via 0x22948/0x21c18	medium	called as 0xffa00ebc from 0x845d8 after JPEG_Param config calls 0xb351c
+20f48	jpeg_bitwriter_pad_byte	image-file	flushes the encoder bit buffer, padding the last byte with 1-bits	medium	bit count +0x84, 0x20-n shift, 0xff fill; called by lossless encoder 0x23d68
+20fcc	copy_64_bytes_to_halfwords	image-file	widens 64 bytes to 64 16-bit words (quantisation table copy)	high	LSETUP 64, B[P0++] -> W[P1++]
+20fe8	jpeg_enc_encode_baseline	image-file	baseline JPEG encoder: writes SOI/APP/DQT/SOF/DHT/SOS then loops over MCUs (load block, FDCT, quantise, Huffman encode); second entry 0x216b4 = public EncodeImage wrapper (mode 1 only, error -0xbe)	medium	0xffd8; calls 0x22960/0x22998/0x22e58/0x22b30 7x each; 0x216b4 called as 0xffa016ac from 0x845bc
+216f4	jpeg_enc_check_stub_pad	image-file	alignment NOP that falls into 0x216f6 (parameter-check stub returning 0)	medium	single NOP; called by 0x216d8 and as 0xffa016ec by progressive encoder 0xb4220
+216f6	jpeg_enc_check_stub	image-file	stub that always returns 0 (encoder pre-check)	high	LINK; R0=0; RTS
+21704	jpeg_enc_release_mdma	image-file	releases the encoder MDMA/stream helper objects (extra channels in progressive mode); second entry 0x21744 dispatches encoding by mode: 1 baseline 0x20fe8, 2 progressive 0xb4220, 3 lossless 0x23d68	medium	[obj+0xc4] mode compare 1/2/3; virtual calls 0x8426c/0x84358
+21798	jpeg_enc_progressive_huff_encode	image-file	Huffman-encodes progressive-scan coefficients (category from bit length, code lookup tables +0x90/+0x120) with 0xff byte stuffing	low	called as 0xffa01790 from progressive encoder 0xb4220; 0xff stuffing checks
+21990	jpeg_enc_estimate_output_size	image-file	estimates the compressed size from quality, width and height with float polynomials (per-mode switch) to size the output buffer	medium	softfloat calls (__mulsf3/__addsf3/__floatsisf); float consts 1230.0, -1.6, 2.4; jump table 0xf2174; called 3x by 0x21c18
+21be8	free_pointer_array	image-file	frees the entries of a pointer array in reverse order	medium	loop over [P5--] calling free stub 0x8554c
+21c18	jpeg_enc_init	image-file	sets up a JPEG encoder: allocates component/work buffers, builds quantisation and Huffman encode tables, sizes buffers	medium	1372 insns; many calloc 0x85530 calls; calls 0x21990, 0x23248; table consts 0xf1aec..0xf1e54
+22948	jpeg_enc_init_default	image-file	wrapper calling jpeg_enc_init (0x21c18) with default flags	high	R2=0, [SP+0xc]=1, CALL 0x21c18
+22960	jpeg_load_block_u8	image-file	loads an 8x8 block of 8-bit samples and unpacks it to 16-bit (BYTEUNPACK)	high	BYTEUNPACK loop; called before FDCT 0x22998
+22998	jpeg_fdct_8x8	image-file	forward 8x8 DCT (fixed-point, dual MAC)	medium	26 MAC ops, two passes, 0x40 entries; precedes quantisation
+22b30	jpeg_huff_encode_block	image-file	Huffman-encodes one quantised 8x8 block (DC difference + AC run/size codes, SIGNBITS for categories)	medium	ABS/SIGNBITS, calls bit-put 0x22db8, run length 0xf/0xf0
+22d10	jpeg_lossless_encode_row	image-file	lossless-JPEG row encoder: predictor (a+b-c) differences Huffman-coded via 0x22db8	medium	B[P4]-B[P3] diff-of-diffs, SIGNBITS, called by 0x23d68 (lossless mode 3)
+22db8	jpeg_bitwriter_put_fast	image-file	appends a code to the 32-bit bit accumulator; spills into 0x22dd0 when the word is full	high	accumulator +0/+4, BITTST bit 5
+22dd0	jpeg_bitwriter_spill	image-file	writes a full 32-bit accumulator to the output buffer with 0xff00 byte stuffing	medium	0xff checks; fall-through target of 0x22db8
+22e58	jpeg_quantize_block	image-file	quantises an FDCT block (DC level shift -0x400, reciprocal multiply) in zig-zag order	medium	MAC ops, 0x400 offset, 64 loop, saturation bit in ASTAT
+22ef8	jpeg_quantize_block_v2	image-file	variant of the block quantiser with rounding constant 0x8000 and an extra output pointer	low	same pattern as 0x22e58; no direct callers (pointer use)
+23038	jpeg_quantize_block_v3	image-file	another quantiser variant (rounding 0x80008000)	low	same pattern as 0x22e58; no direct callers
+23148	jpeg_bitwriter_reset	image-file	zeroes the bit-writer state fields	high	stores 0 to +0/+4/+0xc/+0x10/+0x14
+23160	jpeg_bitwriter_put_bits	image-file	puts n bits of a value into the output stream (used for markers/headers), with 0xff byte stuffing	high	called hundreds of times by header writers; args (writer, nbits, value)
+231f0	jpeg_bitwriter_flush	image-file	flushes remaining bits of the bit writer to the output buffer	medium	0x20-n shift, 0xff00 stuffing
+23248	jpeg_bitwriter_init	image-file	initialises a bit writer with an output buffer pointer	high	zero fields, [P2+8]=R1
+23264	jpeg_bitwriter_put_bytes	image-file	writes a byte array through the bit writer, 8 bits at a time	medium	loop over bytes with 0x1f limit; no direct callers
+233c8	jpeg_write_sos_lossless	image-file	writes the SOS marker (0xFFDA) and component selectors for a lossless scan directly into the output buffer	medium	bytes 0xff, 0xda(-0x26), length 8+... ; called by 0x23d68
+2345c	jpeg_write_dht_lossless	image-file	writes a DHT marker (0xFFC4) with the single lossless Huffman table	medium	0xffc4, length 0x1f, 16 bit-counts loop; called by 0x23d68
+2356c	jpeg_write_dht_2356c	image-file	writes the DHT marker(s) with DC and AC Huffman tables for the baseline encoder	medium	0xffc4 x2, tables 0xf27ec/0xf288e; called by 0x20fe8
+238c0	jpeg_write_sos_238c0	image-file	writes the SOS marker (0xFFDA) with component and table selectors	high	0xffda, length 6+2n
+23964	jpeg_write_sof	image-file	writes the frame header SOF0/SOF2/SOF3 according to the encoder mode	high	0xffc0/0xffc2/0xffc3 by [obj+0xc4]
+23a3c	jpeg_write_dqt	image-file	scales the quantisation tables by the quality setting and writes the DQT marker (0xFFDB)	medium	0xffdb, quality <=0x31 branch, softfloat calls, tables 0xf1ef4/0xf29d0
+23c28	jpeg_write_app14_adobe	image-file	writes an APP14 "Adobe" marker (0xFFEE)	high	0xffee, bytes 'A','d','o','b','e'
+23cb0	jpeg_write_app0_jfif	image-file	writes the APP0 JFIF marker (0xFFE0)	high	0xffe0, bytes 'J','F','I','F'
+23d54	jpeg_fdct_default	image-file	tail-call of the FDCT 0x22998 with the default coefficient table 0xf2930	medium	R1=0xf2930; JUMP.L 0x22998
+23d68	jpeg_enc_encode_lossless	image-file	lossless JPEG encoder (mode 3): writes SOI/SOF3/DHT/SOS and encodes rows with predictor coding	medium	0xffd8; calls 0x23964, 0x2345c, 0x233c8, 0x22d10, 0x20f48; dispatched from 0x21744
+2407c	jpeg_dec_tracked_alloc	image-file	allocates memory for the decoder and records it in its allocation list; on failure frees everything allocated so far	medium	calloc 0x85530, list +0x1e0/count +0x1e4
+24138	jpeg_dec_read_headers	image-file	reads the JPEG headers up to SOS (SOF/DHT/DQT/DRI/APP), allocates component buffers and builds decode tables	medium	574 insns; calls 0x25248, 0x251e4, 0x25138, 0x257d8, 0x2407c x17; 0xffd8
+24720	jpeg_dec_process_header	image-file	public decoder entry: parses the header (0x24138) and returns image info words	medium	called as 0xffa04718 from 0xe0fc0; copies 8 info words
+247f0	jpeg_dec_delete	image-file	frees all decoder allocations and the decoder object	medium	called as 0xffa047e8 from 0x84440; loops over list +0x1e0
+24850	jpeg_dec_new	image-file	allocates and initialises a JPEG decoder instance and its bit reader	medium	called as 0xffa04848 from 0x8448c; calloc, tables 0x105204
+24ae0	jpeg_dec_decode_image	image-file	decoder main loop: walks scans and markers (SOS, RSTn, EOI) and decodes MCUs	medium	called as 0xffa04ad8 from 0xe0fc0; 0xffd9/0xffda/0xffd0; calls 0x25b00/0x25c9c/0x24ef0
+24ef0	jpeg_dec_parse_sos_components	image-file	parses the SOS component selectors (Cs, Td/Ta) and Ss/Se/Ah/Al	high	loops over B[+0x2c] components reading 16 bits each, then 24 bits
+24f68	jpeg_dec_read_bytes	image-file	copies n bytes from the bit stream into a buffer	medium	8-bit getbits loop
+25050	jpeg_dec_skip_to_eoi	image-file	byte-aligns and skips data until the EOI marker 0xFFD9	high	peek 16 == 0xffd9 loop
+25084	jpeg_dec_find_next_marker	image-file	byte-aligns and skips data to the next real marker (0xFF not followed by 0x00)	high	0xff / 0xff00 checks
+25108	jpeg_dec_parse_sos_header	image-file	reads the SOS marker, its length and the component count	high	getbits 16 then 24; stores +0x28/+0x2c
+25138	jpeg_dec_parse_sof_components	image-file	parses the SOF component specs (id, H/V sampling, quant table) for each component	high	loop B[+0x1f] components, 24 bits each split into nibbles
+251e4	jpeg_dec_parse_sof_header	image-file	parses the SOF header: precision, height (error if 0), width, component count	high	getbits 16,16,8,16,16,8
+25248	jpeg_dec_process_marker	image-file	dispatches a marker segment: DHT, DQT, DRI, DNL, APPn, COM and others	high	compares 0xffc4/0xffdb/0xffdd/0xffe0/0xfffe/0xffdc
+253bc	jpeg_dec_parse_dqt	image-file	parses a DQT segment ((length-2)/65 tables of 64 entries)	high	reciprocal 0xfc0fc0fd (/65)
+25474	jpeg_dec_parse_dht	image-file	parses a DHT segment (bit counts and symbol values per table)	medium	16-entry count loop, table stride 0x254
+257d8	jpeg_dec_build_huff_tables	image-file	builds the Huffman decode lookup tables from the DHT data	medium	table at 0x105210, stride 0x254
+25b00	jpeg_dec_decode_mcu_multi	image-file	decodes one MCU of a multi-component image (switch on sampling layout) using the block decoder	medium	jump table 0xf2a6c, calls 0x26158 7x; tables 0x1053c4/0x105404
+25c40	jpeg_dec_decode_block_store	image-file	decodes, inverse-transforms and stores one 8x8 block (single component)	medium	calls 0x26158, 0x25ea0, 0x27000
+25c9c	jpeg_dec_decode_mcu_store	image-file	decodes an MCU, runs IDCT and stores pixels for each component block	medium	calls 0x26158/0x25ea0/0x27000 4x
+25ea0	jpeg_idct_dispatch	image-file	selects and runs an IDCT variant by output scale / number of nonzero coefficients	medium	called from 8 decoder functions at 0xe1930..0xe2ca4; jump table 0xf2aa4; jumps to 0x2653e..0x26afc
+25fe0	jpeg_dec_get_bit	image-file	returns the next single bit from a byte-wise bit buffer, refilling a byte and stopping at markers (used by progressive refinement)	medium	called as 0xffa05fd8 from 0xe1968/0xe1bfc; count [R1], byte [R2]; peek 16 for 0xffxx
+26068	jpeg_dec_decode_ac_first	image-file	progressive decode of an AC first scan (Ss..Se, shift by Al) for one block	medium	called as 0xffa06060 from 0xe1018; indirect calls to 0xffa06e06 (huff decode) and 0xffa063ba (getbits)
+26158	jpeg_dec_huff_decode_block	image-file	Huffman-decodes the DC and AC coefficients of one 8x8 block (sequential mode)	medium	calls 0x263c2/0x263ea/0x26e64; called from MCU decoders
+2634e	jpeg_bitreader_get_bits	image-file	reads n bits from the 32-bit bit reader, refilling across words	high	14 callers in header parsers; EXTRACT/shift
+263c2	jpeg_bitreader_get_bits_fast	image-file	fast path of get_bits; falls into 0x263ea when the word is exhausted	high	called as 0xffa063ba
+263ea	jpeg_bitreader_get_bits_slow	image-file	get_bits slow path: refills the next word and handles 0xFF00 stuffing/markers	medium	0xff/0xff00 checks; calls 0x26ba2, 0x26bd6
+2653e	jpeg_idct_8x8	image-file	inverse DCT variant (full 8x8, column/row passes)	medium	16 MAC ops, 4-iteration loops; jumped to from 0x25ea0
+26638	jpeg_idct_variant_b	image-file	inverse DCT variant (reduced coefficient set)	low	13 MAC ops; jumped to from 0x25ea0
+266fe	jpeg_idct_variant_c	image-file	inverse DCT variant (reduced coefficient set)	low	13 MAC ops, same frame as 0x26638; no direct callers
+267b8	jpeg_idct_variant_d	image-file	inverse DCT variant	low	12 MAC ops; jumped to from 0x25ea0
+26862	jpeg_idct_variant_e	image-file	inverse DCT variant with extra passes	low	13 MAC ops, 4 loops; jumped to from 0x25ea0
+26960	jpeg_idct_1d_a	image-file	one-dimensional IDCT/scaling helper over n rows	low	3 MAC ops loop; called by 0x25ea0
+269b2	jpeg_idct_1d_b	image-file	one-dimensional IDCT/scaling helper	low	4 MAC ops loop; called by 0x25ea0
+26a14	jpeg_idct_1d_c	image-file	one-dimensional IDCT/scaling helper	low	4 MAC ops loop; called by 0x25ea0
+26a82	jpeg_idct_1d_d	image-file	one-dimensional IDCT/scaling helper	low	4 MAC ops loop; called by 0x25ea0
+26afc	jpeg_idct_1d_e	image-file	one-dimensional IDCT/scaling helper	low	4 MAC ops loop; called by 0x25ea0
+26ba2	jpeg_bitreader_next_word	image-file	advances the bit reader to the next 32-bit word, fetching a new buffer when exhausted	high	index +0x10, count +0x14; calls 0x26bd6
+26bd6	jpeg_bitreader_fetch_buffer	image-file	asks the input stream object for the next buffer through callbacks 0x84304/0x842dc/0x842f0	medium	absolute indirect calls into 0x84xxx stream wrapper
+26c40	jpeg_dec_decode_ac_refine	image-file	progressive decode of an AC refinement scan (EOB run, +/-1<<Al corrections)	medium	called via JUMP.L 0xffa06c38 from 0xe2ec0; calls 0xffa06e06/0xffa063ba
+26daa	jpeg_store_block_u8_offset	image-file	adds 128, saturates and stores an 8x8 block as bytes at a row/column offset (BYTEOP3P); second entry 0x26e0e = fast Huffman symbol lookup	medium	0x8080 bias; 0xffa06e06 called from 0xe2ecc and decoders
+26e64	jpeg_dec_huff_decode_symbol	image-file	decodes one Huffman symbol (8-bit lookup then longer codes)	medium	0xff lookup, +0x20 maxcode, called by 0x26158
+26f46	jpeg_bitreader_peek_bits	image-file	returns the next n bits without consuming them	high	14 callers; no state update
+26f7a	jpeg_bitreader_peek_fast	image-file	fast peek; falls into 0x26f94 when bits run out	medium	same as 0x26f46 without slow path
+26f94	jpeg_bitreader_peek_slow	image-file	peek slow path across the word boundary with byte-stuffing handling	medium	0xff checks, reads next word +0x1c
+27000	jpeg_store_block_u8	image-file	adds 128, saturates and stores an 8x8 block as 8-bit pixels (BYTEOP3P)	high	0x8080 bias, 8-row loop
+27054	jpeg_bitreader_reset	image-file	zeroes the bit-reader state and sets its stream pointer	high	field zeroing, [P2+0x18]=R1
+27074	jpeg_bitreader_prime	image-file	loads the first two words of the current buffer into the bit reader; second entry 0x270a0 sets the input buffer (handles misalignment)	medium	index +0x10, word cache +0x1c, bit count 0x20
+271c4	jpeg_dec_read_marker	image-file	byte-aligns the bit reader and extracts the next marker bytes from the cached bits	medium	0xff/0xff00 masks, called by 0x24ae0
+27294	jpeg_bitreader_align_byte	image-file	discards bits up to the next byte boundary	high	count & 7 then get_bits
+272b4	jpeg_dequant_block_default	image-file	wrapper of 0x272dc using the zig-zag/quant tables at 0x105404/0x1053c4	high	called as 0xffa072ac from 8 decoder functions
+272dc	jpeg_dequant_dezigzag_block	image-file	clears an 8x8 coefficient block then scatters nonzero coefficients multiplied by the quant table into natural order; last function of the L1 copy (code ends 0x2733a, inventory range wrongly extends to 0x2c132 over the eCos exception entry at 0x2c0c0)	medium	clear 0x20 words, W[P3++] coeff x table; end of L1 image 0x27334
+2c132	hal_evt0_emu_stub	hal	event-vector stub for EVT0 (emulation): pushes ASTAT/P0, P0=0 and jumps to the common VSR dispatcher 0x2c1b8	high	written to EVT0 0xffe02000 by startup 0x33c1c; P0=0
+2c13c	hal_evt1_reset_stub	hal	event-vector stub for EVT1 (reset, P0=1); followed at 0x2c146 by the EVT2 NMI entry (JUMP.L 0x2c1e2)	high	written to EVT1/EVT2 0xffe02004/08 by 0x33398
+2c14a	hal_evt5_ivhw_stub	hal	event-vector stub for vector 5 (hardware error); startup later replaces EVT5 with 0x2ea74	high	P0=5; EVT5 0xffe02014 written twice in 0x33398
+2c154	hal_evt6_ivtmr_stub	hal	event-vector stub for vector 6 (core timer, eCos system clock)	high	P0=6; EVT6; runs in emulator
+2c15e	hal_evt7_ivg7_stub	hal	event-vector stub for IVG7 (peripheral interrupts)	high	P0=7; EVT7; runs in emulator
+2c168	hal_evt8_ivg8_stub	hal	event-vector stub for IVG8	high	P0=8; EVT8
+2c172	hal_evt9_ivg9_stub	hal	event-vector stub for IVG9	high	P0=9; EVT9
+2c17c	hal_evt10_ivg10_stub	hal	event-vector stub for IVG10	high	P0=10; EVT10
+2c186	hal_evt11_ivg11_stub	hal	event-vector stub for IVG11	high	P0=11; EVT11
+2c190	hal_evt12_ivg12_stub	hal	event-vector stub for IVG12	high	P0=12; EVT12
+2c19a	hal_evt13_ivg13_stub	hal	event-vector stub for IVG13	high	P0=13; EVT13
+2c1a4	hal_evt14_ivg14_stub	hal	event-vector stub for IVG14 (unused: EVT14 is set to 0xb4952)	medium	P0=14; no reference
+2c1ae	hal_evt15_ivg15_stub	hal	event-vector stub for IVG15 (unused: EVT15 is set to the C start 0x33fec)	medium	P0=15; no reference
+2c1b8	hal_vector_dispatch	hal	common vector code: jumps through the VSR table 0x100b20 by vector number; also contains the NMI entry 0x2c1e2 (panic "NMI"), the exception entry with stack switch and the CPLB-miss/exception paths calling 0x30e18/0x2ec98/0x2f0b8/0x2f3f0	high	VSR table 0x100b20; RTI/RTX; calls 0x2dd60
+2c5da	hal_interrupt_vsr	hal	default interrupt VSR: saves the full CPU context, calls the eCos interrupt dispatcher (ISR table 0x100c18) and returns with RTI	high	in VSR table 0x100b20 (14 slots); runs constantly in emulator
+2c770	hal_call_on_stack	hal	calls a function with SP switched to a given stack, then restores SP	high	SP=R1, CALL (P0)
+2c790	hal_clear_bss	hal	zeroes RAM 0x1056a8..0x4a48e0 (.bss) at startup	high	called by C start 0x33ffc
+2c7b8	hal_dcplb_fault_entry	hal	decodes DCPLB_STATUS to find which DCPLB entry hit and returns the address of its DCPLB_DATA register	medium	MMR 0xffe00008, SIGNBITS, 0xffe00200+4n; called by DCPLB miss handler 0x2f3f0
+2c812	hal_dcache_flush_inv_range	hal	flush-invalidates a range of data-cache lines	high	FLUSHINV loop + SSYNC
+2c830	hal_cplb_find_victim	hal	finds the next replaceable (unlocked) ICPLB or DCPLB slot, round robin from a saved index	medium	0xffe00200/0xffe01200, lock bits (data&3)==3, index var 0x2bb258; no direct callers
+2cbdc	hal_icplb_find_entry	hal	searches the 16 ICPLB_ADDR/DATA pairs for the entry covering an address (1K/4K/1M/4M pages)	medium	MMR 0xffe01100-0xffe0123c, page size bits 16-17
+2d240	hal_dcplb_find_entry	hal	searches the 16 DCPLB_ADDR/DATA pairs for the entry covering an address	medium	MMR 0xffe00100-0xffe0023c, consts 0x3029d/0x3129d
+2d8da	hal_return_true	hal	returns 1; second entry 0x2d8e8 is the default ISR body (vectors 21..29 return their offset, others 1)	medium	tiny; 0x2d8e8 is the target of hal_default_isr 0x32b10
+2d904	hal_run_constructors	hal	runs the C++ static constructor list 0xff678..0xff71c in reverse order	high	called by C start; CALL (P2) loop
+2d94c	hal_lsbit_index	hal	index of the lowest set bit (de Bruijn table 0xf8997); tail computes the highest set bit (0x55555555/0x33333333 masks)	high	used by eCos scheduler bitmap 0xc06e8/0xc3154
+2da14	hal_delay_us_2da14	hal	busy-waits a number of microseconds using the core timer count	medium	MMR TPERIOD/TCOUNT 0xffe03004/0xffe0300c; chunks of 10000
+2da80	cxa_atexit_stub	cxx-runtime	__cxa_atexit replacement that ignores the registration (NOP pad + empty body 0x2da84)	high	called after every global ctor with (dtor, obj, 0x101cf4 __dso_handle)
+2da84	empty_function	cxx-runtime	empty function (body of the atexit stub)	high	LINK/UNLINK/RTS
+2da92	stub_return_minus1	hal	stub returning -1	medium	no callers
+2daa0	hal_idle_thread_action	hal	idle-thread hook: NOP pad falling into IDLE (0x2daa4)	high	called from eCos idle loop 0xc0200
+2daa4	hal_idle	hal	executes IDLE; also holds the "Application error: sbrk called" and "stack smashing detected" printers	high	IDLE insn; strings
+2dad8	hal_call_on_top_stack	hal	calls a function on the stack at 0x3fffff0; second entry 0x2dae4 prints a string via the diag putc	low	JUMP.L 0x2c770 with R1=0x3fffff0; unreferenced
+2db1c	hal_diag_print_number	hal	formats a number in hex/decimal into a buffer and prints it through the diag putc	low	"0123456789ABCDEF", '0'/'x' constants; calls 0x32bdc
+2dd60	hal_panic	hal	prints "HAL PANIC : " plus a message (or "NMI") on the diag port and halts in IDLE	high	strings "HAL PANIC : ", "NMI"; called from NMI entry
+2dd98	hal_dcache_disable	hal	disables the data cache/DCPLBs in DMEM_CONTROL with interrupts off, then reloads the DCPLB table (0xba6c8)	medium	MMR 0xffe00004 &= ~0xe; called by flash erase/program/lock code 0xbab20..0xbaf18
+2ddc8	hal_dcplb_find_victim	hal	unrolled search for a replaceable DCPLB slot (skips locked entries) starting at a saved index	low	0xffe00200, var 0x2bb258; no direct callers
+2e4b0	hal_dcplb_replace	hal	installs a DCPLB entry for a faulting address, panicking "No DCACHE CPLD entry available for replacement!" when all are locked	medium	strings; MMR DMEM_CONTROL/DCPLB/ICPLB
+2ea74	hal_hw_error_handler	hal	EVT5 handler: prints "HW ERROR : <cause> caught (unhandled)" from SEQSTAT.HWERRCAUSE	high	installed into EVT5 by 0x33d20; strings
+2ec98	hal_exception_report	hal	unhandled-exception reporter: disables the watchdog (0x0ad0), prints "EXCEPTION <cause> in INT ... at/by <addr>"	high	writes WDOG_CTL 0xffc00200; strings; called from 0x2c1b8
+2f0b8	hal_icplb_miss	hal	instruction CPLB miss handler: finds a victim ICPLB and installs the page, panics when none available	high	"cyg_hal_icache_miss at", "No ICACHE CPLD entry"; WDOG disable
+2f3f0	hal_dcplb_miss	hal	data CPLB miss handler: installs a DCPLB for the faulting address (1K/4K/1M/4M), with diagnostic table dump	high	"cyg_hal_dcache_miss at", "No DCACHE CPLD entry"
+30904	hal_dump_dcplb_table	hal	prints the DCACHE MMU (DCPLB) table on the diag port	high	"-------DCACHE--MMU---" header strings
+30e18	hal_assure_sp_access	hal	makes sure the stack page has a valid DCPLB before exception handling (cyg_hal_assure_sp_access), with table dumps	high	string "cyg_hal_assure_sp_access("; called from 0x2c1b8
+32618	hal_dump_icplb_table	hal	prints the ICACHE MMU (ICPLB) table on the diag port	high	"------ICACHE--MMU---" strings; referenced by debug code 0xd88b8/0xdb6a4
+32ac8	hal_is_break	hal	scans a received buffer backwards for Ctrl-C (0x03)	medium	compares bytes with 3; called by serial ISR 0x32d08
+32b04	hal_breakpoint	hal	raises software exception EXCPT 1 (debug trap)	medium	EXCPT 0x1
+32b10	hal_default_isr	hal	default ISR stored in the ISR table; tail-jumps to 0x2d8e8	high	data refs 0x100c18...; loaded by interrupt attach/detach 0xc2180
+32b1c	hal_uart3_putc	drv-uart	polled write of one character to UART3 (wait THRE, write THR) with interrupts masked	high	MMR UART3_LSR 0xffc03114, UART3_THR 0xffc03128
+32b80	hal_diag_write_char	hal	writes a character to the console channel of the virtual-vector table 0x3ffff00 (channel putc)	high	0x3ffff00+0x14/0x18, CALL (P2); used by printf
+32bc8	ctor_bc82c_prio10100	cxx-runtime	constructor-list entry: runs static initialiser 0xbc82c(1, 10100)	medium	in ctor list 0xff718
+32bdc	hal_diag_putc	hal	diag putc: emits CR before LF, then writes the char	high	0xa -> 0xd,0xa; called by HAL panic/printing
+32c08	hal_diag_putc_proc	hal	copy of the diag putc installed in the diag procs table 0x105180	high	identical to 0x32bdc; data ref 0x105180
+32c34	hal_diag_puts	hal	writes a NUL-terminated string to the diag port, LF -> CR LF	high	used by panic/CPLB messages
+32d08	hal_serial_isr	drv-uart	serial channel ISR: acknowledges the interrupt (incl. pin-interrupt request bits) and checks received data for Ctrl-C	medium	MMR PINT0-3_REQUEST 0xffc01408/38/68/98; calls 0x32ac8; installed by 0x334f4
+32e3c	hal_serial_getc	drv-uart	blocking getc of the serial comm channel (polls 0xb9f64)	medium	installed in channel table by 0x334e0
+32e5c	hal_serial_putc	drv-uart	channel putc wrapper of 0x32b1c; second entry 0x32e64 = getc with timeout using CYCLES	medium	installed by 0x334d6; const 0x753<<8
+32eb0	hal_serial_write	drv-uart	writes a buffer to the serial channel byte by byte	high	loop calling 0x32b1c; installed by 0x334c0
+32ed4	hal_serial_read	drv-uart	reads a buffer from the serial channel byte by byte	high	loop calling 0xb9f64; installed by 0x334cc
+32f0c	hal_serial_control	drv-uart	serial channel control: switch over 8 commands (baud, IRQ enable/disable via SIC_IMASK and pin interrupts, timeouts)	medium	jump table 0xfb970; MMR SIC_IMASK 0xffc0010c/0xffc00124, PINT mask regs; installed by 0x334ea
+33398	hal_startup	hal	startup block: 0x33398 init flag check, 0x333b4 serial comm-channel table setup (0x3ffff00), 0x335ca/0x33604 interrupt unmask/mask incl. PINT, 0x337d8 reset entry (EVT table, EBIU/DDR, PORT mux, MDMA copy of L1 code 0x20008->0xffa00000), 0x33fec C start at IVG15 (clear BSS, caches, ctors, cyg_start 0xbc6c4), 0x34036 global object constructors	medium	reset vector 0x20000 JUMP.L 0x337d8; EVT writes 0xffe02000..3c; MDMA 0xffc00f04..; ~70 MMRs
+34418	ctor_main_static_init	cxx-runtime	constructor-list entry: calls the global object initialiser 0x34038(1, 0xffff)	high	in ctor list 0xff678
+3442c	dtor_obj_1d9a0c	cxx-runtime	static destructor of the M9 updater object 0x1d9a0c (resets vtable to 0xff510)	medium	registered with __cxa_atexit after ctor 0x77f70
+34448	dtor_obj_2505c0	cxx-runtime	static destructor of global object 0x2505c0 (resets vtable to 0xfb9f8)	medium	registered after ctor 0x70b68
+34464	dtor_obj_1acaf8	cxx-runtime	static destructor of the RAMDISK file-save manager 0x1acaf8 (vtable 0xfea44)	medium	registered after ctor 0x36f4c
+34480	dtor_obj_24c0b0	cxx-runtime	static destructor of the "test" thread object 0x24c0b0 (0x82d04); tail 0x34494 destroys object 0x24c030	medium	registered after ctors 0x83714/0x6beb4
+344b4	dtor_obj_1c6240	cxx-runtime	static destructor of object 0x1c6240 (destroys its kernel sync object via 0xbfa48)	medium	registered after ctor 0x70a98
+344c8	dtor_l1b_pool	cxx-runtime	static destructor of the L1 bank-B memory pool 0x1c1fd0	medium	registered after l1b_pool_init 0x735e0
+344dc	dtor_scratchpad_pool	cxx-runtime	static destructor of the scratchpad memory pool 0x1c1fa0	medium	registered after scratchpad_pool_init 0x73610
+344f0	dtor_obj_1056c0	cxx-runtime	static destructor of object 0x1056c0 (0xbfa48); tails 0x34504 and 0x34524 destroy objects 0x1c6270 and 0x1bdf40	medium	registered after ctors 0x70ad8/0x6ba20/0x6a4f4
+34544	app_user_start	misc	application entry from cyg_start: sets DDR queue and async-bank timing, mounts "fisfs" at /fisfs, creates the acq (prio 5), gui (9), power (8) and test (28) threads and resumes them; tails 0x34670/0x346a0 are static destructors	high	strings "/fisfs","fisfs","acq","gui","power","test"; MMR EBIU 0xffc00a30/0xffc00a04; called by 0xbc6c4
+346c0	dtor_obj_1b9c80	cxx-runtime	static destructor of global object 0x1b9c80 (vtables 0xfdc58/0xfdca0)	medium	registered after ctor 0x6b798
+34718	dtor_obj_1b59c0	cxx-runtime	static destructor of global object 0x1b59c0 (vtables 0xff5d8/0xff620)	medium	registered after ctor 0xb2ff8
+34770	dtor_power_object	cxx-runtime	static destructor of the power-manager thread object 0x23f74c	medium	registered after powermgr_ctor 0x72ef0
+347c8	dtor_obj_1c2000	cxx-runtime	static destructor of global object 0x1c2000 (vtable 0xfdbf0)	medium	registered after ctor 0x6af6c
+34800	dtor_obj_2439b0	cxx-runtime	static destructor of thread object 0x2439b0 (vtable 0xfd9fc)	medium	registered after ctor 0x68b30
+34868	dtor_obj_169af4	cxx-runtime	static destructor of global object 0x169af4 (vtables 0xfbce8/0xfec8c)	medium	registered after ctor 0x5a1e8
+348ec	dtor_obj_1b14b0	cxx-runtime	static destructor of thread object 0x1b14b0 (vtable 0xfdd28) and its members	medium	registered after ctor 0x6d464
+349d0	dtor_obj_1acc14	cxx-runtime	static destructor of global object 0x1acc14 (vtables 0xfe064/0xfee64)	medium	registered after ctor 0x7da28
+34ac0	dtor_obj_165770	cxx-runtime	static destructor of global object 0x165770 (vtables 0xfd964..)	medium	registered after ctor 0x689a8
+34b58	dtor_obj_1d04b0	cxx-runtime	static destructor of thread object 0x1d04b0	medium	registered after ctor 0x6d684
+34b98	dtor_obj_1c62a4	cxx-runtime	static destructor of global object 0x1c62a4 (vtable 0xfdf08) and sub-objects	medium	registered after ctor 0xb349c
+34c20	dtor_settings_object	cxx-runtime	static destructor of the settings object 0x1d46e4	medium	registered after settings_object_init 0x74a20
+34c60	dtor_acq_object	cxx-runtime	static destructor of the acquisition thread object 0x1d9ac0 (0xd8454)	medium	registered after acq ctor 0x35b04
+34c74	dtor_ui_thread_object	cxx-runtime	static destructor of the UI thread object 0x208c00 (vtable 0xfc608)	medium	registered after ui_thread_ctor 0x40c2c
+34cdc	acq_init_mode_slots	capture	initialises the two default mode slots at acq+0x43bc (virtual init per slot) and sets their defaults	medium	loop of 2 x 0x44 entries, vtbl+8; called by acq thread init 0x366f8
+34d38	acq_init_seq_items	capture	initialises the 44 shot-sequence items at acq+0x4444 (0x44 bytes each); tail 0x34d74 (vtable slot) reads one item by index	medium	loop 0x2c entries; called by 0x366f8
+34ddc	acq_msg_272c_recheck_card	capture	acq message 0x272c: forces a card re-check, refreshes the state and sends controller ioctl 0x6005	medium	msg table 0x101cfc; calls cardstate_force_recheck, body_ioctl
+34e20	acq_body_ioctl	capture	forwards a request to the body-controller object at acq+0x1e3b4 (body_ioctl)	high	32 callers; R0 += 0x78ed<<2
+34e34	acq_msg_2776_card_space	capture	acq message 0x2776: recomputes free card space against the pending records and updates the remaining-shot count	low	calls card_get_free_bytes, 0x37c28, card_update_remaining_shots, fsf_post_request
+35028	acq_msg_272b_unmount_card	capture	acq message 0x272b: unmounts the card (cardstate_unmount_locked)	high	msg table; JUMP.L 0x38ef4
+3503c	acq_body_write_param21	capture	writes controller parameter 0x15 with a byte value; second entry 0x35054 = message 0x2727 handler (sets acqsh pending request)	medium	body_write_param(0x15, v); msg table entry 0x35054
+3506c	acq_dispatch_record	capture	hands a finished record to the file-save fifo or, for USB/PTP transfer, posts message 0x2712 to itself	low	fsf_post_request; msg_post 0x2712
+35164	acq_send_2726_wait	capture	sends message 0x2726 (args) to the acq thread and waits up to 50 ticks for completion	medium	msg_send_wait, flag wait 0xbfa7c; caller 0x7e76c
+351dc	acq_msg_7531_standby	capture	acq message 0x7531: forwards to the standby/power helper at acq+0x50f0 (0x731f4)	medium	msg table; JUMP.L 0x731f4
+351f0	acq_msg_2728_unlock_release	capture	acq message 0x2728: unlocks the release in the state handler and writes controller ioctl 0x5001 and parameter 0x15	medium	acqsh_unlock_release, 0x34e20(0x5001), 0x3503c
+35230	acq_reset_sequence	capture	when idle (state<=2) resets the shot sequencer at +0x4200 and releases the current record	medium	seq_init 0x87d94, 0x37d18; returns -14 when busy
+3528c	acq_signal_capture_event	capture	sets the capture event flag (acq+0x2f130) when the card state is 1 or 2	low	flag set 0xbfad8
+352bc	acq_fill_record_status	capture	collects controller status (body_get_status) into a local block and fills the record exposure data (0x37514)	medium	calls 0x3da70, 0x37514
+35330	acq_msg_2711_process_image	capture	acq message 0x2711 (state 9): starts image processing of the exposed frame: standby pulse, sensor readout setup, state 2, dual-output correction refresh, black-reference handling	low	msg table; dualout_corr_refresh, brm_before_capture, standby_ph7_*
+354a4	acq_record_copy_shot_info	capture	copies the shot parameters into the current record and fills its metadata/date (0x37778, 0x3716c)	medium	field-by-field copy into record+0xe8
+355c8	acq_request_thumbnail	capture	requests thumbnail processing for the current record (thumbproc_request) and calls 0x68488	medium	acq+0x11908 thumbproc
+355fc	acq_capture_thumbnail_wait	capture	requests the thumbnail and waits up to 50 ticks for the completion flag	medium	calls 0x355c8, acqsh_set_state, flag wait
+35664	acq_msg_44c_take_picture	capture	acq message 0x44c: runs one exposure sequence (power request, record setup, thumbnail, black-reference check, remaining-shot update)	medium	msg table; state codes 3/4/6/9 at +0x43b4
+35738	acq_set_seq_items	capture	virtual method: applies a list of shot-sequence items (count +0xb0) into the acq item table	medium	vtable 0xfbf3c; calls 0x36bd4 per item
+35790	acq_post_2718	capture	virtual method: when idle posts message 0x2718 to the acq thread	high	vtable 0xfbf34; msg_post 0x2718
+357e8	acq_start_shot	capture	selects the sequence entry, checks the state handler and posts message 0x44c (take picture) to the acq thread	medium	seq_select_index 0x87bc4, msg 0x44c
+358ec	acq_try_start_shot	capture	if the state handler is idle (2/8) and no shot is pending, starts the next shot	medium	acqsh_set_state(-1) == 2/8; JUMP.L 0x357e8
+35934	acq_try_start_shot_if_local	capture	starts the next shot only when the mode flag +0x41f8 is 0	medium	tail to 0x358ec
+35954	acq_msg_2713_card_changed	capture	acq message 0x2713: updates the remaining-shot count and tries to start a pending shot	medium	msg table; card_update_remaining_shots
+35978	acq_restart_mode	capture	calls virtual methods 0x2c/0x30/0x34 of the acq object and then tries to start a shot	low	3 indirect calls
+359bc	acq_thread_setup	capture	virtual method (vtable 0xfbf04): fills the message handler table pointers (0x101cfc), initial state and kernel flags	medium	consts 0x101cfc, 0x104570, 0x2adf1c
+35a34	acq_can_power_off	capture	returns 1 when the card is idle and no acquisition buffers are busy	medium	called by 0x802c8; acq_count_busy_buffers
+35a8a	acq_msg_2775_ignore	capture	acq message 0x2775 handler returning 0; same block holds handlers 0x35a98 (msg 0x2726) and 0x35ae0 (msg 0x2729)	medium	msg table 0x101cfc entries 0x2775/0x2726/0x2729
+35b04	acq_ctor	capture	constructor of the acquisition thread object 0x1d9ac0 (vtable 0xfbefc): state handler, card state, thumbnail, black-reference, body link, file-save fifo, record pool	high	called by static init with 0x1d9ac0; calls acqsh_ctor, cardstate_ctor, fsf_ctor, brm_ctor
+35c40	acq_ctor_dup	capture	second copy of the acq constructor; same block holds message 0x2712 handler 0x35d7c (record saved: notify USB, free record, maybe start next shot)	high	identical prologue to 0x35b04; msg 0x4e22/0x1002 post
+35eb4	acq_post_271b	capture	sets an event flag and posts message 0x271b with a 16-bit value to the acq thread	medium	caller 0x68760; msg_post 0x271b
+35f04	acq_send_271c	capture	virtual method: sends message 0x271c (mode change) and waits for the reply	medium	vtable 0xfbf24; msg_send_wait
+35f4c	acq_post_2727	capture	posts message 0x2727 to the acq thread	high	caller 0x7e76c
+35f7c	acq_msg_271a_set_body_param	capture	acq message 0x271a: writes a controller parameter (switch over ids via 0xe2fe4); second entry 0x3602c = message 0x272a handler	medium	body_write_param calls; bitmask 0x47b2bf
+36074	acq_msg_2718	capture	acq message 0x2718: clears the mode-pending flag and tries to start a shot	medium	msg table; acqsh flags +0x54 bit 0
+360bc	acq_request_stop	capture	sends message 0x451 to the acq thread and optionally waits (1000 ticks) until all record buffers are free	medium	callers 0xd8fc0/0xd8fd0; msg 0x451
+36190	acq_msg_2723_format_card	capture	acq message 0x2723: formats the card (optionally secure-overwrite); second entry 0x36208 = message 0x2725 handler	high	card_format / card_overwrite_and_format
+36318	acq_set_card_busy	capture	sets or clears flag bit 2 of the state handler and re-evaluates the state	high	callers card_format, card_overwrite_and_format
+36368	acq_msg_190_prepare_off	capture	acq message 0x190: when idle enters standby and unmounts the card before power-off	medium	standby_enter_when_idle, cardstate_unmount_locked
+363f8	acq_msg_451_stop	capture	acq message 0x451: aborts the running sequence (finishes state 9 via 0x35330, resets the sequencer)	medium	seq_reset_wrapper 0x87ba0
+36498	acq_finish_shot	capture	finishes a shot: closes the black-reference request, dispatches the record for saving, advances the sequencer, updates remaining shots; second entry 0x36614 = message 0x271b handler	low	brm_finish_request, seq_advance, 0x3506c
+36648	acq_msg_271c_set_mode	capture	acq message 0x271c: switches the mode flag +0x41f8 and selects the item table (+0x4444 or +0x43bc)	medium	msg table; acqsh_set_pending
+366f8	acq_thread_init	capture	virtual start-up of the acq thread: initialises slots and items, dual-output correction, standby pins, thumbnail threads, body link, card-state thread, waits for settings; tails 0x367b8/0x367d8 are DCF-object methods	high	vtable 0xfbf0c; calls thumb_threads_start, body_start, cardstate_init_thread
+36800	dcfmgr_file_deleted	image-file	DCF manager method: accounts freed bytes and closes cached files	medium	vtable 0xfbf64; volinfo_add_freed_bytes, filecache_close_all
+3681c	dcfmgr_remove_file	image-file	DCF manager: removes a file entry and posts message 0x4b7 (0x4002) to the UI thread; tail 0x36898 reads a settings value	medium	dcf_remove_file_ext; caller bf2sd_close_file
+368bc	dcfmgr_ctor_dup	image-file	second copy of the DCF/file-numbering manager constructor ("LEICA" folder suffix, "RAW")	high	identical to 0x369d4
+369d4	dcfmgr_ctor	image-file	constructor of the DCF/file-numbering manager 0x1056f0 (vtables 0xfbf58/0xfbec4, folder suffix "LEICA", 16k index entries)	high	strings "LEICA","RAW"; dcf_index_ctor; called by static init
+36ad4	file_type_code_get	image-file	returns entry n (0..3) of the file-type table 0xe3080, -1 otherwise	high	table 0xe3080
+36af8	file_type_code_find	image-file	returns the index of a value in the 4-entry file-type table 0xe3080, -1 if absent	high	loop over 0xe3080
+36b28	seq_item_nop_pad	capture	alignment NOP before 0x36b2a	low	single NOP
+36b2a	seq_item_return0	capture	stub returning 0	medium	LINK/R0=0/RTS
+36b38	seq_item_check_zero_count	capture	sets flag +0x27 and returns 1 when the 16-bit field +0x24 of a sequence item is 0	medium	W[+0x24], B[+0x27]
+36b64	seq_item_set_defaults	capture	initialises a shot-sequence item with default values	medium	calls seq_item_init_vm; caller ptpsvc 0x5e1a0; vtable 0xfbfa8
+36bd4	seq_item_apply	capture	copies a sequence item, validates file type and count and stores it into the target table	low	calls 0x36ad4, 0x36b38; caller 0x35738
+36e88	ramfsm_set_state_notify	image-file	RAMDISK file-save manager method: sets volume state and posts message 0x4b7 to the UI thread; tail 0x36ee8 forwards to 0x82888	low	vtable 0xfbfe0; volinfo_set_state2
+36f04	ramfsm_locked_op	image-file	RAMDISK file-save manager method: runs 0x828a0 on [0xe2f78] under the object mutex	low	vtable 0xfbfe4; mutex 0xbfa24/0xbfa3c
+36f4c	ramfsm_ctor	image-file	constructor of the RAMDISK file-save manager 0x1acaf8 (path "\RAMDISK\M9__", type "RAW")	high	strings; filesave_mgr_ctor; called by static init
+36f9c	ramfsm_ctor_dup	image-file	second copy of the RAMDISK file-save manager constructor	high	identical to 0x36f4c
+36fec	acqrec_is_done	capture	returns 1 when an acquisition record is in state 2 or 3 (or 4)	high	field +0x574
+37014	acqrec_is_reusable	capture	tests whether a record in state 4 can be reused; second entry 0x37050 counts occurrences of a value in a 6-word array	low	fields +0x574/+0x354/+0xf4/+0xe4
+37070	acqrec_fill_proc_settings	capture	fills the 37-byte BF561 processing-settings block at rec+0x12c ("3141" magic, slot, ISO, lens): WB bytes 0x19 mode / 0x1b preset from table 0xe30d0[rec+0x3f4], 0x1a Kelvin index rec+0x3f8, 0x1c WSetActiv = rec+0x358, 0x1d Mwb_Status = 0, 0x1e flash bit, 0x1f..0x24 Av/Bv/Tv	high	offsets match bfif_dump_settings labels; table 0xe30d0 stride 12; see docs/awb-path.md
+3716c	acqrec_set_lens_info	capture	stores a lens/setting value from object [0xe2fb4] and a flag into the record	low	0x6b928, fields +0x374/+0x350
+37198	acqrec_link_prev_record	capture	finds the related record in the pool and copies its two id words (+0x364/+0x368)	low	pool [0x2505f8], 0x37bb4
+371dc	acqrec_pool_find	capture	looks up a record by id in the global record pool	medium	JUMP.L 0x37b74 with [0x2505f8]; caller thumbload
+371f8	acqrec_set_state	capture	sets the record state (+0x574) and updates the pool counters	high	4 callers; 0x37b38
+37224	acqrec_wait_stream_size	capture	waits (50 ticks) for the record's bit in event flag 0x2505f0 and returns the stream size +0xe0	medium	flag wait 0xbfa7c
+37260	acqrec_set_stream_size	capture	stores the output stream size in the record and sets its bit in flag 0x2505f0	high	caller fsf_stream_size_to_record
+37288	acqrec_wait_flag_5e8	capture	waits up to 500 ticks for the record's bit in event flag 0x2505e8 (-18 on timeout)	medium	caller fsf_job_fill_fileinfo
+372d0	acqrec_signal_flag_5e8	capture	sets the record's bit in event flag 0x2505e8 = "WB gains ready" (end of thumbproc_compute_awb); fsf_job_fill_fileinfo waits on it before sending JPEG settings	high	caller thumbproc_compute_awb; waiter acqrec_wait_flag_5e8
+372f4	acqrec_get_preview_buffer	capture	waits (1000 ticks) for the record's preview to be ready and returns its buffer 0x181c700+slot*0x64500	medium	flag 0x2505e0; callers imgw_dng_begin/imgw_jpeg_begin
+37350	acqrec_preview_done	capture	after AWB/thumbnail processing SETS the record's (and partner's) bit in preview-ready flag 0x2505e0, then frees the record or posts msg 0x4e22/0x1001	medium	cyg_flag_setbits 0x2505e0; caller thumbload_thread_main; waited on by acqrec_get_preview_buffer
+373fc	acqrec_preview_ready	capture	returns 1 when the record's bit in event flag 0x2505e0 is set	high	flag peek 0xbf8ec
+37428	acqrec_reset	capture	resets an acquisition record: clears fields, re-initialises its buffers and DNG writer	medium	dng_writer_init 0x65c98, 0x9ff6c
+374f0	acqrec_set_exposure_time	capture	stores the exposure value into the record (+0x34c, +0x434) with constant 100000	low	0xc35<<5 = 100000
+37514	acqrec_fill_exposure_data	capture	fills the record exposure block from controller status: ISO entry, shutter, exposure parameters	medium	ccdproc_get_iso_entry, exposure_compute_params; tail jump 0x37070
+376b4	acqrec_estimate_file_size	capture	estimates the bytes a pending record will need on the card (DNG/JPEG variants)	medium	dng_size_uncompressed, jpeg_size_estimate_*, dng_size_estimate
+37778	acqrec_fill_metadata	image-file	fills the record metadata: capture date/time formatted "%Y:%m:%d %T", settings and lens data	high	string "%Y:%m:%d %T"; time/strftime helpers 0xc9abc/0xc9cc4
+37a68	acqrec_construct	capture	constructs one acquisition record (slot index, embedded buffer and DNG writer vtables 0xfbfa0/0xfd818); second copy follows at 0x37ad0	medium	called 7x by pool ctor
+37b38	acqpool_count_state	capture	updates pool counters (+0x266c done, +0x2670 state 4) when a record changes state	medium	called by acqrec_set_state
+37b74	acqpool_find_record	capture	finds a non-free record with a given id (latest sequence number)	medium	7 x 0x57c loop
+37bb4	acqpool_get_lens_slot	capture	lazily loads 5 lens/setting pairs from [0xe2f94] into the pool and returns entry n	low	0x6cd1c, +0x2674 table
+37c28	acqpool_sum_pending_size	capture	sums the estimated file sizes of all pending records	medium	loops 7 records calling 0x376b4; caller card_update_remaining_shots
+37cb4	acqpool_find_done_by_seq	capture	finds a finished record with a given sequence number	medium	+0x570 compare, 0x36fec
+37d18	acqpool_release_record	capture	releases a record back to the pool (reset when idle, adjust counters, release linked record)	medium	0x37428, 0x37db8
+37db8	acqpool_release_linked	capture	for a record in state 3 finds its partner record in the pool and releases it	low	7 x 0x57c loop
+37dfc	acqpool_ctor	capture	constructs the record pool: 7 records, counters and event flags 0x2505e0/e8/f0	high	7x 0x37a68, flag init 0xbfe40
+37eb8	acqpool_ctor_dup	capture	second copy of the record pool constructor	high	identical to 0x37dfc
+37f74	acqpool_alloc_record	capture	allocates a free record (state 0 -> 1) and gives it the next sequence number	high	loop 7 records, +0x2664 counter

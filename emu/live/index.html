@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Leica M9 模拟器（真实固件）</title>
+<style>
+  :root { --bg:#16181b; --panel:#22252a; --line:#373b42; --fg:#e8e8e8; --dim:#9aa0a8; --red:#c8102e; --acc:#e0b84a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:10px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  .badge { padding:2px 10px; border-radius:10px; font-size:12px; background:#444; }
+  .badge.on { background:#2e7d32; } .badge.booting, .badge.stopping { background:#9a6b00; } .badge.off { background:#555; }
+  main { display:grid; grid-template-columns: minmax(0, 960px) minmax(300px, 1fr); gap:18px; padding:18px; align-items:start; }
+  @media (max-width: 1200px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .panel h2 { font-size:13px; color:var(--dim); font-weight:500; margin:0 0 10px; letter-spacing:.04em; }
+  /* top plate */
+  #top { display:grid; grid-template-columns: auto minmax(0, 1fr) auto; gap:22px; align-items:center; margin-bottom:16px; }
+  @media (max-width: 720px) { #top { grid-template-columns: minmax(0, 1fr) auto; } #top > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { background:#2b2f35; color:var(--fg); border:0; border-right:1px solid var(--line); padding:7px 13px; font-size:14px; cursor:pointer; }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--acc); color:#111; font-weight:600; }
+  #dial { display:flex; gap:2px; flex-wrap:nowrap; overflow-x:auto; padding:6px; border:1px solid var(--line); border-radius:8px; background:#1b1d21; user-select:none; }
+  #dial span { padding:5px 6px; border-radius:5px; cursor:pointer; color:var(--dim); white-space:nowrap; font-variant-numeric:tabular-nums; font-size:13px; }
+  #dial span.on { background:#fff; color:#111; font-weight:700; }
+  #dial span.red { color:#ff6b6b; } #dial span.red.on { color:#b00; }
+  #shutter { width:64px; height:64px; border-radius:50%; border:3px solid #888; background:radial-gradient(circle at 40% 35%, #cfcfcf, #6d6d6d); cursor:pointer; position:relative; }
+  #shutter.half { box-shadow:0 0 0 4px #e0b84a88; } #shutter.full { background:radial-gradient(circle at 40% 35%, #fff, #999); box-shadow:0 0 0 5px var(--acc); }
+  .relcol { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .small { font-size:12px; color:var(--dim); }
+  button.plain { background:#2b2f35; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:13px; }
+  button.plain:active, button.plain.down { background:#45494f; }
+  /* camera back */
+  #back { display:flex; gap:14px; align-items:center; background:linear-gradient(#2a2a2a, #1e1e1e); border:1px solid #3a3a3a; border-radius:18px; padding:18px; }
+  .col { display:flex; flex-direction:column; gap:12px; }
+  .cam-btn { width:68px; height:32px; border-radius:6px; border:1px solid #555; background:#111; color:#ddd; font-size:12px; letter-spacing:.06em; cursor:pointer; }
+  .cam-btn.down, .cam-btn:active { background:#333; }
+  #screenWrap { position:relative; flex:1 1 320px; max-width:640px; min-width:200px; background:#000; border:8px solid #0c0c0c; border-radius:6px; }
+  canvas#screen { width:100%; aspect-ratio:4/3; image-rendering:pixelated; display:block; }
+  #overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#777; font-size:15px; text-align:center; pointer-events:none; }
+  .dpad { display:grid; grid-template-columns:repeat(3, 36px); grid-template-rows:repeat(3, 36px); gap:3px; }
+  .dpad button { border-radius:6px; border:1px solid #555; background:#111; color:#ddd; cursor:pointer; font-size:14px; }
+  .dpad button.down, .dpad button:active { background:#333; }
+  .dpad .c { border-radius:50%; background:#1a1a1a; border:1px solid #444; }
+  #wheel { width:114px; height:28px; border-radius:15px; background:repeating-linear-gradient(90deg, #555 0 3px, #2a2a2a 3px 7px); border:1px solid #666; cursor:ew-resize; }
+  .wheelbtns { display:flex; gap:6px; justify-content:center; }
+  /* side */
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  label { color:var(--dim); }
+  select, input[type=text] { background:#1b1d21; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 7px; font-size:13px; }
+  #log { height:300px; overflow:auto; font:12px/1.5 ui-monospace, Menlo, monospace; color:#bbb; background:#17191c; border-radius:6px; padding:8px; white-space:pre-wrap; }
+  kbd { background:#333; border:1px solid #555; border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:12px; }
+  .keys td { padding:2px 10px 2px 0; color:var(--dim); } .keys td:first-child { color:var(--fg); white-space:nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Leica M9 模拟器 · 真实固件 1.216</h1>
+  <span id="power" class="badge off">关机</span>
+  <span class="small" id="hint">把主开关拨到 S 开机（启动约 10 秒）</span>
+</header>
+<main>
+  <section>
+    <div class="panel" id="top">
+      <div>
+        <h2>主开关</h2>
+        <div class="seg" id="switch">
+          <button data-pos="OFF">OFF</button><button data-pos="S">S</button><button data-pos="C">C</button><button data-pos="T" title="自拍">⏱</button>
+        </div>
+        <div class="row small">自拍 <span class="seg" id="timer"><button data-s="2">2 s</button><button data-s="12">12 s</button></span></div>
+      </div>
+      <div style="min-width:0">
+        <h2>快门速度盘 <span class="small">（滚轮或 <kbd>,</kbd> <kbd>.</kbd> 转动）</span></h2>
+        <div id="dial"></div>
+        <div class="row small">A 档测光结果 <select id="metered"></select></div>
+      </div>
+      <div class="relcol">
+        <div id="shutter" title="快门：按住 = 按到底（空格）"></div>
+        <button class="plain" id="halfBtn" title="按住 = 半按（H）">半按</button>
+        <span class="small" id="relState">&nbsp;</span>
+      </div>
+    </div>
+
+    <div id="back">
+      <div class="col">
+        <button class="cam-btn" data-k="key_v">PLAY</button>
+        <button class="cam-btn" data-k="key_x">DELETE</button>
+        <button class="cam-btn" data-k="key_t">ISO</button>
+        <button class="cam-btn" data-k="info">INFO</button>
+        <button class="cam-btn" data-k="set">SET</button>
+      </div>
+      <div id="screenWrap">
+        <canvas id="screen" width="320" height="240"></canvas>
+        <div id="overlay">关机</div>
+      </div>
+      <div class="col" style="align-items:center">
+        <button class="cam-btn" data-k="menu">MENU</button>
+        <div class="dpad">
+          <span></span><button data-k="up">▲</button><span></span>
+          <button data-k="left">◀</button><span class="c"></span><button data-k="right">▶</button>
+          <span></span><button data-k="down">▼</button><span></span>
+        </div>
+        <div id="wheel" title="拇指拨轮：在上面滚动"></div>
+        <div class="wheelbtns"><button class="plain" data-w="-1" title="[">⟲ 上</button><button class="plain" data-w="1" title="]">⟳ 下</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="panel">
+      <h2>镜头 · 电池 · 底盖 · 存储卡</h2>
+      <div class="row"><label>镜头（6-bit 编码）</label><select id="lens"></select></div>
+      <div class="row"><label>电量</label><input type="range" id="battery" min="0" max="100" step="1"><span id="batteryVal"></span></div>
+      <div class="row"><label><input type="checkbox" id="plate"> 底盖装上</label>
+        <label><input type="checkbox" id="card"> SD 卡插入</label></div>
+      <div class="row"><label><input type="checkbox" id="sound" checked> 播放提示音</label>
+        <span class="small" id="panelVal"></span></div>
+      <div class="row"><label>控制器消息</label><input type="text" id="raw" placeholder="如 d081（快门故障）" size="18"><button class="plain" id="rawSend">发送</button></div>
+    </div>
+    <div class="panel">
+      <h2>顶盖控制器 ⇄ 相机</h2>
+      <div id="log"></div>
+    </div>
+    <div class="panel">
+      <h2>键盘</h2>
+      <table class="keys">
+        <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td>方向键</td></tr>
+        <tr><td><kbd>M</kbd> <kbd>I</kbd> <kbd>S</kbd></td><td>MENU · INFO · SET</td></tr>
+        <tr><td><kbd>P</kbd> <kbd>⌫</kbd> <kbd>O</kbd></td><td>PLAY · DELETE · ISO</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>拇指拨轮（屏幕上滚动也行）</td></tr>
+        <tr><td><kbd>H</kbd> / <kbd>空格</kbd></td><td>半按 / 按到底（按住）</td></tr>
+        <tr><td><kbd>0</kbd>–<kbd>3</kbd></td><td>主开关 OFF · S · C · 自拍</td></tr>
+        <tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>快门速度盘</td></tr>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const post = c => fetch('/ctl', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) });
+let setup = null, st = null;
+
+// ---- screen ------------------------------------------------------------------------------
+const ctx = $('#screen').getContext('2d');
+const img = ctx.createImageData(320, 240);
+async function frames() {
+  let seq = -1;
+  for (;;) {
+    try {
+      const r = await fetch('/frame?after=' + seq);
+      if (r.status === 200) {
+        seq = +r.headers.get('X-Seq');
+        const b = new Uint8Array(await r.arrayBuffer()), d = img.data;
+        // the firmware stores a pixel as red, blue, green (pixel writer 0x3ff28)
+        for (let i = 0, j = 0; i < b.length; i += 3, j += 4) { d[j] = b[i]; d[j + 1] = b[i + 2]; d[j + 2] = b[i + 1]; d[j + 3] = 255; }
+        ctx.putImageData(img, 0, 0);
+      }
+    } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+  }
+}
+
+// ---- beeper ------------------------------------------------------------------------------
+// The camera's beeper is a square wave from timer 0 (m9_beep in m9hle.c). Browsers only allow
+// sound after a click or key press, so the audio context starts with the first one.
+let actx = null, osc = null, oscT0 = 0, oscSim0 = 0;
+function audioUnlock() {
+  if (!$('#sound').checked) return;
+  if (!actx) actx = new AudioContext();
+  if (actx.state === 'suspended') actx.resume();
+}
+document.addEventListener('pointerdown', audioUnlock);
+document.addEventListener('keydown', audioUnlock);
+function silence() { if (osc) { osc.stop(); osc = null; } }
+function beep(t, f, loud) {
+  if (!actx || !$('#sound').checked) return silence();
+  const now = actx.currentTime;
+  if (osc) { osc.stop(Math.max(now, oscT0 + (t - oscSim0) / 1000)); osc = null; }   // keep the simulated length
+  if (f > 0) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = f; g.gain.value = loud ? 0.12 : 0.035;
+    o.connect(g).connect(actx.destination);
+    o.start(now); o.stop(now + 5);
+    osc = o; oscT0 = now; oscSim0 = t;
+  }
+}
+async function sounds() {
+  let n = -1;
+  for (;;) {
+    try {
+      const r = await (await fetch('/sound?after=' + n)).json();
+      for (const [, t, f, loud] of r.ev) beep(t, f, loud);
+      n = r.n;
+    } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+  }
+}
+$('#sound').addEventListener('change', e => { if (e.target.checked) audioUnlock(); else silence(); });
+
+// ---- buttons ---------------------------------------------------------------------------
+const held = new Set();
+function key(name, down) {
+  if (down === held.has(name)) return;
+  down ? held.add(name) : held.delete(name);
+  document.querySelectorAll(`[data-k="${name}"]`).forEach(b => b.classList.toggle('down', down));
+  post({ op: 'key', name, down });
+}
+document.querySelectorAll('[data-k]').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); key(k, true); });
+  b.addEventListener('pointerup', () => key(k, false));
+  b.addEventListener('pointercancel', () => key(k, false));
+});
+const wheel = n => post({ op: 'wheel', steps: n });
+document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => wheel(+b.dataset.w)));
+let wheelAcc = 0;
+for (const el of [$('#wheel'), $('#screenWrap')]) {
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    wheelAcc += e.deltaY;
+    while (Math.abs(wheelAcc) >= 60) { const s = Math.sign(wheelAcc); wheelAcc -= s * 60; wheel(s); }
+  }, { passive: false });
+}
+
+// ---- top plate ---------------------------------------------------------------------------
+function release(stage, down) { post({ op: 'release', stage, down }); }
+const sh = $('#shutter');
+sh.addEventListener('pointerdown', e => { e.preventDefault(); sh.setPointerCapture(e.pointerId); release('full', true); });
+sh.addEventListener('pointerup', () => release('full', false));
+sh.addEventListener('pointercancel', () => release('full', false));
+const hb = $('#halfBtn');
+hb.addEventListener('pointerdown', e => { e.preventDefault(); hb.setPointerCapture(e.pointerId); hb.classList.add('down'); release('half', true); });
+hb.addEventListener('pointerup', () => { hb.classList.remove('down'); release('half', false); });
+document.querySelectorAll('#switch button').forEach(b => b.addEventListener('click', () => post({ op: 'switch', pos: b.dataset.pos }).then(poll)));
+document.querySelectorAll('#timer button').forEach(b => b.addEventListener('click', () => post({ op: 'timer', secs: +b.dataset.s }).then(poll)));
+function setDial(i) { if (!setup) return; i = Math.max(0, Math.min(setup.dial.length - 1, i)); post({ op: 'dial', pos: i }).then(poll); }
+$('#dial').addEventListener('wheel', e => { e.preventDefault(); if (st) setDial(st.dial + Math.sign(e.deltaY)); }, { passive: false });
+$('#metered').addEventListener('change', e => post({ op: 'metered', pos: +e.target.value }));
+$('#lens').addEventListener('change', e => post({ op: 'lens', pos: +e.target.value }));
+$('#battery').addEventListener('input', e => { $('#batteryVal').textContent = e.target.value + '%'; });
+$('#battery').addEventListener('change', e => post({ op: 'battery', pct: +e.target.value }));
+$('#plate').addEventListener('change', e => post({ op: 'plate', on: e.target.checked }));
+$('#card').addEventListener('change', e => post({ op: 'card', in: e.target.checked }));
+$('#rawSend').addEventListener('click', () => post({ op: 'raw', hex: $('#raw').value }));
+
+// ---- keyboard ----------------------------------------------------------------------------
+const keymap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', m: 'menu', i: 'info', s: 'set', p: 'key_v', o: 'key_t', Backspace: 'key_x', Delete: 'key_x' };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text' || e.metaKey || e.ctrlKey) return;
+  const k = keymap[e.key] || keymap[e.key.toLowerCase()];
+  if (k) { e.preventDefault(); key(k, true); return; }
+  if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
+  if (e.key === ' ') { e.preventDefault(); sh.classList.add('full'); release('full', true); }
+  else if (e.key === 'h' || e.key === 'H') release('half', true);
+  else if (e.key === '[') wheel(-1);
+  else if (e.key === ']') wheel(1);
+  else if (e.key === ',' && st) setDial(st.dial - 1);
+  else if (e.key === '.' && st) setDial(st.dial + 1);
+  else if ('0123'.includes(e.key) && e.key.length === 1) post({ op: 'switch', pos: ['OFF', 'S', 'C', 'T'][+e.key] }).then(poll);
+});
+document.addEventListener('keyup', e => {
+  const k = keymap[e.key] || keymap[e.key.toLowerCase()];
+  if (k) { key(k, false); return; }
+  if (e.key === ' ') release('full', false);
+  else if (e.key === 'h' || e.key === 'H') release('half', false);
+});
+window.addEventListener('blur', () => { for (const k of [...held]) key(k, false); });
+
+// ---- state -------------------------------------------------------------------------------
+const powerText = { off: '关机', booting: '启动中…', on: '开机', stopping: '正在关机…' };
+async function poll() {
+  try { st = await (await fetch('/state')).json(); } catch (e) { return; }
+  const p = $('#power'); p.textContent = powerText[st.power] || st.power; p.className = 'badge ' + st.power;
+  $('#overlay').textContent = st.power === 'off' ? (st.switch === 'OFF' ? '关机' : '已自动关机：按快门唤醒') : st.power === 'booting' ? '启动中…' : '';
+  $('#hint').textContent = st.switch === 'OFF' ? '把主开关拨到 S 开机（启动约 10 秒）' : st.power === 'on' ? '相机运行中：屏幕平时是黑的，按 MENU / INFO / PLAY 看界面' : '';
+  document.querySelectorAll('#switch button').forEach(b => b.classList.toggle('on', b.dataset.pos === st.switch));
+  document.querySelectorAll('#timer button').forEach(b => b.classList.toggle('on', +b.dataset.s === st.timer));
+  document.querySelectorAll('#dial span').forEach((s, i) => s.classList.toggle('on', i === st.dial));
+  $('#metered').value = st.metered; $('#lens').value = st.lens;
+  if (document.activeElement !== $('#battery')) { $('#battery').value = st.battery; $('#batteryVal').textContent = st.battery + '%'; }
+  $('#plate').checked = st.plate; $('#card').checked = st.card; $('#card').disabled = !st.hasCard;
+  sh.classList.toggle('half', st.half && !st.full); sh.classList.toggle('full', st.full);
+  $('#relState').textContent = st.countdown ? `自拍 ${st.countdown} s` : st.full ? '按到底' : st.half ? '半按' : ' ';
+  // LCD panel registers (m9_panel_write in m9hle.c): brightness B moves black and white levels
+  // together (smaller = brighter), contrast C sets their distance. Shown relative to the
+  // values of "Standard" (B 9, C 13); the real panel's light output is not modelled.
+  const pn = st.power === 'on' && st.panel;
+  $('#screen').style.filter = pn ? `brightness(${(1 + (9 - pn[0]) * 0.02).toFixed(3)}) contrast(${((1700 + 120 * pn[1]) / 3260).toFixed(3)})` : '';
+  $('#panelVal').textContent = pn ? `屏幕面板：亮度 ${pn[0]} · 对比度 ${pn[1]}` : '';
+  if (st.power !== 'on') silence();
+  const log = $('#log'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  log.textContent = st.log.join('\n');
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+
+(async () => {
+  setup = await (await fetch('/setup')).json();
+  $('#dial').innerHTML = setup.dial.map((d, i) => `<span data-i="${i}" class="${d === 'B' || d.startsWith('⚡') ? 'red' : ''}">${d}</span>`).join('');
+  document.querySelectorAll('#dial span').forEach(s => s.addEventListener('click', () => setDial(+s.dataset.i)));
+  $('#metered').innerHTML = setup.metered.map((d, i) => `<option value="${i}">${d}</option>`).join('');
+  $('#lens').innerHTML = setup.lenses.map((l, i) => `<option value="${i}" title="${l.full}">${l.name}${l.code ? ' · 编码 ' + l.code : ''}</option>`).join('');
+  await poll();
+  setInterval(poll, 400);
+  frames();
+  sounds();
+})();
+</script>
+</body>
+</html>

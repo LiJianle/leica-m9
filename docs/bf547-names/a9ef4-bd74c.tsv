@@ -1,0 +1,274 @@
+a9ef4	awb_classify_cells	image-file	sets up pointers to the zone table (tuning +0x208: n, offsets[n+1], xkeys[n], ykeys[m], class[m]) and stores awb_zone_lookup(x,y) as the class of every valid cell	medium	only caller awb_run; see docs/awb-path.md
+aa03c	awb_interp_curve	image-file	piecewise-linear interpolation in a 6-point curve chosen by a mode byte (1,3,5..9 -> slot 0..6)	medium	x/y tables at +0x60.., divide then >>8
+aa1a4	awb_eval_curves	image-file	evaluates awb_interp_curve for 8 parameters and stores the results in the AWB work block	low	8 calls to aa03c
+aa368	awb_interp_param	image-file	interpolates one AWB parameter between table points (divisions, /10 magic)	low	called 12x by aa5a0
+aa5a0	awb_eval_params	image-file	evaluates awb_interp_param for 12 parameters	low	12 calls to aa368
+aa768	awb_scale_param	image-file	scales one AWB parameter by a percentage (x*n/100, clamp 99)	low	0x64 constants
+aa7f8	awb_scale_params	image-file	applies awb_scale_param to 12 parameters	low	12 calls to aa768
+aa974	awb_stage_a	image-file	AWB pass over the work block (no calls); exact role unknown	low	structure, caller awb_run
+aab6c	awb_stage_b	image-file	AWB pass with 8 sign tests over the work block; exact role unknown	low	structure, caller awb_run
+aaf64	awb_stage_c	image-file	AWB pass that writes the estimate fields +0x14a..+0x14d (uses unsigned divide)	low	stores, caller awb_run
+ab1e8	awb_stage_d	image-file	AWB pass that sets field +0x160 from tuning values +0x1d6	low	stores
+ab2b0	awb_fallback_estimate	image-file	alternative AWB estimate used when mode byte +0x1e == 1 (percent blend)	low	branch in awb_run
+ab3f0	awb_finalize_estimate	image-file	clamps the blended AUTO estimate (+0x14e,+0x150) into the allowed illuminant region given by the six tuning values +0x1dc..+0x1e6 (copied to +0x152..+0x15d) and stores the final point	low	compares and line interpolation; caller awb_run
+ab588	awb_compute_gains	image-file	maps an AWB-plane point (work +0x10 x, +0x12 y) back to sensor R/(G+G), B/(G+G) via the AWBCALI line, gains = 2^26/ratio (Q14), normalised so the smaller of R/B gains is 1.0 (G gets the same factor), each gain >= 1.0; writes settings bytes 0xf/0x11/0x13	high	__divsi3 chain, MIN 0x10000
+ab7bc	awb_run	image-file	AUTO white balance: grid -> cells -> (x,y) -> zones, Bv-dependent zone weights, weighted estimate, blend toward default point by percent +0x160, change limited to +-90 (x) / +-50 (y), clamp to allowed region, then awb_compute_gains; flash shots use awb_fallback_estimate	medium	calls 14 AWB helpers; not a per-frame rate limit (single still)
+aba68	awb_estimate_from_grid	image-file	WB dispatcher on settings byte 0x19: 0 auto (awb_run), 1 preset (7 points tuning +0x1ec/+0x1fa via jump table 0xf10a4), 2 manual (awb_greycard_measure when WSetActiv), 3 Kelvin (63 points tuning +0xd6/+0x156); then snaps gains 0x3fff/0x4001 to 0x4000. Best hook for a new AUTO algorithm (call site 0xb01ba)	high	see docs/awb-path.md
+abd08	awb_default_calib	image-file	default AWB calibration (used when factory item AWBCALI is missing): two reference measurements R,B,G1,G2 = 1857,3353,4152,4171 and 1550,1306,2453,2492	high	constant byte stores; caller thumbproc_prepare
+abd78	awb_default_params	image-file	fills the 0xdc8-byte AWB tuning block (calib reference coords, Bv curves, Kelvin 63-point table, 7 preset points, zone map) with built-in constants; the only source of AWB tuning	high	4000 constant stores, caller thumbproc_prepare
+afa24	thumb_line_to_rgb	image-file	converts one 320-pixel raw RGB line: WB gains, per-pixel shading gain, 3x3 colour matrix, 11-bit gamma LUT -> 8-bit	medium	+0x42b0 gains, +0x42cc matrix, LUT +0x2940
+afb8c	thumb_line_downscale	image-file	second-pass line filter/downscale used when building the small thumbnail	low	caller thumbproc_make_small
+afd94	thumbproc_render_rgb	image-file	thumbproc virtual: DMA raw lines in, subtract black, convert 214 lines to RGB with thumb_line_to_rgb	medium	vtable 0xff548, mdma0_* calls
+afe6c	thumbproc_prepare	image-file	thumbproc virtual: loads lens-shading data, reads the 16-byte factory AWB calibration (AWBCALI, item 9) into obj+0x42f0 (defaults if absent) and ALWAYS fills the AWB tuning block obj+0x4300 from built-in constants (WBPARAM is not used)	high	ccdcal_read_awbcali, awb_default_calib, awb_default_params
+afef0	thumbproc_base_ctor	image-file	constructor of the thumbproc worker object (vtable 0xff548) on top of thumbload_ctor	high	stores vtable 0xff548, callers thumbproc_ctor
+aff28	thumbproc_base_ctor_dup	image-file	second copy of thumbproc_base_ctor	high	identical code
+aff60	thumb_shading_setup	image-file	sets up lens-shading/vignetting gain tables for the thumbnail (table at +0x50e8) or loads flat defaults	medium	calls shading_build_tables
+b0004	thumbproc_compute_awb	image-file	thumbproc vslot 0x28 (vtable 0xff548): black-subtract + lens-shade the record's 30x20 FPGA grid, run awb_estimate_from_grid (or copy stored manual gains rec+0x420..), store gains as AsShotNeutral rationals {0x4000,g} at rec+0x408, LCD/thumbnail gains at obj+0x42b0, save grey-card result to settings, signal flag 0x2505e8	high	see docs/awb-path.md
+b02f8	thumbproc_make_small	image-file	thumbproc virtual: DMA 960-byte RGB lines and build the small (160x120) thumbnail	medium	MDMA descriptors 0xff800068, 240 lines
+b04a4	pbraw_build_gain_table	ui-playback	builds a per-channel gain table in L1 scratch for the playback raw renderer	low	caller pbraw_set_image_params, 0xffb00ebc
+b0588	pbraw_set_image_params	ui-playback	playback raw renderer virtual: takes WB/colour parameters of the shown image and rebuilds tables when they change	medium	vtable 0xff584
+b0720	pbraw_ctor	ui-playback	constructor of the playback raw renderer (vtable 0xff584) used by the gallery/zoom view	high	stores vtable, callers 59f74/5a1e8 "gallery"
+b0788	pbraw_ctor_dup	ui-playback	second copy of pbraw_ctor	high	identical code
+b07f0	pbraw_render_block	ui-playback	playback raw renderer virtual: converts raw pixels to RGB with gains and matrix for zoomed playback	medium	vtable 0xff584, 1203 insns of pixel math
+b12ec	shading_state_reset	image-file	resets the lens-shading state block (cached lens ids -1/-2, counters 0)	medium	constant stores, caller thumbproc_prepare
+b1324	shading_model_unity	image-file	shading model callback that returns gains {1.0,1.0,1.0} (no correction)	high	stores 0x3f800000 x3, passed as function pointer
+b133c	shading_radial_term	image-file	evaluates one radial float polynomial term of the shading model for a point	low	float mul/div chain, caller shading_model_b
+b13b4	shading_model_b	image-file	shading model callback (type 1): float radial falloff gains per colour channel	low	passed as pointer by shading_grid_gains
+b1430	shading_poly_eval	image-file	evaluates a float polynomial in r for the shading model	low	__floatsisf/__mulsf3/__addsf3 chain
+b1498	shading_radial_term_a	image-file	radial term helper of shading model a	low	caller shading_model_a
+b1528	shading_model_a	image-file	shading model callback (type 3): float vignetting gains per channel from lens coefficients	low	passed as pointer by shading_grid_gains
+b1710	shading_grid_gains	image-file	fills the 30x20 AWB grid with Q14 RGB shading gains by calling a model at each cell centre (sensor centre 2635,1758)	medium	loops 40..5260/28..3334 step 174, x16384
+b17d8	shading_thumb_table	image-file	builds the 320x214 per-pixel shading gain table (x64 bytes) for the thumbnail	medium	loops 0x140 x 0xd6, scale 64.0
+b1918	shading_thumb_table_interp	image-file	builds the thumbnail shading table interpolating two lens models	low	two model callbacks, scale 64.0
+b1c6c	shading_model_c	image-file	float shading model with a 3.9 exponent-like constant (called directly)	low	0x4079999a, float helpers
+b1d48	shading_thumb_table_c	image-file	builds the thumbnail shading table using shading_model_c	low	calls shading_model_c, scale 64.0
+b20e0	shading_grid_gains_c	image-file	fills the 30x20 grid gains using shading_model_c	low	same loop bounds as shading_grid_gains
+b21c4	shading_select_lens	image-file	picks the lens coefficient record for the current lens (0xff = none) and copies it to the work area	low	memcpy 0x26c, -9.99f default
+b2368	shading_lens_changed	image-file	compares the requested lens parameters with the cached ones (0x2bca60) and refreshes the cache	low	__eqsf2, memcpy, returns 0 if unchanged
+b24a8	shading_build_tables	image-file	top level: refresh lens data, then build the thumbnail table and 30x20 grid gains for the chosen model	medium	calls b2368,b21c4,b1918,b1710,b1d48,b20e0
+b252c	shading_build_tables_alt	image-file	variant of shading_build_tables using the simpler thumbnail builder (no callers)	low	calls b17d8,b1710
+b2584	shading_load_lens_table	image-file	copies the 0x224-byte lens-shading header (version must be 10) and 0x270-byte table, sets table pointers	medium	memcpy 0x224/0x270, check ==10
+b2604	bitrev	drv-lcd	bit-reverse a field of n bits (used for the LCD panel words)	high	emulator; loop of BITTST/shift
+b2630	lcd_nop_hook	drv-lcd	empty lcd hook returning 0 (2 NOPs falling into 0xb2632)	medium	NOP; R0=0
+b2632	lcd_nop_hook_body	drv-lcd	body of lcd_nop_hook: returns 0	medium	LINK/R0=0/RTS
+b2640	lcd_vfunc_nop	drv-lcd	lcd virtual (vtable 0xff608): lock, unlock, then the empty hook	medium	vtable 0xff5d8 slot
+b269c	lcd_panel_set_level	drv-lcd	writes a brightness/contrast level pair from 5-entry tables (0xf16bc/0xf16c1) to the LCD panel over SPI	medium	bitrev 6/4 bits, spi_xfer_byte_cs
+b2730	lcd_set_level	drv-lcd	lcd virtual: locked wrapper of lcd_panel_set_level	medium	vtable 0xff604
+b2760	lcd_panel_reg_name	drv-lcd	formats the name/value of an LCD panel controller register (Brightness, Contrast, Vcom DC, Gamma...)	high	emulator; strings
+b28d8	lcd_panel_write_reg_b28d8	drv-lcd	lcd virtual: prints the register description then writes reg<<8|val to the panel over SPI	high	lcd_panel_reg_name, printf, spi calls
+b2934	lcd_panel_write_reg8	drv-lcd	bit-reverses a 6-bit value and writes it to panel register 8 (optionally describing it)	medium	bitrev 6, vcall +0x38
+b2970	lcd_wait_event_b2970	drv-lcd	waits with timeout for bits of the lcd event flag (+0x42b8) under the lcd lock	medium	cyg_flag_timed_wait-like 0xbfa7c, c0064 time
+b29c4	lcd_wait_frame	drv-lcd	lcd virtual: waits up to 100 ticks for event bit 3 (frame done)	medium	flag mask 8, timeout 100
+b2a04	lcd_set_state	drv-lcd	lcd virtual: changes the output state (0 off: request and wait for stop; 3: on) via the event flag	medium	vtable 0xff5ec, flag set/clear
+b2a90	lcd_flip_buffer	drv-lcd	lcd virtual: toggles the front/back framebuffer and copies 960-byte (320 RGB) lines	medium	+0x4238 index, memcpy 0x3c0, 0x38400 frame
+b2bf0	lcd_is_old_hw	drv-lcd	returns true when the factory hardware id is <= 1 (older LCD panel variant)	medium	factory_get_hw_id <= 1
+b2c10	lcd_output_stop	drv-lcd	puts the panel in standby (SPI 0x600), clears PJ7, stops EPPI0 and DMA12	high	ffc01020/ffc01c08/ffc015ec, SPI 0x600
+b2c9c	lcd_output_start	drv-lcd	sets up DMA12/EPPI0/timer3 for the 320x240 frame and sends the panel init register sequence over SPI	high	mmr ffc01c00/ffc01020/ffc01630, SPI writes
+b2f68	lcd_thread_main	drv-lcd	lcd virtual run loop: waits for event flags and stops/restarts the LCD output	medium	vtable slot 13, flag waits, b2c10/b2c9c
+b2ff8	lcd_ctor_b2ff8	drv-lcd	constructor of the LCD driver object: thread "lcd", SPI device "lcdcomm", two framebuffers at 0xa36800	high	strings "lcd","lcdcomm", vtable 0xff5d8
+b30c0	lcd_ctor_dup_b30c0	drv-lcd	second copy of lcd_ctor	high	identical code
+b3188	ccdproc_parse_coeff_records	sensor	copies 11 coefficient records (9 int16 each, 36-byte stride) from the LUTS entry into +0x5da0	medium	loop 11, caller ccdproc_load_luts_entry
+b31dc	ccdproc_set_lut_ptrs	sensor	sets 20 LUT pointers (0x800 bytes apart) at +0x5f2c; the range also holds two small virtuals (0xb3200 returns 1000/1000, 0xb3218 copies +0xa204 data)	medium	loop 0x14, vtable 0xff664/0xff670
+b3218	ccdproc_copy_wbparam	sensor	ccdproc_luts vslot 0x20 (vtable 0xff650): copies min(size,0xde8) bytes of the LUTS/WBPARAM entry to a buffer; no caller found, WBPARAM is not used by AWB	medium	vtable slot; no static or virtual call site found
+b3250	ccdproc_get_matrix	sensor	copies the 20-byte colour matrix record 0 or 1 and returns scale 10000	medium	memcpy 0x14, 0x2710, caller 676e4
+b3284	ccdproc_get_level_pair	sensor	virtual: returns {-1500 or -500, 1000} depending on whether 0x70fa8() == 0x50	low	vtable 0xff660
+b32b4	ccdproc_get_identity_lut	sensor	virtual: if 0x70fa8() == 0x50 builds once and returns an identity 16-bit LUT (16384 entries) at 0x49c8e0	medium	vtable 0xff65c, loop 0x4000
+b331c	ccdproc_parse_vector	sensor	copies up to 17 words from the LUTS header into +0x5f8c (zeroes 0x44 bytes otherwise)	low	bounds 0x11, memset
+b3388	ccdproc_load_luts_entry	sensor	virtual: finds the "LUTS" archive entry, checks version 13 and record layout, then loads coefficients, LUT pointers and vector	high	string "LUTS", vtable 0xff66c
+b345c	ccdproc_load_wbparam	sensor	virtual: loads the "WBPARAM" entry via ccdproc_load_lens_data/0x81d2c	medium	string "WBPARAM", vtable 0xff668
+b349c	ccdproc_luts_ctor	sensor	constructor of the LUT-aware CCD processing object (vtable 0xff650) on top of ccdproc_ctor	high	stores vtable 0xff650, caller 33398
+b34dc	ccdproc_luts_ctor_dup	sensor	second copy of ccdproc_luts_ctor	high	identical code
+b351c	jpeg_enc_set_param	image-file	sets one of 12 JPEG encoder parameters by id (switch), -110 if unknown	medium	jump table 0xf16c8, callers 8448c/845d8
+b35c8	jpeg_enc_get_param	image-file	reads one of 10 JPEG encoder parameters by id (switch)	medium	jump table 0xf16f8
+b3644	jpeg_enc_default_params	image-file	fills the 0x34-byte JPEG encoder parameter block with defaults (quality 95, 16x16/8 blocks)	medium	0x5f, 0x10 stores
+b3698	jpeg_encode_block	image-file	Huffman-encodes one 8x8 block (DC difference, AC run/size) with 0xff byte stuffing	medium	abs, bit-length loop, 0xff stuffing
+b3e18	jpeg_flush_bits	image-file	flushes the bit buffer to the output through the encoder's write callback	low	indirect calls, caller jpeg_encode_block
+b3f70	jpeg_write_sos_b3f70	image-file	writes an SOS segment (FF DA, length 8, one component) to the output buffer	medium	bytes 0xff,0xda,0,8,1
+b4008	jpeg_write_dht_b4008	image-file	writes DHT segments (marker 0xFFC4) for the Huffman tables	medium	0xffc4, tables 0xf21ac/0xf224c
+b4220	jpeg_encode_image	image-file	JPEG encoder main: writes SOI (FFD8), tables and scans, runs DCT/quant code in L1 (0xffa03xxx)	medium	0xffd8, calls L1 routines, DCT consts 0xf2930
+b485e	hal_stub_return0	hal	empty function returning 0	low	LINK/R0=0/RTS, no callers
+b486c	hal_thread_switch_context	rtos	saves the full Blackfin register context on the stack, stores SP to *R1 and falls into the load routine	high	pushes RETx/LC/I/M/B/L regs, IMASK/IPEND, callers c35f8/c38a0
+b4900	hal_thread_load_context	rtos	loads SP from *R0 and restores a saved thread context (handles interrupt-level return via RTI)	high	RETI/RTI path, callers c35ac/c3824
+b4a24	__divsi3	libc	signed 32-bit division (sign fix around __udivsi3)	high	abs/negate around 0xb4a4c
+b4a4c	__udivsi3	libc	unsigned 32-bit division by 32-step shift-subtract, remainder left in R3	high	LSETUP 32, 74 callers
+b4a6c	__umodsi3	libc	unsigned 32-bit modulo (returns R3 of __udivsi3)	high	R0 = R3
+b4a78	__modsi3	libc	signed 32-bit modulo (a - (a/b)*b)	high	calls __divsi3
+b4a90	__muldi3	libc	64-bit multiply from 16-bit partial products	high	16x16 partials, used by gptimer_start and soft-float mul
+b4af8	__fixunssfsi	softfloat	float to unsigned int (subtract 2^31 when >= 2^31)	high	0x4f000000, __gesf2/__subsf3/__fixsfsi
+b4b3c	__fixunsdfsi	softfloat	double to unsigned int (subtract 2^31 when >= 2^31)	high	0x41e00000, __gedf2/__subdf3/__fixdfsi
+b4b88	__divdi3	libc	signed 64-bit division	medium	sign tests on both high words, __clz_tab 0xf2aec
+b4ff8	__udivdi3	libc	unsigned 64-bit division (printf number conversion)	high	callers printf/diag number writers
+b53fc	__umoddi3	libc	unsigned 64-bit remainder (digit = n % base in printf)	high	result indexes "0123456789ABCDEF"
+b5808	_fpadd_parts_f	softfloat	fp-bit core of single-precision add/subtract on unpacked operands	high	callers __addsf3/__subsf3
+b5978	__subsf3	softfloat	single-precision subtract (flips sign of b, then _fpadd_parts)	high	BITTGL sign, used by __fixunssfsi
+b59bc	__addsf3	softfloat	single-precision add	high	unpack, _fpadd_parts, pack
+b59fc	__mulsf3	softfloat	single-precision multiply	high	unpack, __muldi3, pack; 30+ callers
+b5b28	__divsf3	softfloat	single-precision divide	high	unpack/pack, shift-subtract loop
+b5c0c	__eqsf2	softfloat	single-precision equality compare (NaN -> 1; code identical to __nesf2)	medium	used as ==0 test
+b5c58	__gtsf2	softfloat	single-precision a > b compare (NaN -> -1)	high	callers test <=0
+b5ca0	__gesf2	softfloat	single-precision a >= b compare (NaN -> -1)	high	used by __fixunssfsi
+b5ce8	__ltsf2	softfloat	single-precision a < b compare (NaN -> 1)	high	callers test <0
+b5d34	__floatsisf	softfloat	int to float	high	calls __pack_f only
+b5da4	__fixsfsi	softfloat	float to int	high	calls __unpack_f only
+b5e0c	__extendsfdf2	softfloat	float to double	high	__unpack_f then __make_dp
+b5e4c	_fpadd_parts_d	softfloat	fp-bit core of double add/subtract	high	callers __subdf3/__adddf3
+b60b4	__subdf3	softfloat	double subtract	high	used by __fixunsdfsi as a-2^31
+b6108	__adddf3	softfloat	double add	high	unpack_d, _fpadd_parts_d, pack_d
+b6154	__muldf3	softfloat	double multiply	high	uses __muldi3
+b6404	__divdf3	softfloat	double divide	high	unpack/pack, no multiply
+b658c	__eqdf2	softfloat	double equality compare (code identical to __nedf2)	medium	callers test ==0
+b65e4	__gtdf2	softfloat	double a > b compare	medium	callers test <=0
+b6634	__gedf2	softfloat	double a >= b compare	high	used by __fixunsdfsi
+b6684	__ltdf2	softfloat	double a < b compare	medium	callers test <0
+b66dc	__unorddf2	softfloat	double unordered (NaN) test	medium	only unpacks, ==0 test
+b6720	__floatsidf	softfloat	int to double	high	calls __pack_d only
+b67b0	__fixdfsi	softfloat	double to int	high	calls __unpack_d only
+b6844	__make_dp	softfloat	builds a double from class/sign/exp/fraction	high	wraps __pack_d
+b6864	__truncdfsf2	softfloat	double to float	high	__unpack_d then __make_fp
+b68b4	__pack_f	softfloat	packs an unpacked fp-bit value into IEEE single	high	callers all sf ops
+b69e8	__unpack_f	softfloat	unpacks IEEE single into fp-bit parts	high	callers all sf ops
+b6a8c	__fpcmp_parts_f	softfloat	compares two unpacked singles	high	callers sf compares
+b6b20	__make_fp	softfloat	builds a float from class/sign/exp/fraction	high	wraps __pack_f
+b6b3c	__pack_d	softfloat	packs an unpacked fp-bit value into IEEE double	high	callers df ops
+b6da0	__unpack_d	softfloat	unpacks IEEE double into fp-bit parts	high	callers df ops
+b6e98	__fpcmp_parts_d	softfloat	compares two unpacked doubles; the range also holds the /dev/ser0 lookup (0xb6f48), putc (0xb6f64) and getc (0xb6f90)	high	callers df compares; ser0 funs table 0x104fac
+b6fb0	bfin_serial_set_config	drv-uart	/dev/ser0 (UART3) set_config: baud divisor from SCLK 120 MHz, LCR word/stop/parity, enables UART; range also holds start_xmit (0xb70c4) and stop_xmit (0xb70e0)	high	key 0x181, 0x7270e00, tables 0xf859c/0xf85c8, funs table 0x104fac
+b70fc	bfin_serial_dsr	drv-uart	UART3 DSR: drains RBR while LSR.DR into rcv_char, calls xmt_char when THRE, then unmasks the interrupt	high	LSR bits 0/5, RBR +0x2c, cyg_drv_interrupt_unmask
+b7148	bfin_serial_isr	drv-uart	UART3 ISR: masks and acknowledges the vector, returns CALL_DSR; range also holds bfin_serial_init (0xb7164) and the cyg_io_init static ctor (0xb7298)	high	returns 2; init uses 0xbfcc0/0xbfca8 interrupt create/attach
+b72b8	fileio_static_init	fs	eCos fileio static constructor (prio 50000): constructs the fd/fs/mount mutexes, registers their destructors, mounts the mtab entries and chdir("/")	high	prio 0xc350, mtab 0x105588, fstab 0x105508, "/"
+b7494	io_static_init_49000	hal	static constructor wrapper for init priority 49000 (CYG_INIT_IO): calls 0xb7298 -> cyg_io_init; range also holds serial_set_config (0xb74a8)	high	R1 = 0xbf68
+b74bc	serial_rcv_char	drv-uart	eCos generic serial callback: puts a received char into the input buffer and wakes readers	high	serial callbacks table 0x10500c[2]
+b7530	serial_xmt_char	drv-uart	eCos generic serial callback: supplies the next char from the output buffer, wakes writers / stops xmit	high	serial callbacks table 0x10500c[1]
+b75e4	serial_init	drv-uart	eCos generic serial channel init; range also holds serial_get_config (0xb7690), serial_read (0xb7870), serial_write (0xb7954), serial_select (0xb7a58) and the tty driver (tty_init 0xb7adc, tty_lookup 0xb7af4, tty_set/get_config 0xb7b08/0xb7b48, tty_select 0xb7b88, tty_read 0xb7b9c with echo, tty_write 0xb7ce8)	high	devio tables 0x104ff0/0x105018, strings "\b \b", "\r\n"
+b7d92	haldiag_init	drv-uart	/dev/haldiag init (returns true); range also holds haldiag_set_config (0xb7da0) which only prints "haldiag_set_config"	high	devtab 0x1054e8 init 0xb7d90, string
+b7dd0	haldiag_getc	drv-uart	/dev/haldiag getc via HAL diag read char	high	funs table 0x1050e8[1], calls hal_if_diag_read_char
+b7de8	haldiag_putc	drv-uart	/dev/haldiag putc via HAL diag write char; range also holds a lookup of the mtab entry by root (0xb7dfc)	high	funs table 0x1050e8[0], calls 0x32b80
+b7e3e	cyg_fileio_enosys	fs	fileio stub returning ENOSYS	high	returns 38
+b7e4e	cyg_fileio_erofs	fs	fileio stub returning EROFS (used by fisfs unlink/mkdir/rename/write)	high	returns 30
+b7e5e	cyg_fileio_enoerr	fs	fileio stub returning ENOERR	high	returns 0
+b7e6e	cyg_fileio_enotdir	fs	fileio stub returning ENOTDIR	high	returns 20
+b7e7e	cyg_fileio_seltrue	fs	fileio select stub returning 1	high	returns 1
+b7e8c	fileio_mutexes_dtor_a	fs	static destructor of fileio mutex arrays (fs/mount locks)	medium	8x Cyg_Mutex dtor 0xc4c8c on 0x2bb1b4..0x2bb240
+b7ef0	fileio_mutexes_dtor_b	fs	static destructor of the remaining fileio mutexes; range also holds a getter of the current thread's data (0xb7f24)	medium	Cyg_Mutex dtor on 0x2bb164..0x2bb1a0
+b7f3c	cyg_fs_lock	fs	locks the filesystem and/or mount-point mutex according to the sync mode	high	index via fstab 0x105508/mtab 0x105588, 22 syscall callers
+b7fa4	cyg_fs_unlock	fs	unlocks the filesystem and/or mount-point mutex	high	mirror of cyg_fs_lock
+b800c	umount	fs	eCos umount(name): finds the mount entry and calls the filesystem's umount	high	mtab scan, EINVAL, fstab +0x10 umount call
+b8204	mount	fs	eCos mount(devname, dir, fsname): finds the fs type by name and a free mtab slot, calls fs->mount	high	ENOMEM/ENODEV, caller cyg_user_start 0x34544
+b83d8	fileio_init_ctor	fs	Cyg_Fileio_Init_Class constructor: cyg_fd_init, mount the static mtab, chdir("/")	high	same body as fileio_static_init, "/"
+b84fc	cyg_mtab_lookup	fs	resolves a path to its mount-table entry and remaining name	high	mtab 0x105588, 15 syscall callers
+b874c	fileio_init_ctor_dup	fs	second copy of fileio_init_ctor	high	identical code
+b8870	fileio_global_ctor	fs	_GLOBAL__I_ wrapper calling fileio_static_init(1, 50000)	high	jumps to 0xb72b8
+b8886	devfs_mount	fs	devfs mount: no-op returning 0	high	fstab 0x105508 mount = 0xb8884
+b8896	devfs_umount	fs	devfs umount: no-op returning 0	high	fstab umount = 0xb8894
+b88a6	devfs_unlink	fs	devfs unlink: EROFS	high	fstab entry, returns 30
+b88b6	devfs_mkdir	fs	devfs mkdir: EROFS	high	fstab entry
+b88c6	devfs_rmdir	fs	devfs rmdir: EROFS	high	fstab entry
+b88d6	devfs_rename	fs	devfs rename: EROFS	high	fstab entry
+b88e6	devfs_link	fs	devfs link: EROFS	high	fstab entry
+b88f6	devfs_opendir	fs	devfs opendir: ENOTDIR	high	fstab entry, returns 20
+b8906	devfs_chdir	fs	devfs chdir: ENOTDIR	high	fstab entry
+b8916	devfs_getinfo	fs	devfs getinfo: ENOSYS	high	fstab entry, returns 38
+b8926	devfs_setinfo	fs	devfs setinfo: ENOSYS; range also holds dev_fo_lseek (0xb8934, offset 0)	high	fstab entry, fileops 0x1050fc
+b8946	dev_fo_ioctl	fs	devfs file ioctl: ENOSYS	high	fileops 0x1050fc[3]
+b8956	dev_fo_close	fs	devfs file close: returns 0; range also holds dev_fo_fstat (0xb8964, char/block mode)	high	fileops 0x1050fc[6]
+b89a0	devfs_stat	fs	devfs stat: cyg_io_lookup the device and fill a stat; range also holds dev_fo_setinfo (0xb89fc)	high	fstab stat, calls cyg_io_lookup
+b8a1c	devfs_open	fs	devfs open: cyg_io_lookup the device, set blocking mode, attach fileops 0x1050fc; range also holds dev_fo_getinfo/fsync/select	high	fstab open, cyg_io_set/get_config
+b8b28	dev_fo_write	fs	devfs file write: cyg_io_bwrite for block devices else cyg_io_write per iovec	high	fileops 0x1050fc[1]
+b8ba8	dev_fo_read	fs	devfs file read: cyg_io_bread for block devices else cyg_io_read per iovec	high	fileops 0x1050fc[0]
+b8c28	fisfs_find_entry	flash	looks up a FIS directory entry by name via the RedBoot FIS call (vector 0x5c op 3) and returns its index	high	vv 0x3ffff00+0x5c, strcmp, 0xff empty slot
+b8cb0	fisfs_fis_init	flash	checks the RedBoot FIS interface version, inits FIS and the flash driver and caches the entry count	high	FIS ops 0/1/2, flash_init(printf)
+b8d30	fis_write_image	flash	creates or replaces a named FIS image: allocates space, updates the FIS directory, unlocks, erases and programs flash and verifies	high	FIS ops 3/4/5/6, flash_erase/program/lock/unlock; callers 70bec/820bc/d7950
+b9234	fis_delete_image	flash	deletes a named FIS image: refuses "FIS directory"/"RedBoot config" and open files, removes the directory entry, then unlocks/erases/locks its flash	high	strings, FIS ops 4/5/6, flash_erase; callers 70ba0/8208c/d7940
+b9420	fis_lookup	flash	finds a FIS entry by name (lazy FIS/flash init) and copies the 40-byte descriptor	high	FIS op 3, ENOENT=2, callers incl. ccddata_sync
+b9504	fisfs_any_open	flash	returns 1 when fisfs is mounted and any of its 16 open-file slots is in use	high	slots 0x2bccd0 stride 0x2c
+b95e8	fisfs_umount	fs	fisfs umount: clears the mounted flag	high	fstab 0x105548 umount, 0x2bb254 = 0
+b9602	fisfs_setinfo	fs	fisfs setinfo: EINVAL; range also holds fisfs_fo_lseek (0xb9610)	high	fstab setinfo 0xb9600
+b966e	fisfs_fo_ioctl	fs	fisfs file ioctl: EINVAL	high	fileops 0x105150[3]
+b967e	fisfs_fo_fsync	fs	fisfs file fsync: returns 0; range also holds fo_fstat (0xb968c) and fo_getinfo (0xb96cc)	high	fileops 0x105150[5]
+b972a	fisfs_fo_setinfo	fs	fisfs file setinfo; range also holds the directory read (0xb9738, lists FIS entries) and dir lseek (0xb981c)	medium	fileops 0x105150[9], dir ops 0x105128
+b9844	fisfs_chdir	fs	fisfs chdir: only "." / root accepted	medium	fstab chdir, strcmp "."
+b9890	fisfs_stat	fs	fisfs stat: root directory or a FIS image (size from the descriptor)	medium	fstab stat, fisfs_find_entry
+b9910	fisfs_opendir	fs	fisfs opendir on the root, attaching directory fileops; range also holds fisfs_fo_close (0xb9970)	medium	fstab opendir, ops 0x105128
+b99ac	fisfs_open	fs	fisfs open: read-only open of a FIS image into one of 16 slots; range also holds fisfs_fo_read (0xb9b40, flash_read)	high	fstab open, slots 0x2bccd0, fileops 0x105150
+b9c10	fisfs_mount	fs	fisfs mount: clears the open-file table and runs fisfs_fis_init	high	fstab 0x105548 mount
+b9c60	fisfs_getinfo	fs	fisfs getinfo: switch on key, mostly EINVAL	medium	fstab getinfo, jump table 0xf8664
+b9cb4	hal_uart3_init	hal	HAL diag UART3 init: GCTL=UCEN, 8N1, divisor 72 (115200 at SCLK 120 MHz); range also holds hal_uart3_rx_ready (0xb9ce0, LSR.DR with error clear)	high	mmr ffc03108/ffc0310c/ffc03100, caller hal_hardware_init
+b9d0c	hal_uart3_getc	hal	HAL diag UART3 blocking getc (poll LSR.DR, clear error bits, read RBR)	high	mmr ffc03114/ffc0312c
+b9d4c	hal_dump_registers	hal	prints "Register dump:" with all core/system registers of a saved exception context	high	strings, callers exception handlers 2ec98/2f0b8/2f3f0
+b9f64	hal_uart3_getc_nonblock	hal	HAL diag UART3 non-blocking getc: returns 1 and the char when LSR.DR is set	high	mmr ffc03114/ffc0312c, callers 32e3c/32e5c/32ed4
+b9fc0	hal_pint_irq_init	hal	unmasks the PINT0-3 interrupts (SIC IMASK0/IWR0 bits 19,20,30,31) and sets up pin-interrupt edges; range also holds PINTx request decoders	medium	mmr ffc0010c/ffc00124, PINT 0xffc01408/1438/1468/1498
+ba414	hal_watchdog_reset	hal	resets the CPU: disables caches, points EVT1 at 0x20000000 (flash/RedBoot) and lets the watchdog fire	high	WDOG_CTL 0xad0 then 0, WDOG_CNT 0x100000, EVT1
+ba4a8	hal_hardware_init	hal	platform init: UART3 diag, 0x32b1c(0x2b), hal_if_init, ICPLBs, enable I/D cache, PINT0-3 assignment	high	calls b9cb4/bbd20/ba530/2dd98, mmr ffc0140c+0x30n
+ba530	hal_icplb_init	hal	programs the instruction CPLB table (ICPLB_ADDR/DATA) and enables the I-cache CPLBs	high	mmr ffe01100/ffe01200/ffe01004
+ba6c8	hal_dcplb_init	hal	programs the data CPLB table (DCPLB_ADDR/DATA, 4 MB pages)	high	mmr ffe00100/ffe00200, callers 2dd98/30e18
+ba9cc	flash_verify_addr	flash	eCos io/flash: checks an address is inside the flash (0x20000000-0x21000000); range also holds flash_get_limits (0xbaa0c)	high	flash_info 0x2bd0a4, FLASH_ERR_INVALID/NOT_INIT
+baa3c	flash_errmsg	flash	eCos io/flash: returns the text of a flash error code	high	error strings
+bab20	flash_erase	flash	eCos io/flash: erases blocks in a range (D-cache off, block erase routine in RAM, progress dots)	high	"... Erase from %p-%p: ", RAM routine 0x101910
+bac50	flash_read	flash	eCos io/flash: copies data out of flash (memcpy)	high	flash_info init check, memcpy
+bac80	flash_init	flash	eCos io/flash: initialises the flash driver once and stores the printf function	high	calls flash_hwr_init, callers fisfs/fis
+bacc0	flash_query	flash	runs the CFI/ID query routine in RAM (0x1018dc) with the data cache disabled	high	DMEM_CONTROL toggle, call 0x1018dc
+bad18	flash_unlock	flash	eCos io/flash: unlocks blocks in a range	high	"... Unlock from %p-%p: ", RAM routine 0x101c2c
+bae20	flash_lock	flash	eCos io/flash: locks blocks in a range	high	"... Lock from %p-%p: ", RAM routine 0x101b68
+baf18	flash_program	flash	eCos io/flash: programs a buffer into flash (buffered writes) and verifies with memcmp	high	"... Program from %p-%p at %p: ", RAM routine 0x101a00
+bb03c	flash_platform_hook	flash	empty platform hook called before each flash operation (entered at 0xbb038); range also holds flash_code_overlaps (0xbb048)	medium	LINK/UNLINK/RTS; checks 0x337d4/0xe0fc0
+bb084	flash_hwr_init	flash	identifies the flash chip (device code 0x8818) and sets 16 MB at 0x20000000, 128 x 128 KB blocks, 64-byte buffer	high	0x8818, 1<<17 block, 0x20000000-0x21000000
+bb0e8	memcmp	libc	memcmp	high	word/byte compare, returns difference
+bb1b8	strcat	libc	strcat	high	find end then strcpy
+bb224	strcmp	libc	strcmp (word-at-a-time when aligned)	high	0x01010101/0x80808080 trick
+bb2b8	strcpy	libc	strcpy	high	copy until NUL
+bb328	strcspn	libc	strcspn	high	stops at first char in the reject set
+bb374	strlen	libc	strlen	high	word-at-a-time NUL search
+bb3f8	strncat	libc	strncat	high	append at most n chars
+bb484	strncmp	libc	strncmp	high	bounded compare
+bb574	strncpy	libc	strncpy (pads with NULs)	high	zero fill tail
+bb618	strrchr	libc	strrchr	high	remembers last match
+bb64c	strspn	libc	strspn	high	counts chars from the accept set
+bb6a4	strstr	libc	strstr	high	naive substring search
+bb6fc	hal_delay_us_bb6fc	hal	busy-wait delay in microseconds using the core timer (TCOUNT/TPERIOD)	high	mmr ffe0300c/ffe03004, installed as vv[18]
+bb7c2	hal_if_nop_service	hal	default virtual-vector service returning 0 (entered at 0xbb7c0)	high	installed into comm tables by hal_if_init
+bb7d0	set_debug_comm	hal	hal_if: select/query the debug comm channel (vv[6]); range also holds set_console_comm (0xbb8a8, vv[5])	high	ids -1/-2/-3, table 0x2bb270, vv 0x3ffff00
+bb934	hal_flush_icache_stub	hal	empty I-cache flush service (vv[8] = 0xbb930)	high	LINK/UNLINK/RTS
+bb944	hal_flush_dcache_stub	hal	empty D-cache flush service (vv[7] = 0xbb940)	high	LINK/UNLINK/RTS
+bb950	diag_mangler_null_control	hal	null diag mangler control: returns 0	high	installed by diag_mangler_null_init
+bb960	hal_reset_service	hal	vv[16] reset service: calls hal_watchdog_reset, then jumps to 0xbfc00000	high	installed by hal_if_init
+bb974	diag_mangler_gdb_init	hal	installs the GDB O-packet console mangler procs; range also holds hal_if_diag_init (0xbb9d0)	high	procs bbb68/bbabc/bbe30/bba5c/bbfd4
+bba00	diag_mangler_null_init	hal	installs the pass-through console mangler procs; range also holds the gdb mangler getc (0xbba5c)	high	procs bbb1c/bbaec/bbb4c/bbaa0/bb950
+bba78	hal_if_diag_read_char	hal	reads a char from the console procs (or debug procs if none); range also holds the null mangler getc (0xbbaa0)	high	vv[5]/vv[6] getc, caller haldiag_getc
+bbabc	diag_mangler_gdb_read	hal	GDB mangler read: reads n chars from the debug channel	high	loop getc on vv[6]
+bbaec	diag_mangler_null_read	hal	null mangler read: reads n chars from the debug channel	high	loop getc on vv[6]
+bbb1c	diag_mangler_null_write	hal	null mangler write: writes n chars to the debug channel; range also holds the null putc (0xbbb4c)	high	loop putc on vv[6]
+bbb68	diag_mangler_gdb_write	hal	GDB mangler write: sends console text as $O<hex>#cs packets and waits for '+'	high	"0123456789ABCDEF", checksum
+bbd20	hal_if_init	hal	initialises the RedBoot-style virtual vector table (reset, delay_us, cache, comm channels) and the diag mangler; range also holds the gdb mangler putc (0xbbe30)	high	vv 0x3ffff00 stores, caller hal_hardware_init
+bbfd4	diag_mangler_gdb_control	hal	GDB mangler control: on flush sends the buffered console text as an O-packet	high	hex digits, packet loop
+bc14c	cyg_io_init	drv-uart	eCos io: runs the init function of every devtab entry (/dev/ser0, ttydiag, tty0, haldiag) once	high	devtab 0x105488-0x105508, flag 0x2bb314
+bc1b8	cyg_io_write	drv-uart	eCos io: calls the device's write handler (-EDEVNOSUPP if none)	high	handlers[0], -202
+bc1ec	cyg_io_read	drv-uart	eCos io: calls the device's read handler	high	handlers[1], caller shell_tty_thread
+bc220	cyg_io_bwrite	drv-uart	eCos io: calls the device's block write handler	high	handlers[2]
+bc258	cyg_io_bread	drv-uart	eCos io: calls the device's block read handler; range also holds cyg_io_select (0xbc290)	high	handlers[3]
+bc2b0	cyg_io_get_config	drv-uart	eCos io: calls the device's get_config handler	high	handlers[5]
+bc2e4	cyg_io_set_config	drv-uart	eCos io: calls the device's set_config handler	high	handlers[6]
+bc31a	cyg_devio_cwrite	drv-uart	default devio handler returning -EDEVNOSUPP	medium	returns -202
+bc32a	cyg_devio_cread	drv-uart	default devio handler returning -EDEVNOSUPP	medium	returns -202
+bc33a	cyg_devio_bwrite	drv-uart	default block-write handler returning -EDEVNOSUPP (used by serial_devio, entry 0xbc338)	high	serial_devio[2]
+bc34a	cyg_devio_bread	drv-uart	default block-read handler returning -EDEVNOSUPP (used by serial_devio, entry 0xbc348)	high	serial_devio[3]
+bc35a	cyg_devio_select	drv-uart	default devio handler returning -EDEVNOSUPP	low	returns -202
+bc36a	cyg_devio_get_config	drv-uart	default devio handler returning -EDEVNOSUPP	low	returns -202
+bc37a	cyg_devio_set_config	drv-uart	default devio handler returning -EDEVNOSUPP	low	returns -202
+bc388	cyg_io_lookup	drv-uart	eCos io: finds a device by name in the devtab (resolving dependent devices like /dev/tty0 -> /dev/ser0) and returns its handle	high	devtab scan 0x105488, callers devfs and shell_tty_thread
+bc6c4	cyg_start	rtos	eCos startup: cyg_prestart, cyg_package_start, cyg_user_start (0x34544), then start the scheduler	high	calls bc6d8/bc6e8/34544/c3824
+bc6d8	cyg_prestart	rtos	empty weak cyg_prestart	high	called first by cyg_start
+bc6e8	cyg_package_start	rtos	empty cyg_package_start entry (2 NOPs falling into 0xbc6ec)	high	called by cyg_start
+bc6ec	cyg_package_start_body	rtos	body of cyg_package_start (returns)	high	LINK/UNLINK/RTS
+bc6fc	diag_init	hal	empty diag_init (HAL_DIAG_INIT is a no-op)	medium	position before diag_init_putc
+bc708	diag_init_putc	hal	sets the character output function used by diag printf	medium	stores R0 to 0x105180
+bc71c	diag_sputc	hal	diag sprintf helper: appends one char to a bounded buffer and NUL-terminates	high	{ptr,max,len} struct
+bc74c	diag_vdump_buf_with_offset	hal	hex+ASCII dump of a byte buffer through a caller-supplied printf	high	"%08X: ", "%02X ", '.' for non-printables
+bc84c	diag_write_long_num	hal	writes a 64-bit number in a base with sign/zero-pad/width to the diag channel	medium	__udivdi3/__umoddi3, '-' and '0'
+bc944	diag_write_hex	hal	writes a 32-bit value in hex to the diag channel	medium	"0123456789ABCDEF"
+bc9e4	diag_write_num	hal	writes a 32-bit number in a base with sign/zero-pad/width	medium	same as long version with 32-bit input
+bcae0	diag_write_dec	hal	writes a signed decimal number to the diag channel	medium	sign '+'/'-'
+bcbc0	diag_dump_buf_with_offset	hal	hex+ASCII dump of a byte buffer with printf	high	"%08X: ", "%02X "
+bccac	printf	libc	eCos diag_printf (console printf via HAL diag; "<Not a string: 0x" check)	high	strings, 103 callers
+bd454	diag_dump_buf_with_offset_16bit	hal	hex dump of 16-bit words with printf	high	"%04X "
+bd508	diag_dump_buf_with_offset_32bit	hal	hex dump of 32-bit words with printf	high	"%08X "
+bd684	diag_dump_buf_32bit	hal	hex dump of 32-bit words (offset = address)	medium	callers shell_cmd_bfrqm, 80f78

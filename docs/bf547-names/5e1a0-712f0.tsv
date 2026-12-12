@@ -1,0 +1,525 @@
+5e1a0	ptpsvc_op60_post_sysmsg	usb-ptp	Leica service op 0x60 (table 0x103d04): decodes msg id/param from the request and injects it into main_msg_dispatch; id 0x2001 gets extra handling	medium	op table 0x103d04 entry {0x60,0x5e1a0}; calls 0x42854
+5e2e0	ptpsvc_ctor	usb-ptp	constructor of the Leica PTP service extension (vtable 0xfd4b4): builds 9 data-object handlers (ids 0x55,0x78,0x13,0x14,0x56,0x04,0x11,0x05,0x77) and links op table 0x103d04/prop table 0x103bfc	high	called from PTP device ctor 0x7ecc8; twin 0x5e028
+5e458	ptpsvc_parse_body_version	usb-ptp	asks the top-cover controller for its version text (param 0x3001) and regex-parses "Version x.y date, time" into major/minor/date	medium	regex string 0xf4fcc; 0x34e20(obj,0x3001)
+5e58c	ptpsvc_get_archive_version	usb-ptp	opens a named flash archive and regex-parses its "VERSION" entry into major/minor/date	medium	string "VERSION"; archive open 0x80664/0x806dc
+5e6e0	ptpsvc_get_ccddata_version	usb-ptp	parses the sensor-board ccddata VERSION text (0x70d50) into major/minor/date	medium	calls 0x70d50 (+0x384 VERSION ptr)
+5e818	ptpsvc_op0b_get_version	usb-ptp	service op 0x0b: returns version info of component 0..7 via jump table 0xe922c (camera, FPGA, ccddata, body, HW rev, archives)	medium	op table entry {0xb,0x5e818}; jump table
+5e8b8	ptpsvc_obj55_ctor	usb-ptp	constructor of service data object 0x55 (camera/board serial numbers and IDs, 8 KB buffer, vtable 0xfd554)	medium	id byte 0x55, size 0x2000
+5e8fc	ptpsvc_obj55_append_record	usb-ptp	appends one tagged record (copy of a serial/ID field) to the object 0x55 transfer buffer	low	memcpy; caller 0x5e93c
+5e93c	ptpsvc_obj55_build_read	usb-ptp	builds the upload image of object 0x55: board/CCD/camera serials (0x71114), production-test word (0x70f70) and a checksum	medium	calls 0x71114 per table 0xe924c, 0x70f70
+5ea3c	ptpsvc_obj55_write_flags	usb-ptp	writes one ID field of object 0x55 to factory data via 0x7103c	low	tiny wrapper
+5ea60	ptpsvc_obj55_write_serial	usb-ptp	writes one serial-number record of object 0x55 to factory data via 0x71098	low	tiny wrapper
+5eaac	ptpsvc_obj55_apply_write	usb-ptp	parses a downloaded object 0x55 image and writes serials/IDs into factory data, then commits (0x71b84)	medium	calls 0x5ea60/0x5ea3c/0x71b84 (factorydata_commit)
+5eb50	ptpsvc_obj55_finish	usb-ptp	virtual finish handler of object 0x55: applies the received data (writes factory serials) and hex-dumps when debug is on	medium	vtable 0xfd554 slot 5
+5ebb8	ptpsvc_obj55_start	usb-ptp	virtual start handler of object 0x55: checks size, selects download (5) or upload (0xc, builds image) direction	medium	vtable 0xfd554 slot 2; result codes 0x300/0xe12/0xe14
+5ecac	ptpsvc_obj78_ctor	usb-ptp	constructor of service data object 0x78 (dual-output DULOUTP calibration, 32 KB, vtable 0xfd574)	medium	id 0x78, size 0x8000
+5ecf0	ptpsvc_duloutp_check_magic	usb-ptp	checks magic 0x12345678 in a downloaded DULOUTP block and clears the calibration (0x725f4)	medium	constant 0x12345678
+5ed30	ptpsvc_duloutp_apply_mode_flags	usb-ptp	applies per-mode enable flags from a downloaded DULOUTP image (0x72618)	low	calls dualout_cal_set_mode_flag
+5edb0	ptpsvc_duloutp_apply_params	usb-ptp	applies parameter pairs from a downloaded DULOUTP image (0x72518)	low	calls dualout_cal_set_param
+5ee2c	ptpsvc_duloutp_apply_coeffs	usb-ptp	applies coefficient rows of each mode from a downloaded DULOUTP image (0x72738/0x72618)	low	calls dualout_cal_set_coeffs
+5eee0	ptpsvc_obj78_finish	usb-ptp	virtual finish handler of object 0x78: validates and writes the downloaded dual-output calibration and stores it (0x727dc)	medium	vtable 0xfd574 slot 5
+5efd4	ptpsvc_duloutp_read_modes	usb-ptp	adds the present dual-output modes (0x72584) to the upload buffer	low	calls dualout_cal_mode_present, 0x70fa8
+5f044	ptpsvc_duloutp_read_params	usb-ptp	adds the dual-output parameter pairs (0x7254c) to the upload buffer	low	calls dualout_cal_get_param
+5f0b4	ptpsvc_duloutp_read_coeffs	usb-ptp	adds per-mode coefficient rows (0x7267c) to the upload buffer	low	calls dualout_cal_get_coeffs
+5f158	ptpsvc_duloutp_build_read	usb-ptp	builds the upload image of object 0x78 (format word, modes, params, coeffs)	low	calls 0x724f0,0x5f044,0x5efd4,0x5f0b4
+5f1cc	ptpsvc_obj78_start	usb-ptp	virtual start handler of object 0x78: checks size and direction, builds the upload image for reads	medium	vtable 0xfd574 slot 2
+5f300	ptpsvc_obj77_ctor	usb-ptp	constructor of service data object 0x77 (AFE ad9972 register settings, vtable 0xfd594)	medium	id 0x77
+5f340	ptpsvc_afe_apply_regs	usb-ptp	walks a downloaded list of AFE register entries and writes them to the "ad9972" device (0x67f14), recursing for nested lists	medium	string "ad9972"; driver lookup 0x909ec
+5f478	ptpsvc_afe_read_iso_list	usb-ptp	adds the list of valid ISO codes (0x7366c) to the AFE upload buffer	low	calls 0x70fa8
+5f4c0	ptpsvc_afe_read_gains	usb-ptp	adds per-ISO CDS/VGA gains and offsets (0x70c6c) to the AFE upload buffer	low	calls ccd iso gain getter 0x70c6c
+5f550	ptpsvc_afe_read_regs	usb-ptp	reads current AFE registers from the "ad9972" device (0x67edc) into the upload buffer	low	string "ad9972"
+5f5c4	ptpsvc_afe_build_read	usb-ptp	builds the upload image of object 0x77 (AFE regs, gains, ISO list)	low	calls 0x5f550,0x5f4c0,0x5f478
+5f684	ptpsvc_obj77_start	usb-ptp	virtual start handler of object 0x77: checks size/direction, builds AFE upload image or applies downloaded register list	low	vtable 0xfd594 slot 2
+5f822	ptpsvc_stub_return0_a	usb-ptp	empty virtual method returning 0	low	6 insns
+5f832	ptpsvc_stub_return0_b	usb-ptp	empty virtual method returning 0; merged tails 0x5f840/0x5f85c release/acquire the shared transfer buffer pool [0xe2fb0] (timeout 6000)	low	vtable 0xfd5b4 slots 6/7
+5f884	ptpsvc_flashobj_notify_end	usb-ptp	if the object's notify flag is set, posts event 100 (0xc0030) at the end of a transfer	low	B[+0x48] flag
+5f8a4	ptpsvc_flashobj_finish	usb-ptp	virtual finish handler of flash-image objects: calls the partition writer (+0x3c, e.g. 0x77cc0 bf.ar) with the received image and frees the buffer	high	writer pointer at +0x3c; vtable 0xfd5b4 slot 5
+5f954	ptpsvc_flashobj_notify_begin	usb-ptp	if the object's notify flag is set, posts event 2 (0xc0030) at the start of a transfer	low	B[+0x48] flag
+5f974	ptpsvc_flashobj_start	usb-ptp	virtual start handler of flash-image objects: checks size against the partition limit and acquires a transfer buffer for download/upload	medium	vtable 0xfd5b4 slot 2
+5fa70	ptpsvc_flashobj_base_ctor	usb-ptp	base constructor of a flash-image service object (vtable 0xfd5b4): id, max size, partition writer pointer	high	12 callers, sets vtable 0xfd5b4
+5fae0	ptpsvc_obj13_bfar_ctor	usb-ptp	constructor of service object 0x13: BF561 program image (bf.ar, 512 KB, writer 0x77cc0)	high	writer 0x77cc0 -> "bf.ar"
+5fb24	ptpsvc_obj13_bfar_ctor_dup	usb-ptp	second (base-object) copy of the bf.ar service object constructor	high	identical to 0x5fae0
+5fb68	ptpsvc_obj14_body_ctor	usb-ptp	constructor of service object 0x14: top-cover controller firmware (body, 256 KB, writer 0x77d18)	high	writer 0x77d18 -> "body"
+5fba8	ptpsvc_obj14_body_ctor_dup	usb-ptp	second copy of the body service object constructor	high	identical to 0x5fb68
+5fbe8	ptpsvc_obj56_start_read	usb-ptp	virtual start handler of object 0x56: exposes the factory blemish table (0x70cdc) for upload	medium	calls 0x70cdc (blemish ptr/size)
+5fc40	ptpsvc_obj56_ctor	usb-ptp	constructor of service object 0x56 (blemish data, 64 KB, read-only override 0x5fbe8)	medium	id 0x56, vtable 0xfd5e0
+5fc80	ptpsvc_obj56_ctor_dup	usb-ptp	second copy of the object 0x56 constructor; merged tail is a small transfer helper	low	calls 0x5fa70
+5fce8	ptpsvc_obj04_app_ctor	usb-ptp	constructor of service object 0x04: BF547 main program image (app, 1.5 MB, writer 0x77d60)	high	writer 0x77d60 "app | fis_create_image"
+5fd2c	ptpsvc_obj04_app_ctor_dup	usb-ptp	second copy of the app service object constructor	high	identical to 0x5fce8
+5fd70	ptpsvc_obj11_fpga_ctor	usb-ptp	constructor of service object 0x11: FPGA bitstream (fpga, 256 KB, writer 0x77cec)	high	writer 0x77cec -> "fpga"
+5fdb4	ptpsvc_obj11_fpga_ctor_dup	usb-ptp	second copy of the fpga object constructor; merged tails 0x5fdf8/0x5fe18/0x5fe40/0x5fef8 are object 0x05 methods selecting gui.ar/luts.ar/ccddata/misc sub-targets	medium	refs 0x77c38/0x77c50/0x77c68/0x77c94, 0x70d04, 0x710f0
+5ffdc	ptpsvc_obj05_archive_ctor	usb-ptp	constructor of service object 0x05: multi-target archive image (gui.ar/luts.ar/factory sub-targets, up to 5 MB, vtable 0xfd638)	medium	size 5<<20; vtable 0xfd638
+60018	ptpsvc_obj05_archive_ctor_dup	usb-ptp	second copy of the object 0x05 constructor	medium	identical to 0x5ffdc
+60054	jpeg_size_estimate_max	capture	looks up the worst-case JPEG file size for a resolution index and quality (R2==0x5e) in table 0xe9294	medium	table 0xe9294 holds 11.0 MB..0.8 MB values; callers 0x376b4, image_size_estimate 0x385a0
+6007c	jpeg_size_estimate_typ	capture	looks up the typical JPEG file size for a resolution index and quality in table 0xe926c	medium	table 0xe926c holds 9.2 MB..0.5 MB values
+600a4	dng_size_estimate	capture	returns the expected DNG file size: 0x11e1ea8 (18.7 MB, compressed) or 0x238dad0 (37.3 MB, uncompressed)	medium	constants match M9 DNG sizes
+600c4	dng_size_uncompressed	capture	returns 0x238dad0 (uncompressed DNG size); merged tails 0x600d8/0x600f0 are DNG-preview source methods (forward to +0x150, return buffer ptr/size)	low	vtable 0xfd664 slots 7/8
+60118	dngprev_src_forward_24	ui-playback	DNG-preview image source method: forwards to the embedded parser object at +0x24 (0x67c44)	low	vtable 0xfd664 last slot
+60128	dngprev_src_get_size	ui-playback	DNG-preview image source: gets image dimensions (0x8a3dc) and reports a 320x216 thumbnail as 320x214	medium	compares 0x140/0xd8, sets 0xd6; vtable 0xfd664 slot 2
+6016c	dngprev_file_open_at	ui-playback	opens a file "rb" and seeks to a 512-byte aligned offset; returns the handle	medium	fopen 0xa7c8c with "rb", fseek 0xa7710
+601c0	dngprev_src_ctor_dup	ui-playback	second copy of the DNG-preview image source constructor	medium	identical to 0x6050c
+60264	dngprev_src_abort	ui-playback	DNG-preview image source: stops the loader worker, releases the block loader and wakes waiters	low	vtable 0xfd664 slot 6
+602d0	dngprev_src_load	ui-playback	DNG-preview image source main method: parses the TIFF/DNG directory, opens the file at the thumbnail offset and reads/converts the 8-bit RGB thumbnail	medium	vtable 0xfd664 slot 5; calls 0x6016c, 0x6085c, 0x60948, FileBlockLoader 0x66650
+6050c	dngprev_src_ctor	ui-playback	constructor of the DNG-preview (embedded thumbnail) image source object (vtable 0xfd664) with TIFF parser and loader worker	medium	ran in emulator; callers 0x5ac58/0x5ae38
+605b0	mdma3_setup_word_modify	drv-dma	sets MDMA stream 3 source/destination X/Y modify registers for 32-bit transfers and L1 descriptor sizes	medium	MMR 0xffc01fd4..0xffc01fdc and -0x40
+60624	worker_wait_flags	rtos	waits on the worker event flags at +0x34 with optional timeout	low	calls flag wait 0xbfa7c/0xbfaa4
+6067c	dma_irq_attach_4e	drv-dma	attaches/allocates DMA interrupt 0x4e via the DMA manager 0x90f50	low	constant 0x4e, object [0xf0664]
+60698	dma_irq_release_4e	drv-dma	releases DMA interrupt 0x4e via the DMA manager 0x90fc8	low	constant 0x4e
+606b4	loader_worker_ctor_dup	ui-playback	second copy of the loader worker constructor (mutexes and event flag)	low	identical to 0x606fc
+606fc	loader_worker_ctor	ui-playback	constructor of the image loader worker: two mutexes and an event flag	low	calls 0xbfe34/0xbfe40/0xbfad8
+60744	loader_worker_stop	ui-playback	signals the loader worker to stop and waits until it acknowledges	low	flag bits, timeout 10
+607d4	loader_worker_check_abort	ui-playback	returns an error when the abort/stop flags of the loader worker are set	low	returns -9/-10
+6085c	dngprev_read_blocks	ui-playback	reads the thumbnail file data block by block into the buffer, honouring abort flags	low	flag polling; caller 0x602d0
+60948	dngprev_convert_lines	ui-playback	converts thumbnail RGB lines (divide by 3) into the display buffer using MDMA stream 3 2D transfers	low	MDMA3 regs 0xffc01f88..0xffc01fe0, constant 0x55555556
+60e90	thumb_defect_interp_column	capture	replaces a defective column of a 16-bit line buffer by the average of its neighbours	low	(a+b)>>1 of samples 6 bytes apart
+60f2c	thumb_blemish_parse_header	capture	parses the blemish table header (magic 0x20001) and copies its fields for thumbnail defect correction	low	memcpy of fields; caller thumbload_init 0x3d4b4
+612d0	thumb_apply_blemish	capture	applies blemish (defective pixel/column) correction to the thumbnail using scaled sensor coordinates	low	caller thumb_set_geometry 0x3d344; calls 0x62afc/0x62d6c
+619d8	dualout_dump_dop_file	debug-shell	writes the dual-output correction coefficients to a "%08X.DOP" file on the card	medium	strings "%08X.DOP","wb"; caller main_msg_dispatch
+61a58	dualout_corr_request_update	capture	if dual-output correction is enabled and not yet computed, requests the computation (0x6821c) and marks it pending	low	flags +0x4181/+0x4183
+61aac	dualout_corr_compute	capture	computes the dual-output (two-channel readout) correction table from DULOUTP calibration (0x725d8) and LUTS	low	calls 0x7377c, dualout_cal_get_data, 0x62598
+61b14	dualout_corr_ctor	capture	constructor of the "dualoutpcorr" module object (vtable 0xfbc10)	high	string "dualoutpcorr"; ran
+61b54	dualout_corr_ctor_dup	capture	second copy of the dualoutpcorr constructor	high	identical
+61b94	dualout_corr_refresh	capture	recomputes the dual-output correction when the calibration was modified and sends it on	low	calls dualout_cal_take_modified, 0x61aac, 0x62534
+61c6c	dualout_corr_clear_lut	capture	clears a 2048-entry 16-bit table once (flag +0x140)	low	loop 0x800
+61ca8	dualout_corr_fit_recursive	capture	recursive numeric fit of the dual-output correction curve (float helpers 0xb5xxx)	low	recursion, soft-float calls
+62184	dualout_corr_fit_segment	capture	fits one segment of the dual-output correction curve	low	calls 0x61ca8
+62534	dualout_corr_build_curves	capture	builds the dual-output correction curves for both channels	low	calls 0x61d08,0x62184
+62598	dualout_corr_build_table	capture	builds the dual-output correction lookup table from calibration coefficients	low	memset/memcpy, division constants
+62afc	thumb_map_coord_a	capture	maps a sensor coordinate to thumbnail coordinates (fixed-point divide by 66/41)	low	magic 0x3e0f83e1/0xc7ce0c7d
+62d6c	thumb_map_coord_b	capture	second variant of the sensor-to-thumbnail coordinate mapping	low	same constants
+633f4	jpegsrc_get_header_info	ui-playback	JPEG image source method: wrapper around 0x651b0	low	vtable 0xfd694
+63404	jpegsrc_prepare	ui-playback	JPEG image source: acquires the shared decode buffer and sets up the decoder	low	calls shared_buffer_acquire 0x728c4
+63494	jpegsrc_get_size	ui-playback	JPEG image source: returns image dimensions (0x8d070)	low	vtable 0xfd694 slot 2
+634d8	jpegsrc_file_open_at	ui-playback	opens a JPEG file "rb" at an aligned offset	medium	fopen "rb", fseek
+6352c	jpegsrc_load	ui-playback	JPEG image source main method: reads and decodes a JPEG for display, printing LoadJPEG/ErrorJPEG/AbortJPEG timing	high	strings LoadJPEG/ErrorJPEG/AbortJPEG; timer 9 counter
+637fc	jpegsrc_ctor	ui-playback	constructor of the JPEG image source object (vtable 0xfd694)	medium	ran; callers 0x5ac58/0x5ae38
+63864	jpegsrc_ctor_dup	ui-playback	second copy of the JPEG image source constructor	medium	identical
+638cc	jpegsrc_abort	ui-playback	JPEG image source: stops the decode worker and releases the loader	low	vtable 0xfd694 slot 6
+63938	jpegenc_set_mcu_geometry	image-file	checks that width/height are multiples of 16 and stores MCU counts in the encoder context	medium	&0xf checks, >>4
+6396c	jpegenc_wait_mdma_idle	image-file	waits for the encoder's MDMA streams to finish and clears busy flags	low	polls IRQ_STATUS bit 3
+639c0	jpegenc_dma_helper_a	image-file	JPEG encoder MDMA helper (starts/clears a stream)	low	callers 0x63dc0
+63a14	jpegenc_dma_start	image-file	starts an MDMA copy of an encoder block	low	callers 0x63aec/0x63ba0/0x63dc0
+63a94	jpegenc_sink_vmethod	image-file	virtual method of the encoder input object (vtable 0xfd6e8)	low	indirect call
+63aec	jpegenc_fetch_block_a	image-file	encoder input: fetches the next block of image data via MDMA	low	vtable 0xfd6e8
+63ba0	jpegenc_fetch_block_b	image-file	encoder input: fetches a block via MDMA and releases the channel at the end	low	vtable 0xfd6e8
+63c40	jpegenc_emit_rows	image-file	writes encoded rows through the output stream callbacks	low	calls 0x3b590/0x3b6e4
+63cec	jpegenc_process_rows	image-file	processes a group of MCU rows	low	calls 0x63c40
+63dc0	jpegenc_input_run	image-file	encoder input main loop over the image (MDMA fetch, process)	low	vtable 0xfd6c4
+63edc	jpegenc_alloc_mdma	image-file	allocates an MDMA stream pair (0x90fc8) and computes its register addresses, setting 32-bit word size	medium	DMA base 0xffc00c40+n*0x40
+63f2c	jpegenc_init_tables	image-file	initialises encoder tables/context (0x85500/0x85518)	low	caller 0x63ff0
+63ff0	jpegenc_input_init	image-file	initialises encoder context and MDMA; returns 1 on success	low	vtable 0xfd6c4 slot 2
+64020	jpeg_encode	image-file	encodes an image as JPEG (MCU geometry, header, scan, trailer) and prints the "encode" time	high	string "encode"; caller imgw_jpeg_encode_block
+640fc	jpegenc_input_ctor	image-file	constructor of the JPEG encoder input object (vtable 0xfd6c0, base 0x846d0)	medium	ran; caller imgw_jpeg_ctor 0x39988
+6412c	jpegenc_input_ctor_dup	image-file	second copy of the JPEG encoder input constructor	medium	identical
+6415c	mdma3_src_setup_linear	drv-dma	programs MDMA stream 3 source X/Y count/modify for a linear 32-bit transfer	medium	MMR 0xffc01fd0..
+6419c	mdma_desc_pair_init_a	drv-dma	fills a source/destination MDMA descriptor pair (config 0x29/0x2b, 32-bit)	medium	config words 0x29,0x2b
+641c8	jpegdec_setup_desc_a	ui-playback	sets up linked MDMA descriptors for the JPEG decoder output (variant A)	low	calls 0x6419c
+64208	mdma_desc_pair_init_b	drv-dma	fills an MDMA descriptor pair for 2D transfers (config 0x29/0x3b)	medium	config words 0x29,0x3b
+6423c	jpegdec_setup_desc_b	ui-playback	sets up linked 2D MDMA descriptors for the JPEG decoder output (variant B)	low	calls 0x64208
+64284	jpegdec_dma_attach	ui-playback	allocates/attaches the decoder DMA channel via 0x90f50	low	DMA manager call
+642a0	jpegdec_dma_release	ui-playback	releases the decoder DMA channel via 0x90fc8	low	DMA manager call
+642bc	jpegdec_start_decompress	ui-playback	starts the JPEG decompressor (read header, set scaling/output, start) through the codec library	low	calls 0x8442c/0x8448c/0x840a0
+6436c	jpegdec_worker_wait	ui-playback	waits on the decoder worker event flags with timeout	low	flag wait 0xbfa7c
+643d0	jpegdec_ctor_dup	ui-playback	second copy of the JPEG decoder object constructor	low	identical to 0x64458
+64458	jpegdec_ctor	ui-playback	constructor of the JPEG decoder object (vtable 0xfd714, base 0x84568) with mutexes and event flag	medium	ran; built by jpegsrc_ctor
+644e0	jpegdec_stop	ui-playback	signals the JPEG decoder worker to stop and waits	low	caller jpegsrc_abort
+64584	jpegdec_out_wait_rows	ui-playback	output-stage method: waits for MDMA3 and returns the next L1 row buffer (0xffb00164)	low	vtable 0xfd72c; MMR 0xffc01fa8
+646d4	jpegdec_out_copy_rows	ui-playback	output-stage method: copies decoded rows to the frame buffer with MDMA3	low	vtable 0xfd74c
+648b4	jpegdec_decode	ui-playback	decodes a JPEG into the display buffer: header, DMA descriptors, scanline loop with abort checks	medium	caller jpegsrc_load; MDMA3
+64ba4	jpegdec_out_scale_a	ui-playback	output-stage method: scales/copies decoded rows (variant A) with MDMA3	low	vtable 0xfd74c
+64e48	jpegdec_out_scale_b	ui-playback	output-stage method: scales/copies decoded rows (variant B); merged tail 0x65194 is a stream method	low	vtable 0xfd74c
+651b0	jpegsrc_parse_header	ui-playback	reads the JPEG/EXIF header from the attached source (+0x1b8) and parses it (0x8c870)	low	virtual read then 0x8c870
+651e8	exif_read_datetime	image-file	reads EXIF fields (date/time etc.) from a parsed file into a record, formatting numbers with "%d"	low	sprintf, table 0xe9300; callers 0x4bfc0, 0x6352c
+6533c	exif_ifd_reader_ctor	image-file	constructor of the EXIF/TIFF IFD reader sub-object (vtable 0xfd788, base 0x8d1e0)	low	ran
+65360	jpeg_file_reader_ctor_dup	image-file	second copy of the JPEG/EXIF file reader constructor	low	identical to 0x653a0
+653a0	jpeg_file_reader_ctor	image-file	constructor of the JPEG/EXIF file reader (vtable 0xfd768, 128 KB buffer) with data source at +0x1b8	medium	ran; 6 derived ctors
+653e0	jpeg_reader_sub_ctor	image-file	constructor of a JPEG reader variant with an embedded subrange source (vtable 0xfd7b4, 0x6605c)	low	ran; callers 0x7fe34/0x800a0
+65410	jpeg_reader_sub_ctor_dup	image-file	second copy of the subrange JPEG reader constructor	low	identical
+65440	jpeg_reader_mem_ctor	image-file	constructor of a JPEG reader variant with a memory source (vtable 0xfca6c, 0x6601c)	low	caller 0x4bfc0
+65470	jpeg_reader_mem_ctor_dup	image-file	second copy of the memory-source JPEG reader constructor	low	identical
+654a0	jpeg_reader_file_ctor	image-file	constructor of a JPEG reader variant with a file source (vtable 0xfbda8, 0x65fdc)	low	ran; callers jpegsrc_ctor, 0x7e044
+654d0	jpeg_reader_file_ctor_dup	image-file	second copy of the file-source JPEG reader constructor	low	identical
+65500	exif_reader_parse_ifds	image-file	parses IFD0/EXIF/thumbnail entries of a file into the reader (0x8b928/0x8bef4)	low	refs 0x66974,0x66898
+655d0	jpeg_reader_parse_header	image-file	reads the header block via the source (+0x1b8) and parses it (0x8c870)	low	duplicate of 0x651b0 for another vtable
+6560a	exif_vmethod_return0	image-file	virtual method returning 0; merged tail 0x65618 reads a LUTS archive entry size via 0x73680	low	vtable 0xfd7f8
+65654	exif_fill_jpeg_tags	image-file	fills EXIF tags of a JPEG (exposure, ISO, lens, dates, ImageUniqueID "%032x")	medium	string "%032x"; many tag setters 0x8c5xx
+65904	exif_set_make_model_software	image-file	sets TIFF tags 0x10f Make "Leica Camera AG", 0x110 Model and 0x131 Software "1.216"	high	tag ids and strings
+65954	exif_ifd_builder_ctor	image-file	constructor of the EXIF IFD builder (vtable 0xfd7e8, tag table 0xe971c)	medium	base 0x8d3e0
+65990	jpeg_exif_writer_ctor	image-file	constructor of the JPEG+EXIF writer (vtable 0xfd7d4) with embedded IFD builder	medium	callers imgw_jpeg_begin 0x39a9c, 0x7e450
+659b8	jpeg_exif_writer_ctor_dup	image-file	second copy of the JPEG+EXIF writer constructor	medium	identical
+659e0	exif_ifd_builder_ctor_dup	image-file	second copy of the EXIF IFD builder constructor	medium	identical to 0x65954
+65a1c	tiff_rational_init_8_65536	image-file	initialises a rational/version pair to {8, 0x10000}	low	tiny init
+65a34	table_interp_ebfcc	misc	piecewise interpolation in table 0xebfcc with sextant breakpoints (0x2aaa/0x6aaa/0x9555/0xd555)	low	caller brm_blackref_needed 0x381f4
+65af0	ev_table_entry	capture	clamps a 16.16 exposure value to [-10,+13] EV and returns the matching 20-byte entry of table 0xe9320	low	clamp and table index; 4 callers
+65b2c	dng_fill_ifd_fields	image-file	fills DNG IFD values (version 0x02010100, geometry, black/white levels) from the capture record	low	caller 0x5a7f8
+65c98	dng_writer_init	image-file	DNG/TIFF writer virtual init: base init, defaults, tag table 0xf752c	low	vtable 0xfd818 slot 2; ran
+65d08	exposure_compute_params	capture	computes per-shot exposure parameters from the EV table (0x65af0) into globals 0x256b5c..	low	caller 0x37514; /3 constant
+65e18	static_init_65e18	cxx-runtime	static constructor (in .ctors list) calling 0x65dd8	medium	.ctors table 0xff690
+65e2c	exif_map_flash	image-file	maps the flash-fired flag to the EXIF Flash value (0/1)	medium	tiny mapper used by EXIF fillers 0x65654/0x679c4
+65e40	exif_map_light_source	image-file	maps the white-balance setting (+0x94, 0..9 via jump table 0xe96cc) to an EXIF LightSource code	medium	returns 3, 0xff, 0xb...
+65e88	exif_map_contrast	image-file	maps a 5-step setting (0,1 -> 1; 3,4 -> 2; else 0) to the EXIF Contrast value	low	identical mappers 0x65eb4/0x65ef4
+65eb4	exif_map_saturation	image-file	maps a 5-step setting to the EXIF Saturation value	low	identical to 0x65e88
+65ee0	exif_map_color_space	image-file	maps the colour-space setting to EXIF ColorSpace (1 sRGB, 0xffff uncalibrated/AdobeRGB)	medium	returns 1 or 0xffff
+65ef4	exif_map_sharpness	image-file	maps a 5-step setting to the EXIF Sharpness value	low	identical to 0x65e88
+65f20	exif_map_exposure_program	image-file	maps the exposure mode (0 auto,1 manual,2 ...) to EXIF ExposureProgram (2/1/3)	medium	0->2,1->1,2->3
+65f50	exif_map_exposure_mode	image-file	returns EXIF ExposureMode 2 (bracketing) when the mode is 1, else 0	low	1->2 else 0
+65f64	exif_map_metering	image-file	returns EXIF metering code 2 when field +0x10c is 1, else 1	low	tiny mapper
+65f7c	datasrc_base_ctor	image-file	constructor of the abstract image data source (vtable 0xfbdc8); merged second copy at 0x65f9c	medium	4 derived ctors
+65fbc	filesrc_ctor_dup	image-file	second copy of the file data source constructor	low	identical to 0x65fdc
+65fdc	filesrc_ctor	image-file	constructor of the file data source (vtable 0xfd864: open by name with cache, fseek/fread)	medium	ran; vtable methods 0x6642c/0x663a4
+65ffc	memsrc_ctor	image-file	constructor of the cached-buffer data source (vtable 0xfd84c)	low	ran; methods 0x660a4/0x6631c
+6601c	memsrc_ctor_dup	image-file	second copy of the cached-buffer data source constructor	low	identical
+6603c	subsrc_ctor_dup	image-file	second copy of the derived cached-buffer source constructor	low	identical to 0x6605c
+6605c	subsrc_ctor	image-file	constructor of the derived cached-buffer data source (vtable 0xfd834)	low	ran
+6607c	filecache_close_file	fs	closes the file handle held by a 128 KB file cache (+0x20080) if open	medium	fclose 0xa7a0c
+660a4	filecache_attach	fs	under the cache lock closes the current file and records a new handle/offset in the cache	low	memsrc open method
+660ec	filecache_close_all	fs	walks the list of file caches [0x256b74] and closes their files (used on card mount/unmount)	medium	callers card_unmount 0x388d0, card_mount 0x38980
+66158	filecache_b_dtor_thunk	fs	destructor thunk for file cache 0x276c18	medium	atexit-registered
+6616c	filecache_a_dtor_thunk	fs	destructor thunk for file cache 0x256b78; merged tail 0x66180 unlocks a cache	medium	atexit-registered
+66194	filecache_ctor	fs	constructor of a 128 KB file cache: init mutex and fields, link into the cache list under scheduler lock	medium	list head 0x256b74
+66250	filecache_static_init	fs	static constructor: builds the two file caches 0x256b78/0x276c18 and registers their destructors	high	.ctors entry; calls 0x66194, atexit 0x2da80
+662c0	subsrc_open	image-file	derived cached source open: attaches the current global file (0xe2f88 path) to the cache	low	vtable 0xfd834 slot 2
+6631c	memsrc_read	image-file	cached source read: copies a block via the DMA copy helper 0x911e8, errors -30000/-30002	low	vtable 0xfd84c slot 3
+663a4	filesrc_read	image-file	file data source read: fseek + fread under the cache lock, errors -30000..-30002	medium	fseek 0xa7710, fread 0xa81cc
+6642c	filesrc_open	image-file	file data source open: reuses the cached handle when the name matches, else fopen "rb" and gets size	medium	strcmp 0xbb224, fopen "rb"
+664e8	fbl_post_sem	ui-playback	FileBlockLoader: posts the block-ready semaphore	low	calls 0xbfb08
+66504	fbl_block_done	ui-playback	FileBlockLoader: marks a block done and signals the consumer	low	flag set 0xbfad8
+66558	fbl_wait_flags	ui-playback	FileBlockLoader: waits for its event flags with timeout	low	flag wait 0xbfa7c
+665bc	fbl_ctor_dup	ui-playback	second copy of the FileBlockLoader thread constructor	medium	string "FileBlockLoader"
+66650	fbl_start	ui-playback	FileBlockLoader: starts reading a file range into the block ring (file, offset, size, buffers)	medium	callers dngprev_src_load, jpegsrc_load
+666cc	fbl_thread_main	ui-playback	FileBlockLoader thread main loop: freads blocks into the ring and signals the decoder	medium	vtable 0xfd87c slot 3; fread 0xa81cc
+667a4	fbl_stop	ui-playback	FileBlockLoader: stops the current load and waits until idle	low	callers dngprev_src_abort, jpegsrc_abort
+66804	fbl_ctor	ui-playback	constructor of the "FileBlockLoader" thread object (vtable 0xfd87c, 16 KB stack)	high	string "FileBlockLoader"; ran
+66898	dng_read_leica_tags_340x	image-file	reads Leica maker-note tags 0x340b/0x340c from a parsed file into a record	low	tiff_read_tag_set
+66924	tiffrd_ctor	image-file	constructor of a TIFF reader object (vtable 0xfbde0, base 0x8b680)	medium	ran
+6694c	tiffrd_ctor_dup	image-file	second copy of the TIFF reader constructor	medium	identical
+66974	makernote_read_30xx	image-file	reads Leica maker-note tags 0x3001..0x3038 (shot info, lens) from a file	medium	tag ids 0x3032/0x3034/0x3036/0x3038
+66bdc	makernote_static_init	cxx-runtime	static constructor (.ctors) for the maker-note module; merged tail writes maker-note tags 0x3402..0x340d	medium	.ctors entry; ifd_add_* calls
+66cfc	makernote_write_31xx	image-file	writes maker-note ASCII tags 0x3103..0x310d (serial numbers, firmware "1.216", component versions)	medium	ifd_add_ascii with tag ids
+66e20	makernote_build_id_strings	image-file	builds the camera/board serial and component version strings (FPGA via "fpgapio") used in maker notes	medium	string "fpgapio"; calls 0x71114, 0x713c4
+66f24	makernote_write_ids	image-file	builds the ID strings (0x66e20) and writes the maker-note IFD	low	calls 0x66e20, ifd_write_a
+66f94	makernote_ifd_ctor	image-file	constructor of the maker-note IFD writer (vtable 0xfc0bc, base ifd_base_ctor)	medium	ran
+66fd0	makernote_write_shot_tags	image-file	writes maker-note shot tags (exposure, lens, white balance...) into the IFD	low	ifd_add_* calls
+671c4	makernote_write_39xx	image-file	writes Leica tags 0x3901..0x3904 (raw format/geometry) into an IFD	medium	tag ids 0x3901..0x3904
+672cc	dng_reader_ctor	image-file	constructor of the DNG/TIFF IFD reader (vtable 0xfd8ac, tag table 0xe9774) with embedded TIFF reader	medium	ran; 6 callers
+67308	dng_reader_parse	image-file	parses IFD0/sub-IFDs of a DNG and reads its tag set into the reader	low	vtable 0xfd8ac
+674a0	dng_reader_read_raw_info	image-file	reads DNG raw-image tags (Orientation, AsShotNeutral 0xc628, Linearization 0xc618, CFAPattern, BlackLevel)	medium	tag ids
+676e4	dng_write_subifds	image-file	writes the DNG sub-IFDs (with LUTS data via 0x7377c)	low	vtable 0xfd8f0; dng_sub_write_ifd
+677c4	dng_writer_ctor_dup	image-file	second copy of the DNG file writer object constructor	low	identical to 0x67820
+67820	dng_writer_ctor	image-file	constructor of the DNG file writer object (vtable 0xfd8e0, tag tables 0xe978c/0xe97d4) with maker-note IFD	medium	callers imgw_dng_ctor 0x39614, imgw_raw_ctor
+6787c	dng_write_ifd0_tags	image-file	writes IFD0 tags of a DNG (Make "Leica Camera AG", Model, Software "1.216", maker-note IDs)	medium	strings; ifd_add_ascii
+679c4	dng_write_exif_tags	image-file	writes the EXIF tags of a DNG (exposure, ISO, flash, WB, ImageUniqueID "%032x")	medium	uses exif_map_* helpers
+67c10	tiffstream_read_header	image-file	reads the TIFF header via the stream and copies 60 words of state	low	tiff_stream_method_c
+67c44	tiffstream_fill	image-file	reads more data from the attached source (+0x12c) into the TIFF stream	low	tiff_stream_method_d
+67c7c	tiffstream_src_ctor_dup	image-file	second copy of the source-backed TIFF stream constructor	low	identical to 0x67cb0
+67cb0	tiffstream_src_ctor	image-file	constructor of a TIFF input stream backed by a data source (vtable 0xfd91c, 128 KB)	medium	ran; 6 callers
+67ce4	afe_set_power_mode	sensor	AD9972 AFE virtual method: sets power state 0 (on) or 3 (standby) with a per-user reference mask (+0xe0)	medium	vtable 0xfd940 last slot; ran
+67d5c	afe_write_table_reg	sensor	writes AFE register/value pair number n from table 0x2adf38 (8-byte entries)	medium	calls adcspi write 0x8fc80
+67d84	afe_set_reg1_bit2	sensor	read-modify-write of AFE register 1 bit 2 (enable/disable a function)	low	reg read 0x8fa08, write 0x8fc80
+67df0	afe_apply_iso_gains	sensor	programs the AFE CDS/VGA gain and offset for an ISO index and channel from calibration (0x70c6c)	medium	calls ccd iso gain getter 0x70c6c, 0x8fcc8
+67edc	afe_read_reg	sensor	reads one AFE register through the adcspi base (0x8f9e4)	medium	caller ptpsvc_afe_read_regs
+67f14	afe_write_reg_67f14	sensor	writes one AFE register through the adcspi base (0x8fc04)	medium	caller ptpsvc_afe_apply_regs
+67f50	afe_init	sensor	AD9972 AFE virtual init: resets and programs the default registers, checks readback	medium	vtable 0xfd940 slot 5; ran
+68008	afe_load_config	sensor	initialises the CCD/AFE: FPGA clock bit (0x68620), loads the AFE register table from LUTS (0x7377c) and pulses FPGA reg 1	medium	callers 0x366f8, shell_cmd_ccdinit 0x7b1bc
+680cc	afe_ctor	sensor	constructor of the "ad9972" AFE device on the adcspi bus (vtable 0xfd93c)	high	string "ad9972"; ran
+68120	afe_ctor_dup	sensor	second copy of the ad9972 AFE constructor	high	identical
+68174	fpga_power_release	fpga	drops a power/clock reference of the FPGA object and powers it down when unused	low	refcount +0x42fc; vtable 0xfd984
+681cc	fpga_read_counter32	fpga	reads FPGA registers 0xd:0xc as a 32-bit value	medium	fpga_reg_read 0x69d38 twice
+68200	fpga_get_version	fpga	reads FPGA register 0 and returns its high byte (FPGA version)	medium	callers makernote_build_id_strings, 0x4531c
+6821c	fpga_load_lut_2k	fpga	writes a 2048-word table into FPGA register 0xf (dual-output correction LUT)	medium	fpga_reg_write_burst 0x69d78 with 0x800; callers dualout_corr_*
+68268	fpga_reg1b_unref	fpga	decrements a use count and clears FPGA reg 0x1b when it reaches 0 in state 3	low	+0x4300 counter
+682c0	fpga_reg1b_ref	fpga	increments a use count and sets FPGA reg 0x1b=1 on the first user in state 3	low	+0x4300 counter; caller 0x6ce48
+6831c	fpga_pulse_reg1	fpga	writes 0x20 to FPGA register 1	low	tail call 0x69cf8
+6832c	fpga_read_info_block	fpga	reads a 64-byte information block from FPGA register 0 into +0x4274; merged tail 0x683b0 sets a channel bit in reg 0x12	low	loop of 64 reads
+683dc	fpga_clear_regs_6_7	fpga	writes 0 to FPGA registers 6 and 7	low	caller 0x35330
+68400	fpga_set_timing_regs	fpga	programs FPGA registers 0x10/0x11/0x13 from readout-mode bytes of a settings record	low	bytes +0x38..+0x3f
+68488	fpga_setup_readout	fpga	configures a sensor readout: timing regs, window regs 6..9, mode reg 2, start reg 1	medium	register writes 1,2,6..9; ran
+684fc	fpga_set_crop_window	fpga	programs crop/window registers 0x1c..0x1f and mode bits in regs 0x34/5	low	register ids
+685ac	fpga_set_reg13_bit8	fpga	sets bit 0x100 in FPGA register 0x13	low	fpga_reg_set_bits 0x69dcc
+685c4	fpga_set_sensor_clock	fpga	switches bit 0x200 of FPGA register 2 together with a GPIO virtual call (on/off)	low	ran
+68620	fpga_set_reg2_bit8	fpga	sets or clears bit 0x100 of FPGA register 2	low	ran; caller afe_load_config
+68648	fpga_irq_mask_bit	fpga	enables or disables FPGA interrupt source n (allowed mask 0x22d) in register 0xa	medium	mask 0x22d
+68688	fpga_set_irq_handler	fpga	stores a handler/argument pair for FPGA interrupt source n (+0x4304) under scheduler lock	medium	ran
+686b8	fpga_attach_irq	fpga	registers an FPGA interrupt handler, enables the source and acknowledges pending status	medium	calls 0x68688,0x68648
+68760	fpga_irq_dispatch	fpga	FPGA interrupt service: reads status, calls registered handlers per source, else forwards to the camera parameter object	medium	loop over mask 0x22d; 0x35eb4
+687e0	fpga_wait_ready_pin	fpga	polls a PORTG input until the FPGA ready/done state is reached or times out	low	MMR 0xffc01580
+6886c	fpga_power_request	fpga	takes a power/clock reference on the FPGA object, waiting on its condition when busy	low	refcount +0x42fc, 0x81a2c
+68910	fpga_get_info	fpga	reads the FPGA info block (0x6832c) and copies it to the caller, checking validity	low	memcpy 64 bytes
+68960	fpga_init	fpga	FPGA object init: base init (0x69f2c), clears handler table, masks interrupts (reg 0xa)	medium	ran
+689a8	fpga_ctor	fpga	constructor of the FPGA control object (fpgapio base 0x6a1c4, vtables 0xfd964/0xfd9a8/0xfd9d8)	medium	ran
+689fc	fpga_ctor_dup	fpga	second copy of the FPGA control object constructor	medium	identical
+68a50	beep_stop	beeper	stop the tone	high	emulator
+68a74	beep_start	beeper	start a tone: timer 0 PWM, PB8 to timer function, PE8 volume	high	emulator
+68b30	beeper_ctor	beeper	constructor of the "beeper" thread/device object (vtable 0xfd9fc): mutex, GP timer 0, PB8/PE8 pin setup	high	string "beeper"; timer ctor 0x903cc; ran
+68c40	beeper_ctor_dup	beeper	second copy of the beeper constructor	high	identical
+68d50	beep_sequence	beeper	play a sequence of tones	high	ledger
+68da4	beep_task	beeper	beeper task: queue of {freq, duration, volume}	high	ledger
+68df4	beeper_thread_main	beeper	beeper thread loop: waits for queued tones, plays each with beep_start, times it with gptimer_start, then beep_stop	high	vtable 0xfda00 slot 3; calls 0x68a74/0x900f8/0x68a50
+68e94	bf561_get_boot_desc	bf561-comm	copies the 5-word boot descriptor of the selected BF561 (table 0xe9824: bf0/bf1, map, pins)	medium	table 0xe9824 stride 24
+68ecc	bf561_boot_send4	bf561-comm	sends 4 bytes of the boot stream over SPI and advances the pointer	medium	spi_transfer len 4
+68ee8	bf561_boot_send_block	bf561-comm	sends one LDR boot block (10-byte header + payload) to a BF561 over SPI, waiting for HWAIT	medium	parses block header bytes 4..9
+68f58	bf561_boot_wait_hwait	bf561-comm	waits (500 ms steps) for the BF561 HWAIT/ready GPIO on port A before sending more boot data	medium	PORTA pin from table 0xe9824; prints on timeout
+68ffc	bf561_boot_stream	bf561-comm	streams a complete BF561 LDR boot image block by block over SPI	medium	calls 0x68ee8/0x68f58/0x68ecc
+6904c	bf561_find_image	bf561-comm	looks up the BF561 program entry (bf0/bf1) in the "bf.ar" flash archive and returns pointer/size	high	string "bf.ar"; PWAD find 0x827e4
+690c0	bf561_find_map	bf561-comm	looks up the BF561 symbol map (bf0.map/bf1.map) in "bf.ar"	medium	string "bf.ar"; map names in table 0xe9824
+69148	bf561_addr_to_symbol	bf561-comm	returns the name of the BF561 function containing an address from its .map, or "unknown"	medium	string "unknown"; 32-byte map records
+691a8	bf561_spi_boot	bf561-comm	boots one BF561 over SPI ("bfSpi" device): reset via port A, loads bf0/bf1 from bf.ar and streams it	high	string "bfSpi"; spidev_ctor, bf561_find_image
+692e0	bf561_boot_if_needed	bf561-comm	checks a BF561's state and (re)boots it over SPI when required	medium	caller 0x6cdd0; calls 0x691a8
+6935c	bf561_ready_dsr	bf561-comm	DSR of the BF561 ready interrupt: sets the event flag	low	flag set; ptr stored by 0x69388
+69378	bf561_ready_isr	bf561-comm	ISR of the BF561 ready interrupt: masks the interrupt and requests the DSR	low	returns 3
+69388	bf561_irq_ctor	bf561-comm	constructor of the per-BF561 ready-interrupt device (name from table 0xe9824, vtable 0xfda50)	medium	irqobj_ctor with 0x69378/0x6935c; ran
+6941c	bf561_irq_ctor_dup	bf561-comm	second copy of the BF561 ready-interrupt device constructor	medium	identical
+694b0	bfcmd_transact	bf561-comm	sends a command packet to a BF561 over SPORT DMA and receives/validates the answer (size, checksum, answer code)	high	strings "CS = %2.2Xh, Expected", "Answer = ..."; 13 callers
+696bc	bfcmd_dsr	bf561-comm	DSR of the bfcmd SPORT interrupt: sets the event flag	low	flag set
+696cc	bfcmd_isr	bf561-comm	ISR of the bfcmd SPORT interrupt: acknowledges and requests the DSR	low	returns 3
+696dc	bfcmd_ctor	bf561-comm	constructor of the BF561 command channels "bfcmd0"/"bfcmd1" (SPORT interrupts, L2 buffers 0xfeb04000/0xfeb04040)	high	strings bfcmd0/bfcmd1; ran
+697dc	bfcmd_ctor_dup	bf561-comm	second copy of the bfcmd channel constructor	high	identical
+698f0	sdswitch_notify	ui-core	sends the current bottom-cover/SD switch state as message 0x2725 to the UI and waits	low	msg_send_wait 0x80b5c, msg 0x2725
+69950	sdswitch_irq_rearm	ui-core	re-enables the sdswitch GPIO interrupt	low	irqobj_unmask
+6996c	sdswitch_ctor	ui-core	constructor of the "sdswitch" thread (bottom-cover/card-door switch on port A with interrupt)	high	string "sdswitch"; callers cardstate_ctor
+69a28	sdswitch_ctor_dup	ui-core	second copy of the sdswitch constructor	high	identical
+69ae4	sdswitch_thread_main	ui-core	sdswitch thread: debounces the port A switch and posts message 0x2725 with its state	medium	PORTA reads; msg_post 0x80c38
+69c1c	sdswitch_poll	ui-core	reads and debounces the sdswitch pin (variant without message)	low	PORTA read
+69ca4	nop_69ca4	misc	empty function	low	4 insns
+69cb0	gpiodev_ctor_dup	hal	second copy of a small GPIO device constructor (vtable 0xfdaf8)	low	identical to 0x69cd4
+69cd4	gpiodev_ctor	hal	constructor of a small named device on the devbase (vtable 0xfdaf8), used by lcd and 0xb2ff8	low	ran
+69cf8	fpga_reg_write	fpga	writes a 16-bit FPGA register (0x24000000 + 2*reg) under the device lock	high	address 0x24000000; 13 callers
+69d38	fpga_reg_read	fpga	reads a 16-bit FPGA register (0x24000000 + 2*reg) under the device lock	high	address 0x24000000
+69d78	fpga_reg_write_burst	fpga	writes a buffer of 16-bit words to one FPGA register	high	loop on same address
+69dcc	fpga_reg_set_bits	fpga	read-modify-write: sets bits in an FPGA register	high	read then write
+69e20	fpga_reg_clear_bits	fpga	read-modify-write: clears bits in an FPGA register	high	read then write
+69e90	fpga_wait_event	fpga	waits up to a timeout for the FPGA event flag 0x296d24; returns -18 on timeout	medium	flag wait
+69ed0	fpga_wait_event_dup	fpga	second copy of fpga_wait_event	medium	identical
+69f10	fpga_signal_event	fpga	sets bit 2 of the FPGA event flag 0x296d24	medium	flag set
+69f2c	fpgapio_init	fpga	fpgapio init: sets the event flag and attaches the FPGA interrupt; merged tail 0x69f60 sets the object's flag +0x426c	medium	irqobj_attach
+69f74	fpga_load_bitstream	fpga	"fpgaload": configures the Spartan-3A from the "fpga" flash partition over SPI (PROG_B on PA13/PG, wait DONE)	high	strings "fpgaload","fpga"; spi_transfer
+6a100	fpgapio_ctor_dup	fpga	second copy of the "fpgapio" device constructor	high	identical to 0x6a1c4
+6a1c4	fpgapio_ctor	fpga	constructor of the "fpgapio" device (FPGA register window, interrupt object, event flag)	high	string "fpgapio"; ran
+6a28c	nop_6a28c	misc	empty function	low	4 insns
+6a298	fb_set_display_addr	drv-lcd	stores a framebuffer address into the attached display object (+0x38 -> +0x34)	low	callers info screen 0x4f8f8.., shell slideshow
+6a2ac	fb_set_field_4040	drv-lcd	framebuffer device: sets field +0x4040 and clears +0x4048 under lock	low	locking pattern
+6a2d8	fb_get_info	drv-lcd	framebuffer device: returns magic 0xeeee4321 and the framebuffer address	medium	constant 0xeeee4321; callers shell ps/stb
+6a300	fb_flush	drv-lcd	framebuffer device: pushes the framebuffer to the attached display (vtbl+0x1c) if enabled	medium	ran
+6a340	fb_flush_now	drv-lcd	framebuffer device: unconditionally pushes the framebuffer to the display	low	vtbl+0x1c
+6a37c	fb_attach_display	drv-lcd	attaches a display output object and applies the stored mode/brightness/contrast to it	medium	ran; vtbl 0x14/0x2c/0x30
+6a3e4	fb_set_brightness	drv-lcd	stores brightness (+0x4049) and forwards it to the display (vtbl+0x2c)	medium	caller 0x76cb4
+6a430	fb_set_contrast	drv-lcd	stores the second display level (+0x404a) and forwards it (vtbl+0x30)	low	twin of fb_set_brightness
+6a47c	fb_get_display_state	drv-lcd	queries the attached display (vtbl+0x34)	low	indirect call
+6a4b4	fb_set_mode	drv-lcd	stores the display mode/power (+0x30) and forwards it (vtbl+0x14)	low	vtable 0xfdbd8
+6a4f4	fb_ctor	drv-lcd	constructor of the "fb" framebuffer device (320x240x3 buffer at 0x9fe400, cleared)	high	string "fb"; memset 0x38400
+6a55c	fb_ctor_dup	drv-lcd	second copy of the framebuffer constructor	high	identical
+6a5c4	keypad_is_idle	controller	returns 1 when field +0x4230 of the keypad object is 0	low	caller keypad thread 0x6a9f4
+6a5d8	sd_led_set	hal	turns the SD-card access LED (port G pin 13) on or off	medium	PORTG set/clear 0x2000; callers keypad init, sdled, shell beep
+6a60c	keypad_flush_pending_a	controller	scans the key event table 0x103de0 for a pending entry matching (code,state) and sends its release via vtbl+0x2c	low	table 0x103de0, 12-byte entries
+6a654	keypad_flush_pending_b	controller	second scan of the key event table (other event kind) dispatching through the keypad vtable	low	twin of 0x6a60c
+6a69c	keypad_emit_wheel_steps	controller	emits n press/release pairs of the thumbwheel up/down key codes (0x103e84) for a wheel delta	medium	loop calling vtbl+0x28/+0x2c
+6a6f8	keypad_keyobjs_dtor	controller	static destructor: destroys the 8 key/interrupt objects at 0x296d34..0x296f34	low	reverse loop of 0x40-byte objects
+6a738	keypad_keyobjs_init	controller	static-init body: constructs 8 key interrupt objects (0x296d34.., ISR 0x6aaec) and registers their destructor	medium	irqobj_ctor, atexit 0x2da80
+6a858	keypad_static_init	controller	.ctors entry for the keypad module; merged tails 0x6a86c/0x6a884/0x6a8a8 post key repeat/release/press to the UI and keep the pressed count	high	calls ui_post_key_repeat/release/press 0x401d4/0x407b8/0x40770
+6a8cc	keypad_scan_matrix	controller	scans the rear-button matrix on port A/E (drive rows, read columns), debounces and reports changes	medium	PORTA/PORTE MMR; ran
+6a9f4	keypad_thread_main	controller	keypad thread: handles KPAD interrupts, thumbwheel (port J/E) and key matrix scanning, posting key events	medium	KPAD regs 0xffc04208/0xffc04214; ran
+6ac98	keypad_init_hw	controller	keypad virtual init: configures KPAD controller, port A/E/J pins and interrupts	medium	vtable 0xfdbf0 slot 5; KPAD 0xffc04204
+6aee0	keypad_start_thread	controller	starts the "keypad" thread (priority 8) of the keypad object	high	string "keypad"
+6af0c	keypad_ctor_dup	controller	second copy of the keypad device constructor	high	identical to 0x6af6c
+6af6c	keypad_ctor	controller	constructor of the "keypad" device/thread object (vtable 0xfdbf0)	high	string "keypad"; ran
+6afcc	nop_6afcc	misc	empty function (single RTS)	low	1 insn
+6afce	return0_6afce	misc	returns 0	low	tiny
+6afdc	lcd_set_level_stub	drv-lcd	LCD device method: locks, calls the empty hook 0x6afcc and unlocks; merged tails 0x6b008/0x6b024 return the current/indexed buffer address	low	vtable 0xfdc64
+6b038	nop_6b038	misc	empty function (single RTS)	low	callers 0x44fe4/0x46580
+6b03a	return0_6b03a	misc	returns 0	low	tiny
+6b048	lcd_panel_write_reg_6b048	drv-lcd	writes one LCD panel controller register over SPI (reg<<9 | value) with a debug print	medium	spi_xfer_byte_cs; table 0xe9898
+6b0c0	lcd_panel_set_brightness	drv-lcd	sets LCD panel brightness preset n: registers 0x25/0x23 from 5-entry tables 0xe9901/0xe98fc	medium	command words 0x4a00/0x4600
+6b14c	lcd_set_brightness_locked	drv-lcd	locked wrapper of lcd_panel_set_brightness	medium	vtable 0xfdc64
+6b17c	lcd_wait_event_6b17c	drv-lcd	unlocks and waits with timeout for LCD thread event bits	low	flag timed wait +0x42b8
+6b1d0	lcd_wait_event2	drv-lcd	waits with timeout for LCD thread event bits (no unlock)	low	flag timed wait
+6b210	lcd_set_power	drv-lcd	requests LCD power on/off from the lcdcomm thread and waits for completion	medium	flag set/wait +0x42b8
+6b29c	lcd_panel_type	drv-lcd	returns the LCD/board variant from the factory hardware ID (0x712f0)	low	calls factory_get_hw_id
+6b2bc	lcd_power_off	drv-lcd	turns the LCD off: panel sleep command 0x6000 over SPI, stops DMA12 and EPPI0, clears port J enable	medium	MMR 0xffc01c08/0xffc01020/0xffc015e0
+6b348	lcd_power_on	drv-lcd	turns the LCD on: timers for panel clocks, EPPI0 (0x28107e2e, 960 bytes/line) and DMA12 descriptors, panel init	medium	MMR 0xffc01000..0xffc01630
+6b5a8	lcdcomm_thread_main	drv-lcd	lcdcomm thread: waits for power requests and runs lcd_power_on/off	medium	vtable 0xfdc64 last slot
+6b638	lcd_copy_frame	drv-lcd	copies/converts the framebuffer into the EPPI video buffer	low	memcpy loop
+6b798	lcd_ctor_6b798	drv-lcd	constructor of the "lcd" device with its "lcdcomm" SPI panel interface and thread	high	strings "lcd","lcdcomm"; ran
+6b860	lcd_ctor_dup_6b860	drv-lcd	second copy of the lcd constructor	high	identical
+6b928	orientation_read	hal	reads the two orientation switches on port J (PJ9, PJ1) and returns 0/90/270-degree code (0,6,8...)	high	PORTJ bits 9 and 1; 4 callers
+6b974	orientation_show	debug-shell	device status method: prints "PSS0/PSS1" and the orientation (0/90/270/unknown)	high	strings
+6ba20	orientation_ctor	hal	constructor of the "orientation" device (vtable 0xfdcd0)	high	string "orientation"; ran
+6ba48	orientation_ctor_dup	hal	second copy of the orientation constructor	high	identical
+6ba70	rtc_cs_off	rtc	clear PJ8 (clock chip select)	high	ledger
+6baa0	rtc_cs_on	rtc	set PJ8 (clock chip select)	high	ledger
+6bae4	rtc_write_regs	rtc	writes a block of clock-chip registers over SPI2 with chip select PJ8	high	rtc_cs_on/off around spi_xfer_byte_cs
+6bb2c	rtc_set_time	rtc	converts a date/time to BCD (divide by 10) and writes it to the clock chip	high	constant 0xcccccccd; callers shell rtc, 0x52b6c, 0x5daf8
+6bd04	rtc_read_reg	rtc	reads one clock-chip register over SPI2	high	rtc_cs_on/off
+6bd3c	rtc_read_time	rtc	reads the clock-chip time registers and converts BCD to a date/time	high	7 callers; ran
+6be54	rtc_show	debug-shell	device status method: dumps the clock-chip registers as "[%2.2x] = %2.2x;"	high	string; vtable 0xfdcfc slot 4
+6beb4	rtc_ctor_6beb4	rtc	constructor of the "rtc" SPI2 device (vtable 0xfdcf4)	high	string "rtc"; spidev_ctor2 with bus 2
+6bf08	rtc_ctor_dup	rtc	second copy of the rtc constructor	high	identical
+6bf5c	bfif_wait_event	bf561-comm	waits (optionally with timeout) for bits of the bfif event flag (+0x4458); returns -18 on timeout	medium	14 callers
+6bfbc	bfif_signal_a	bf561-comm	sets a bit in the bfif event flag	low	flag set
+6bfe0	bfif_signal_b	bf561-comm	sets another bit in the bfif event flag	low	caller 0x6cdd0
+6c004	bfif_queue_archive	bf561-comm	queues an archive (LUTS data) for SPI transfer to the BF561s and wakes the bfif thread	medium	callers LUTS loaders 0x7377c/0x739d4
+6c074	bfif_signal_c	bf561-comm	sets a bfif event bit (used by the updatebody shell command)	low	caller 0x79440
+6c08c	bfif_cmd01	bf561-comm	sends BF561 command 1 with a 42-byte parameter block to both processors	low	cmd 1 via bfcmd_transact
+6c104	bfif_cmd08	bf561-comm	sends BF561 command 8 (end of archive transfer) to both processors	low	cmd 8; caller bfif thread
+6c170	bfif_cmd06	bf561-comm	sends BF561 command 6 (image transfer setup) to both processors	low	cmd 6; caller bf2x_setup_eppi 0x3b8a0
+6c1d4	bfif_cmd05	bf561-comm	sends BF561 command 5 (image transfer setup) to both processors	low	cmd 5; caller bf2x_setup_eppi
+6c238	bfif_cmd03_process	bf561-comm	sends BF561 command 3 (start processing / read image) to one or both processors	medium	cmd 3; callers acq_start_shot, shell bfread
+6c310	bfif_cmd0a_read	bf561-comm	sends BF561 command 0xa (read result data)	low	cmd 0xa; caller shell bfread
+6c398	bfif_cmd02_mem	bf561-comm	sends BF561 command 2: read/write BF561 memory (quad/word/byte, SDRAM)	high	cmd 2; callers shell bfsdram/bfwqm/bfrqm...
+6c428	bfif_cmd0b_timing	bf561-comm	sends BF561 command 0xb (timing statistics)	medium	cmd 0xb; caller shell bftiming
+6c46c	bfif_cmd00_version	bf561-comm	sends BF561 command 0 and returns the BF561 program version	medium	cmd 0; callers 0x6cd70, 0x6d5b4
+6c4dc	bfif_symbolize_addr	bf561-comm	wrapper: returns the BF561 symbol name for an address (0x69148)	medium	tail call
+6c508	bfif_cmd0c_render_spi	bf561-comm	sends BF561 command 0xc and reads the rendered preview region back over SPI ("bfSpi")	medium	cmd 0xc; spidev on table 0xe9824
+6c6f8	bfif_cmd07_send_archive	bf561-comm	sends BF561 command 7 and transfers a queued archive (LUTS) over SPI ("bfSpi")	medium	cmd 7; spi_transfer
+6c8a4	bfif_transfer_queued	bf561-comm	transfers the queued archive (0x6c6f8) and signals completion	low	calls 0x6c6f8, 0x6bfbc
+6c8fc	bfif_thread_main	bf561-comm	bfif thread loop: waits for requests, transfers archives (cmd 7) and finishes them (cmd 8)	medium	vtable 0xfdd2c slot 3
+6c940	bfif_dump_settings	bf561-comm	prints the BF561 processing settings block (format, resolution, WB, ISO, lens, Av/Bv/Tv...)	high	many field-name strings
+6ccac	bfif_cmd04_settings	bf561-comm	sends BF561 command 4 with the processing settings block	medium	cmd 4
+6cd1c	bfif_send_settings	bf561-comm	clears and sends a processing settings block (0x6ccac)	low	callers acqpool, unstored_setup_zoom, ptp
+6cd70	bfif_get_version_string	bf561-comm	formats the BF561 version (cmd 0) as text, "???" on error	medium	sprintf; callers service page, shell bfid
+6cdd0	bfif_on_ready	bf561-comm	secondary-base method: boots the BF561 if needed (0x692e0) and signals the bfif thread	low	vtable 0xfdd48 (this-adjust -0x41f8)
+6ce48	bfif_render_preview	bf561-comm	computes zoom/crop windows and asks both BF561s to render the captured image preview (cmd 0xc)	low	caller unstored_render 0x5bf90; FPGA reg1b ref
+6d0a0	bfif_send_capture_settings	bf561-comm	prints sensor geometry/stripe layout and settings, then sends command 4 to the BF561s	medium	strings "Sensor: Height/Width"; caller fsf_job_fill_fileinfo
+6d314	bfif_ctor_dup	bf561-comm	second copy of the "bfif" thread constructor	high	identical to 0x6d464
+6d464	bfif_ctor	bf561-comm	constructor of the "bfif" thread: BF561 ready interrupts (0x69388) and command channels (0x696dc)	high	string "bfif"; ran
+6d5b4	bfif_get_version_number	bf561-comm	gets the BF561 version text (cmd 0) and parses its numeric part	low	strtol 0xc8690; caller 0x5dcc8
+6d620	sdled_thread_main	hal	sdled thread: blinks the SD access LED while the activity flag is set	medium	vtable 0xfdd84 slot 3; calls sd_led_set
+6d654	sdled_off	hal	clears the SD-activity flag (stops the LED)	medium	8 callers (format, file save...)
+6d66c	sdled_on	hal	sets the SD-activity flag (starts the LED)	medium	9 callers
+6d684	sdled_ctor	hal	constructor of the "sdled" thread object	high	string "sdled"; ran
+6d6fc	sdled_ctor_dup	hal	second copy of the sdled constructor	high	identical
+6d774	xor_checksum8	controller	XOR checksum over a byte buffer; merged tail 0x6d79c forwards a transaction to vtbl+0x30	high	byte XOR loop
+6d7c0	bodyspi_drain_sem	controller	drains the controller request semaphore (+0x7c), printing "+" per pending count	low	semaphore trywait loop
+6d7ec	bodyspi_attach_irqs	controller	attaches the two controller handshake interrupts (+0x84, +0xc4)	medium	irqobj_attach x2
+6d828	bodyspi_req_dsr	controller	DSR of the controller request line: posts the request semaphore and unmasks	medium	semaphore post
+6d854	bodyspi_ready_dsr	controller	DSR of the controller ready line: sets the ready flag and unmasks	medium	flag set
+6d878	bodyspi_wait_ready	controller	waits with timeout for the controller ready flag (+0x70)	medium	flag timed wait
+6d8b0	bodyspi_send	controller	sends a buffer to the controller in 128-byte chunks, waiting for ready between chunks	medium	chunk 0x80; spi_transfer
+6d920	bodyspi_recv_v1	controller	receives a controller message (size, payload, XOR checksum) with German error messages	high	strings "Fehler: Timeout Size"...
+6da64	bodyspi_recv_v2	controller	receives a controller message with two size bytes and checksum, per SPI bus	high	strings "Fehler: Timeout Size1 on SPI %d"...
+6dbbc	bodyspi_transact	controller	controller transaction: sync, send request, read answer, retry on errors	high	strings "Fehler: Invalid Answer", "Sync Timeout"
+6dca0	bodyspi_transact_locked	controller	SPI device method: locks the bus and runs bodyspi_transact	medium	vtable 0xfddfc
+6dcf0	bodyspi_ctor_dup	controller	second copy of the controller SPI device constructor	medium	identical to 0x6dda8
+6dda8	bodyspi_ctor	controller	constructor of the top-cover controller SPI0 device: two handshake interrupts, flag, semaphore	medium	spidev_ctor2, irqobj_ctor with 0x6d828/0x6d854
+6de60	bfcmd_sport_init	bf561-comm	initialises SPORT0 and SPORT2 (clock/frame dividers, TX/RX control) for the BF561 command channels	high	MMR 0xffc00800.. and 0xffc02500..; ran
+6df50	bfcmd_sport_tx_dma_start	bf561-comm	sets up and starts the SPORT transmit DMA (DMA1 for BF561 #0, DMA19 for #1) for a command packet	high	MMR 0xffc00c40../0xffc01dc0..
+6e0c0	bfcmd_sport_rx_drain	bf561-comm	empties the SPORT0/SPORT2 receive FIFO	medium	reads SPORT RX 0xffc00818/0xffc02518
+6e0f4	bfcmd_sport_rx_dma_start	bf561-comm	sets up and starts the SPORT receive DMA (DMA0 / DMA18) for an answer packet	high	MMR 0xffc00c00../0xffc01d80..
+6e25c	xor_checksum8_b	bf561-comm	XOR checksum over a byte buffer (used by bfcmd_transact)	high	byte XOR loop; caller 0x694b0
+6e284	prom_get_size	sensor	returns the sensor-board EEPROM size, 0x40000 (256 KB)	medium	constant 1<<18; caller shell prom
+6e294	prom_deep_power_down	sensor	sends SPI flash command 0xB9 (deep power-down) to the sensor-board EEPROM	high	command byte 0xb9
+6e2cc	prom_read_signature	sensor	sends command 0xAB (release power-down / read electronic signature) and returns the signature byte	high	command 0xab + 4 bytes
+6e334	prom_check_signature	sensor	checks the EEPROM signature (via 0x6e2cc) before access	medium	callers write/read/test
+6e370	prom_write_enable	sensor	sends SPI flash command 0x06 (write enable) to the sensor-board EEPROM	high	command 0x06
+6e3a0	prom_sector_erase	sensor	sends command 0xD8 (sector erase) with a 24-bit address to the sensor-board EEPROM	high	command 0xd8; no direct callers
+6e3f8	prom_read_status	sensor	reads the EEPROM status register (command 0x05)	high	command 0x05
+6e43c	prom_wait_ready	sensor	polls the EEPROM status until WIP clears or a timeout expires	medium	calls 0x6e3f8 with cyg_current_time
+6e484	prom_chip_erase	sensor	erases the whole sensor-board EEPROM (write enable + command 0xC7 + wait); entry with prologue, body at 0x6e488	high	command 0xc7; callers 0x71e9c (factory data), shell prom, self-test
+6e488	prom_chip_erase_body	sensor	body of prom_chip_erase after the shared prologue	high	falls through from 0x6e484
+6e4e0	prom_page_program	sensor	programs one page (command 0x02 + 24-bit address + data) into the sensor-board EEPROM	high	command 0x02; spi_transfer
+6e544	prom_write	sensor	writes a buffer to the sensor-board EEPROM page by page (write enable, program, wait)	high	callers factory data 0x71e9c, shell prom, self-test
+6e5dc	prom_read	sensor	reads from the sensor-board EEPROM with fast read (command 0x0B); fills 0xAA on failure; merged tail 0x6e680 releases chip select PA9	high	command 0x0b; callers factory data 0x71d34, shell prom
+6e6b0	prom_cs_assert	sensor	acquires the SPI bus and asserts the EEPROM chip select GPIO	high	PORT clear on 0xffc014c0 base
+6e6e4	prom_show	debug-shell	device status method: prints status bits (WIP/WEL/BP0/BP1/SRWD) and, at debug level 1, runs a destructive erase/write/read-back test	high	strings "Write/Read Check", "succeeded"; calls prom_chip_erase/prom_write
+6e8b0	prom_ctor	sensor	constructor of the "prom" SPI device (sensor-board EEPROM, vtable 0xfde10)	high	string "prom"; ran
+6e904	prom_ctor_dup	sensor	second copy of the prom constructor	high	identical
+6e958	seccache_touch	fs	LRU update of the 4-entry sector cache: resets the age of the used slot and ages the others	medium	4 x 12-byte entries
+6e994	seccache_write_through	fs	updates cached 512-byte sectors (buffer 0x367ce0) that overlap a write	medium	memcpy 0x200 into cache
+6ea94	seccache_on_write	fs	global wrapper: write-through update of the sector cache object 0x296f74	low	no static callers
+6eac8	seccache_read	fs	reads sectors through the 4-entry LRU cache, calling the lower device read (+0x30) on a miss	medium	LRU loop; memcpy 0x200
+6ebfc	seccache_read_global	fs	global wrapper: cached read via object 0x296f74; merged tails 0x6ec34 (reset cache) and 0x6ec68 (static init body)	medium	ran
+6ec90	seccache_static_init	fs	.ctors entry: initialises the sector cache object 0x296f74	high	in .ctors list
+6ecc0	seccache_reset	fs	global wrapper: invalidates the sector cache	low	jumps to 0x6ec34
+6ecd8	sdh_delay	drv-sd	busy-wait delay loop (n*40 iterations) for the SD host	medium	countdown loop; 6 callers in SD driver
+6ecf4	sdh_clk_powersave_on	drv-sd	sets bit 9 (clock power-save) in SDH_CLK_CTL	high	MMR 0xffc03904 bitset 9
+6ed18	sdh_clk_powersave_off	drv-sd	clears bit 9 (clock power-save) in SDH_CLK_CTL	high	MMR 0xffc03904 mask 0xfdff
+6ed40	sdh_setup_data_dma	drv-sd	programs DMA22 and SDH_DATA_CTL/DATA_LGTH for a block read or write of the current request	high	MMR 0xffc01e80.., 0xffc03928/0xffc0392c
+6ee68	sdhw_get_max_read_burst	drv-sd	emFile MMC HW layer: maximum blocks per read burst (returns 127)	medium	returns 0x7f; merged tail 0x6ee6a
+6ee6a	sdhw_get_max_read_burst_tail	drv-sd	tail of sdhw_get_max_read_burst (returns 0x7f)	low	merged code
+6ee78	sdhw_get_max_write_burst	drv-sd	emFile MMC HW layer: maximum blocks per write burst (returns 127)	medium	returns 0x7f; merged tail 0x6ee7a
+6ee7a	sdhw_get_max_write_burst_tail	drv-sd	tail of sdhw_get_max_write_burst (returns 0x7f)	low	merged code
+6ee88	sdhw_set_response_timeout	drv-sd	emFile MMC HW layer: set response timeout (no-op)	medium	empty body; merged tail 0x6ee8c
+6ee8c	sdhw_set_response_timeout_tail	drv-sd	tail of the empty set-response-timeout hook	low	merged code
+6ee98	sdhw_set_read_data_timeout	drv-sd	emFile MMC HW layer: writes the data timeout to SDH_DATA_TIMER	high	MMR 0xffc03924
+6eeb0	sdhw_set_block_len	drv-sd	emFile MMC HW layer: stores the block length in the request state 0x296fac	medium	[0x296fac+8]
+6eec8	sdhw_set_num_blocks	drv-sd	emFile MMC HW layer: stores the block count in the request state 0x296fac	medium	[0x296fac+4]
+6eee0	sdhw_delay_ms	drv-sd	emFile MMC HW layer: delay of n milliseconds via sdh_delay	medium	n*31*.. scaling
+6eefc	sdhw_is_present	drv-sd	emFile MMC HW layer: card present check (always 1)	medium	returns 1; merged tail 0x6eefe
+6eefe	sdhw_is_present_tail	drv-sd	tail of sdhw_is_present (returns 1)	low	merged code
+6ef0c	sdhw_is_write_protected	drv-sd	emFile MMC HW layer: write-protect check (always 0)	medium	returns 0; merged tail 0x6ef0e
+6ef0e	sdhw_is_write_protected_tail	drv-sd	tail of sdhw_is_write_protected (returns 0)	low	merged code
+6ef1c	sdhw_set_data_pointer	drv-sd	emFile MMC HW layer: stores the data buffer pointer in the request state	medium	[0x296fac]
+6ef30	sdhw_access_end	drv-sd	marks the end of an SD hardware access (clears busy, wakes waiters via 0x70744)	medium	jump to 0x70744
+6ef3c	sdhw_access_begin	drv-sd	waits until SD access is allowed and marks the hardware busy (0x70764)	medium	jump to 0x70764
+6ef48	sdhw_get_response	drv-sd	emFile MMC HW layer: reads the command response from SDH_RESP_CMD/RESPONSE0..3 into the buffer	high	MMR 0xffc03910; byte-swaps
+6efc0	sdh_wait_irq	drv-sd	enables the SDH status interrupts (MASK1) and waits for completion	medium	MMR 0xffc03940/0xffc03938
+6f03c	sdhw_read_data	drv-sd	emFile MMC HW layer: starts the read DMA and waits for completion, printing "R Status=%lx" on error	high	string; MMR 0xffc03934
+6f154	sdhw_set_max_speed	drv-sd	emFile MMC HW layer: computes the SDH clock divider for a requested kHz and returns the real speed	high	MMR 0xffc03904; divisions
+6f1ec	sdhw_init	drv-sd	emFile MMC HW layer init: port C/G pin muxing, SDH power-up, interrupts (0x708a8), card power	high	PORTC_FER 0x3f00, MMR 0xffc03900
+6f2f0	sdh_card_power_cycle	drv-sd	switches the SD pins to GPIO, drives them low and toggles card power (port C/G)	low	PORTC/PORTG; not run
+6f380	sdhw_send_cmd	drv-sd	emFile MMC HW layer: issues an SD command (ARGUMENT/COMMAND) and waits for the response/status	high	MMR 0xffc03908/0xffc0390c/0xffc03934
+6f574	sdhw_write_data	drv-sd	emFile MMC HW layer: starts the write DMA and waits for completion, printing "W Status=%x" on error	high	string; MMR 0xffc03934
+6f6a0	mmc_get_bits	drv-sd	extracts a bit field from a big-endian register image (CSD/CID)	high	bit extraction loop
+6f6ec	mmc_get_csd_bits	drv-sd	extracts a CSD bit field (16-byte register); merged tail 0x6f700 returns the device count 0x296fec	medium	calls 0x6f6a0 with 16
+6f714	mmc_get_driver_name	drv-sd	returns the emFile driver name "mmc"	high	string "mmc"
+6f728	mmc_allow_4bit_mode	drv-sd	FS_MMC_CM_Allow4bitMode: sets instance flag +0x28	high	caller fs_x_add_devices
+6f74c	mmc_allow_high_speed	drv-sd	FS_MMC_CM option: sets instance flag +0x2a (high-speed mode)	medium	caller fs_x_add_devices
+6f770	mmc_allow_option_2b	drv-sd	FS_MMC_CM option: sets instance flag +0x2b	low	caller fs_x_add_devices
+6f794	mmc_is_present	drv-sd	driver wrapper: card present via sdhw_is_present	medium	jump 0x6eefc
+6f7a4	mmc_set_max_speed	drv-sd	driver wrapper: sets the card clock and stores the speed in the instance (+0x2c)	medium	calls 0x6f154
+6f7c4	mmc_send_cmd	drv-sd	driver wrapper: sends a command for the instance's unit	high	jump 0x6f380
+6f7d8	mmc_deselect_card	drv-sd	sends CMD7 (select/deselect card) and clears the selected flag	medium	cmd 7
+6f808	mmc_get_response	drv-sd	driver wrapper: reads the command response	high	jump 0x6ef48
+6f81c	mmc_switch_func	drv-sd	sends CMD6 (SWITCH_FUNC) and reads the 64-byte status (high-speed switch)	high	cmd 6, block length 0x40
+6f8ac	mmc_read_csd	drv-sd	sends CMD9 (SEND_CSD) and stores the 17-byte response	high	cmd 9
+6f8f0	mmc_send_status	drv-sd	sends CMD13 (SEND_STATUS) and checks the card state	high	cmd 13
+6f978	mmc_set_block_len	drv-sd	sends CMD16 (SET_BLOCKLEN)	high	cmd 16
+6f9b0	mmc_select_card	drv-sd	sends CMD7 to select the card and checks its status with CMD13	high	cmds 7, 13
+6fa60	mmc_app_cmd	drv-sd	sends CMD55 (APP_CMD) followed by an application command	high	cmd 0x37
+6fac8	mmc_set_bus_width	drv-sd	selects the card and sends ACMD6 to switch to 4-bit bus	medium	calls 0x6f9b0/0x6fa60 with 6
+6fb10	mmc_init_card	drv-sd	emFile card-mode driver core: identifies and initialises the card (CMD0/8/ACMD41/CID/CSD, speed from table 0xe99d0); merged tails hold sector read/write and ioctl	medium	1158 insns; ran
+706b8	mmc_add_device	drv-sd	FS_MMC_CM add-device: allocates the 0x30-byte instance and stores it in 0x296fe8	high	fs_alloc_zeroed 0x30
+70700	mmc_get_card_id	drv-sd	initialises the card if needed and copies its 16-byte CID; merged tail 0x70744 ends an SD access (clear busy, broadcast)	medium	caller shell sdtest; memcpy 0x10
+70764	sd_access_wait_allowed	drv-sd	waits until SD access is not blocked and marks the SD hardware busy	high	mutex 0x296ff4, cond 0x297008
+707b4	sd_access_block	drv-sd	blocks SD card access (e.g. during image readout) and waits until the hardware is idle	medium	callers acq_process_image, standby, song
+70808	sd_access_unblock	drv-sd	unblocks SD card access and wakes waiters	medium	cond broadcast
+70844	sd_access_init	drv-sd	initialises the SD access mutex/condition; merged tail 0x70888 clears the SDH event flag	medium	caller cardstate_init_thread
+708a8	sdh_irq_init	drv-sd	creates and attaches the SDH and card-detect interrupts (ISRs 0x7099c/0x709ac, DSR 0x70984) and their event flag	high	cyg_interrupt_create/attach
+70984	sdh_dsr	drv-sd	SDH interrupt DSR: sets the SD event flag 0x297014	medium	flag set
+7099c	sdh_isr	drv-sd	SDH interrupt ISR: masks the interrupt and requests the DSR	medium	cyg_interrupt_mask
+709ac	sdh_isr2	drv-sd	second SDH interrupt ISR: masks and requests the DSR	low	cyg_interrupt_mask
+709bc	sdh_dump_regs	drv-sd	prints the SDH registers as "%-20s %4.4x" lines	high	string
+70a00	sdh_wait_event	drv-sd	waits with timeout for the SD event flag, dumping registers on timeout	medium	flag timed wait; 0x709bc
+70a58	sdh_wait_dma_done	drv-sd	waits with timeout for the SD DMA-done flag, dumping registers on timeout	medium	callers read/write data
+70a98	sdram_pool_a_init	hal	initialises a shared buffer resource over SDRAM 0xaa7f00..0xfa7f00 (5 MB); merged twin at 0x70ab8	medium	bufres_init; caller hal_startup
+70ad8	sdram_pool_b_init	hal	initialises a shared buffer resource over SDRAM 0x1bdff00..0x3fdff00 (36 MB, image buffers); merged twin at 0x70af8	medium	bufres_init; caller hal_startup
+70b18	dcache_reenable	hal	clears and then re-enables the data cache bits in DMEM_CONTROL with interrupts off	medium	MMR 0xffe00004
+70b68	fisflash_backend_ctor	flash	constructor of the FIS flash backend object (vtable 0xfde44) and registers it as the global flash backend 0x2aa8d0; merged twin 0x70b84	medium	set_global_2aa8d0; caller hal_startup
+70ba0	fisflash_delete_image	flash	backend method: disables the watchdog, deletes a FIS flash image (fis_delete_image), restarts the watchdog and data cache	high	WDOG_CTL 0xffc00200 = 0xad0; calls 0xb9234
+70bec	fisflash_write_image	flash	backend method: disables the watchdog, writes a FIS flash image (fis_write_image), restarts the watchdog and data cache	high	WDOG_CTL 0xffc00200; calls 0xb8d30
+70c58	camera_model_name	factory-data	returns the model string "M9 Digital Camera"	high	string; callers PTP/EXIF
+70c6c	ccdcal_get_iso_gains	factory-data	returns CDS gain, VGA gain and offset of an ISO entry for a channel (<=1, index <=16)	medium	ISO table 0xe99ec; fields +0xd8..
+70cdc	ccdcal_get_blemish	factory-data	returns the blemish table pointer 0x387ce0 and its size (+0x380)	high	constant 0x387ce0
+70d04	ccdcal_get_ccddata	factory-data	returns the CCDDATA buffer and size (+0x38c/+0x390); merged tail 0x70d28 returns buffer 0x397ce0 and size +0x394	medium	caller PTP 0x5fdb4
+70d50	ccdcal_get_version	factory-data	returns the factory VERSION block pointer (+0x384) and size (+0x388)	medium	caller PTP 0x5e6e0
+70d74	ccdcal_get_feature_flags	factory-data	returns the factory feature flags (FFLAGS, +0x3b4)	medium	caller 0x46500
+70d8c	serial_type_to_item	factory-data	maps a serial type (0 CTR, 1 DIS, 3 CCD board, 4 CCD chip) to factory item id 5..8	medium	callers serial read/write
+70de0	ccdcal_find_iso_index	factory-data	finds the ISO table index for an ISO code	low	callers 0x70e10, 0x72618
+70e10	ccdcal_set_iso_gain	factory-data	sets the gain entry of an ISO in the calibration object	low	caller PTP 0x5f340
+70e6c	iso_table_get_field4	factory-data	returns field +4 of an ISO table entry (0xe99ec)	low	ISO table
+70e88	iso_index_from_code	factory-data	returns the ISO table index for an ISO setting code	low	caller 0x3f1f4
+70ec0	iso_index_from_value	factory-data	returns the ISO table index for an ISO value	medium	5 callers
+70ef8	iso_entry_is_valid	factory-data	checks whether an ISO table entry is calibrated/valid	low	ISO table 0xe99ec
+70f24	iso_list_valid_codes	factory-data	fills a list of the valid ISO codes; merged tail 0x70f60 is a change-callback thunk	low	indirect call
+70f70	ccdcal_get_prodtest	factory-data	copies the 4-byte PRODTST block (+0x3b0)	medium	memcpy 4
+70f8c	ccdcal_get_colorbalance	factory-data	copies the 24-byte COLBAL block (+0x398)	medium	memcpy 24
+70fa8	iso_value_from_index	factory-data	returns the ISO value for an index, resetting to 0 with "isoIndex INVALID" if out of range	high	string; 10 callers
+70fe4	ccdcal_store_and_write	factory-data	copies data into a calibration field and writes the factory item	medium	memcpy + factorydata_write_entry
+7101c	ccdcal_write_fflags	factory-data	writes the feature flags (FFLAGS, item 0)	medium	caller 0x45d14
+7103c	ccdcal_write_fflags_b	factory-data	writes the feature flags (FFLAGS) - second entry point	medium	caller PTP 0x5ea3c
+7105c	ccdcal_write_awbcali	factory-data	writes the AWB calibration (item 9, AWBCALI)	medium	caller 0x77b2c
+7107c	ccdcal_write_colbal	factory-data	writes the colour balance (item 2, COLBAL)	medium	no static callers
+71098	ccdcal_write_serial	factory-data	writes a 16-byte board/chip serial (items 5..8)	high	caller PTP 0x5ea60
+710d0	ccdcal_read_awbcali	factory-data	reads the AWB calibration (item 9)	medium	caller 0xafe6c
+710f0	ccdcal_read_awbcali_b	factory-data	reads the AWB calibration (item 9) - second entry point	medium	caller PTP 0x5fdb4
+71114	ccdcal_read_serial	factory-data	reads a 16-byte board/chip serial (items 5..8)	high	6 callers
+71160	ccdcal_dump	debug-shell	prints the factory data: board serials, feature flags, ISO gains, blemish and colour balance	high	strings "CTR-Board", "Feature-Flags"

@@ -1,0 +1,277 @@
+addr	name	subsystem	purpose	confidence	evidence
+0c2850	cmd_event_dispatch	spi-cmd	indexed dispatcher: subtracts 0x82 from a code (range 0x82-0xca), jumps via 16-bit table at 0xc286f	medium	JMPI.W jump table, FSET I
+0c2eac	calib_interp_helper_a	calibration	fixed-point interpolation helper used by calibration/metering math	low	small arith, 1 callee
+0c2ef6	calib_interp_helper_b	calibration	fixed-point interpolation/lookup helper (called from power-on init)	low	called by init 0xc8210
+0c2f66	calib_scale_helper_c	calibration	signed fixed-point scale helper	low	arith
+0c2fee	adc_read_channel_timed	adc	starts a timed A/D conversion and reads the result (A/D 0x3c2, timer 0x380/0x394)	medium	SFR 0x3c2 A/D, 0x380/0x394 timer
+0c304a	calib_scale_clamp_s16	calibration	scales a measured value and clamps to +/-0x7fff (A/D 0x3c4)	medium	clamp 0x7fff, SFR 0x3c4
+0c31aa	ret_stub_31aa	misc	tiny stub / early return	low	4 bytes
+0c31b0	calib_curve_lookup_a	calibration	piecewise interpolation over a calibration curve	low	198 bytes, paired with 0xc3278
+0c3278	calib_curve_lookup_b	calibration	piecewise interpolation over a calibration curve	low	198 bytes, paired with 0xc31b0
+0c3340	calib_helper_3340	calibration	calibration arithmetic helper	low	called by init
+0c33e4	port_adc_ctrl_33e4	adc	reads/writes A/D control port bits (0x3d4/0x3d6/0x3d7)	low	SFR 0x3d4-0x3d7
+0c33f0	port_set_3d6	adc	sets an A/D-mux/control port bit (0x3d6)	low	SFR 0x3d6, 4 callers
+0c3400	adc_mux_select_3400	adc	selects A/D input mux via port 0x3d6	low	SFR 0x3d6
+0c344a	port_set_3f1	buttons	drives GPIO port bit 0x3f1	low	SFR 0x3f1
+0c3484	helper_3484	misc	small helper	low	11 bytes
+0c3490	batt_sio_byte_3490	battery	SIO3/4 byte transfer to the fuel gauge (SFR 0x340/0x352/0x35c)	low	SFR 0x340/0x352/0x35c, IC 0x46
+0c34e4	batt_print_pov	battery	prints the power-on voltage ("POV: %d")	high	string 0xc165d
+0c3512	batt_read_voltage_adc	battery	reads battery voltage via A/D (0x3cc)	medium	SFR 0x3cc, called by 0xc3e24
+0c3596	batt_gauge_access	battery	common fuel-gauge access helper (widely called)	medium	4 callers incl battery funcs
+0c3644	batt_voltage_threshold_monitor	battery	monitors battery voltage against a threshold ("Voltage below threshold v/thresh/cnt", "ThresholCounter expired")	high	strings 0xc160f/0xc1628
+0c3696	batt_1wire_bit_a	battery	1-Wire/SIO bit-bang on port 0x3e9/0x3eb (fuel gauge)	low	SFR 0x3e9/0x3eb, 6 callers
+0c36e4	batt_1wire_bit_b	battery	1-Wire/SIO bit-bang on port 0x3e9/0x3eb	low	SFR 0x3e9/0x3eb, 7 callers
+0c3738	batt_1wire_byte	battery	1-Wire/SIO byte transfer on port 0x3e9/0x3eb	low	SFR 0x3e9/0x3eb
+0c3796	batt_gauge_rw_3796	battery	fuel-gauge register read/write sequence	low	called by 0xc46d4 battery init
+0c3804	batt_gauge_helper_3804	battery	fuel-gauge access helper	low	battery cluster
+0c385c	batt_gauge_helper_385c	battery	fuel-gauge access helper	low	battery cluster
+0c3882	batt_gauge_read_reg	battery	reads a fuel-gauge register	low	battery cluster
+0c38e8	batt_gauge_write_reg	battery	writes a fuel-gauge register	low	battery cluster
+0c3952	batt_helper_3952	battery	fuel-gauge helper	low	battery cluster
+0c3970	batt_helper_3970	battery	fuel-gauge helper	low	battery cluster
+0c398c	batt_helper_398c	battery	fuel-gauge helper	low	battery cluster
+0c39ec	batt_helper_39ec	battery	fuel-gauge helper	low	battery cluster
+0c3a18	batt_set_ica_empty	battery	DS2781 accumulated-current / CEmpty handling ("Write CEmpty failed","Set ICA to empty failed")	high	strings 0xc15e1/0xc15f6
+0c3aaa	batt_page6_learn	battery	DS2781 page-6 learning: CEmpty/ICA, blocks release if ICA too low ("Setting CEmpty to 0","ICA too low...blocking Release switch","Setting ICA to full","Correcting Page 0")	high	strings 0xc155a..0xc15ce
+0c3bee	batt_page_helper_3bee	battery	fuel-gauge page read/write helper	low	battery cluster
+0c3c82	batt_helper_3c82	battery	fuel-gauge helper (called by 0xc3e24)	low	battery cluster
+0c3cd4	batt_gauge_delay_rw	battery	fuel-gauge access with timer delay (calls 0xcb302)	low	calls delay 0xcb302
+0c3e06	batt_helper_3e06	battery	tiny fuel-gauge helper	low	6 bytes, battery cluster
+0c3e24	batt_verify_correct_registers	battery	verifies and corrects all DS2781/DS2438 registers against stored values ("Correcting TBP12..Status Register", "RARC too low...blocking Release switch")	high	~36 "Correcting X Register" strings 0xc11d6..0xc153e
+0c4670	batt_percent_release_gate	battery	computes battery percent and blocks the release switch when voltage is low ("Percent: %3d","Voltage below Threshold, blocking Release switch")	high	strings 0xc1160/0xc116e
+0c46d4	batt_detect_init	battery	detects the fuel-gauge chip and selects driver ("no battery detected","Use DS2781","Use DS2438")	high	strings 0xc1133/0xc1148/0xc1154
+0c4738	meter_helper_4738	meter	light-meter helper	low	meter cluster
+0c4758	meter_helper_4758	meter	light-meter helper	low	meter cluster
+0c476e	meter_timerA_476e	meter	meter helper touching timer A (0x38e)	low	SFR 0x38e
+0c478c	isr_soft_478c	isr	software-interrupt (INT) handler	low	INT instruction
+0c47b0	meter_helper_47b0	meter	light-meter helper	low	meter cluster
+0c47cc	isr_47cc	isr	interrupt handler (REIT)	low	REIT
+0c47f6	batt_sio_isr_ctx_47f6	battery	SIO/gauge helper (IC 0x45, SFR 0x340/0x354/0x35d)	low	SFR 0x340/0x354/0x35d
+0c486a	batt_sio_helper_486a	battery	SIO/gauge helper (SFR 0x340, IC 0x45)	low	SFR 0x340
+0c48ce	isr_48ce	isr	interrupt handler (REIT, IC 0x44)	low	REIT, IC 0x44
+0c4900	adc_conversion_isr	adc	A/D conversion interrupt handler (A/D 0x3cc, timer 0x38e)	medium	REIT, SFR 0x3cc/0x38e
+0c4986	meter_process_4986	meter	light-meter sample processing	low	meter cluster
+0c4a0e	meter_bv_compute	meter	computes brightness value (BV) from meter channels	low	368 bytes, meter cluster
+0c4b7e	meter_process_4b7e	meter	light-meter sample processing	low	meter cluster
+0c4c2e	meter_process_4c2e	meter	light-meter sample processing	low	meter cluster
+0c4ca6	meter_debug_print_lh	meter	prints meter low/high/diff debug line ("%s: L %4d (%3d) H %4d (%3d) d %4d")	high	string 0xc16df
+0c4cdc	meter_slow_shutter_mode	meter	slow-shutter metering mode ("Slow Shutter mode")	high	string 0xc16cc
+0c4cfe	meter_off_level	meter	computes meter dark/off level ("Off Level")	high	string 0xc16c1
+0c4d22	meter_power_on_levels	meter	records W/O light levels at power-on ("W LV PO","O LV PO")	high	strings 0xc16af/0xc16b8
+0c4d5a	meter_level_debug_dump	meter	dumps W/Off light-level diffs ("W Diff %s","W LV %s","Off Diff %s","Off LV %s")	high	strings 0xc167b..0xc169c
+0c4e5a	meter_calc_4e5a	meter	meter level calculation	low	meter cluster
+0c503a	meter_helper_503a	meter	meter helper	low	meter cluster
+0c5076	ui_helper_5076	buttons	front-panel I/O helper	low	UI cluster
+0c5088	ui_io_5088	buttons	front-panel I/O routine	low	UI cluster
+0c512c	vf_display_5312c	misc	viewfinder/status LED display driver (port 0x3f0)	low	SFR 0x3f0, UI cluster
+0c51ee	vf_display_51ee	misc	viewfinder/status LED display driver (port 0x3e5)	low	SFR 0x3e5
+0c5258	port_rw_5258	buttons	reads GPIO port bits 0x3e4/0x3e5	low	SFR 0x3e4/0x3e5
+0c526c	ret_stub_526c	misc	tiny stub	low	5 bytes
+0c5272	vf_display_5272	misc	viewfinder/status display routine	low	UI cluster
+0c5342	port_read_5342	buttons	reads GPIO port bit 0x3e4	low	SFR 0x3e4
+0c5398	vf_display_5398	misc	viewfinder/status display routine	low	UI cluster
+0c53f2	ui_helper_53f2	buttons	front-panel helper	low	UI cluster
+0c541c	ui_refresh_scheduler	misc	round-robin front-panel refresh (counter mod 16; drives VF display / reads switches via ports 0x3e0-0x3f0)	medium	SFR ports, 13 callees, called by mainloop/CleanSensor
+0c5578	ret_stub_5578	misc	tiny stub	low	6 bytes
+0c5580	ui_helper_5580	buttons	front-panel helper	low	UI cluster
+0c559a	vf_seg_pattern_a	misc	drives a viewfinder/LED segment pattern (ports 0x3e0/0x3e1/0x3e4/0x3e5/0x3e8)	low	SFR port patterns
+0c55d2	vf_seg_pattern_b	misc	drives a viewfinder/LED segment pattern	low	SFR port patterns
+0c5604	vf_seg_pattern_c	misc	drives a viewfinder/LED segment pattern	low	SFR port patterns
+0c5648	vf_seg_pattern_d	misc	drives a viewfinder/LED segment pattern	low	SFR port patterns
+0c568c	vf_seg_pattern_e	misc	drives a viewfinder/LED segment pattern (larger)	low	SFR port patterns
+0c571a	vf_seg_pattern_f	misc	drives a viewfinder/LED segment pattern (port 0x3ed)	low	SFR port patterns
+0c576c	vf_display_update	misc	builds and writes the viewfinder/status display (ports 0x3e0-0x3ed)	low	SFR port patterns, 285 bytes
+0c588a	vf_display_set_indexed	misc	selects a viewfinder/LED display pattern by index (0..N switch over segment drivers)	medium	switch on R1L, 1086 bytes, "Blue" ref
+0c5cc8	ui_helper_5cc8	buttons	front-panel helper	low	UI cluster
+0c5d4c	dac_output_5d4c	misc	writes D/A or timer output (SFR 0x3da/0x3dc)	low	SFR 0x3da/0x3dc
+0c5db0	vf_display_5db0	misc	viewfinder/status display routine ("Green" ref)	low	string ref 0xc001a
+0c5e06	ui_scan_5e06	buttons	front-panel port scan/update (port 0x3e0)	low	SFR 0x3e0
+0c5ee4	ui_helper_5ee4	buttons	front-panel helper	low	UI cluster
+0c5f8c	helper_5f8c	misc	helper	low	-
+0c5fe6	ret_small_5fe6	misc	small accessor	low	16 bytes
+0c5ff8	helper_5ff8	misc	helper	low	-
+0c606a	helper_606a	misc	helper	low	-
+0c60c4	accessor_60c4	misc	small accessor	low	13 bytes
+0c60d2	helper_60d2	misc	helper	low	-
+0c612c	meter_calc_612c	meter	meter calculation (called from init)	low	meter cluster
+0c61ca	meter_calc_61ca	meter	meter calculation	low	222 bytes
+0c62a8	meter_calc_62a8	meter	meter calculation	low	meter cluster
+0c6350	meter_helper_6350	meter	meter helper	low	meter cluster
+0c64c8	meter_helper_64c8	meter	meter helper	low	meter cluster
+0c6524	meter_helper_6524	meter	meter helper (called by 0xc7bb6)	low	meter cluster
+0c658c	meter_small_658c	meter	small meter helper	low	meter cluster
+0c65a6	meter_small_65a6	meter	small meter helper	low	meter cluster
+0c65be	meter_uart0_sample	meter	samples meter via UART0/SIO + timed A/D (SFR 0x3a0-0x3a5, 0x3c? timer)	medium	SFR 0x3a0-0x3a5 UART0, timer 0x380/0x394
+0c66a4	meter_uart0_sample_b	meter	meter sampling via UART0 (SFR 0x3a0-0x3a5)	medium	SFR 0x3a0-0x3a5 UART0
+0c676e	meter_uart0_isr	isr	UART0 meter interrupt handler (REIT, SFR 0x3a2/0x3a6)	medium	REIT, SFR 0x3a0 UART0
+0c6794	meter_uart0_helper_6794	meter	UART0 helper (SFR 0x3a0)	low	SFR 0x3a0
+0c67a0	meter_process_67a0	meter	meter processing (port 0x3f0)	low	402 bytes
+0c6932	meter_process_6932	meter	meter processing	low	279 bytes
+0c6a4a	shutter_wait_xswitch	shutter	waits for the X-sync switch during exposure ("Error waiting for X-Switch"); timer 0x380/0x392, port 0x3ec/0x3f0	high	string 0xc1738, timer+port SFR
+0c6ab2	shutter_port_6ab2	shutter	reads shutter X-sync port bit (0x3ec)	low	SFR 0x3ec
+0c6ac0	shutter_helper_6ac0	shutter	shutter sequencing helper	low	shutter cluster
+0c6b3c	shutter_helper_6b3c	shutter	shutter sequencing helper	low	shutter cluster
+0c6b70	shutter_timer_arm_6b70	shutter	arms a shutter timer (timer 0x380/0x392)	low	SFR timer
+0c6b84	meter_main_rgb	meter	main light-meter routine: reads TTL/VF RGB meter channels ("Red","Green","Blue","VF","TTL")	high	color/VF strings 0xc0012..0xc000a
+0c6f3e	meter_adc_sample_6f3e	meter	meter A/D sampling (A/D 0x3c2, ports 0x3e9/0x3ec/0x3f1)	medium	SFR 0x3c2 A/D
+0c7018	uart2_init	misc	initialises UART2 (debug/comm serial, SFR 0x374-0x37f)	medium	SFR 0x374-0x37f UART2
+0c705c	uart2_helper_705c	misc	UART2 helper	low	UART2 cluster
+0c7070	uart2_helper_7070	misc	UART2 helper	low	UART2 cluster
+0c708e	uart2_helper_708e	misc	UART2 helper	low	UART2 cluster
+0c70b6	uart2_tx_70b6	misc	UART2 transmit (SFR 0x374)	low	SFR 0x374
+0c7102	uart2_rx_7102	misc	UART2 receive (SFR 0x374)	low	SFR 0x374
+0c714c	uart2_isr_714c	isr	UART2 interrupt handler (REIT, SFR 0x374/0x37e)	medium	REIT, UART2 SFR
+0c7172	uart2_rx_isr	isr	UART2 receive interrupt handler (REIT, SFR 0x374/0x37a/0x37e)	medium	REIT, UART2 SFR
+0c71f4	uart2_tx_isr	isr	UART2 transmit interrupt handler (REIT, SFR 0x374/0x37a)	medium	REIT, UART2 SFR
+0c726a	uart2_helper_726a	misc	UART2 helper	low	UART2 cluster
+0c7282	eeprom_write_block	factory-data	writes a block to the controller EEPROM, rejecting >32 bytes ("EEPROM-Writes cannot exceed 32 Bytes")	high	string 0xc1754
+0c738a	eeprom_helper_738a	factory-data	EEPROM access helper (called by EEPROM image check)	low	called by 0xca330
+0c73f4	eeprom_helper_73f4	factory-data	EEPROM access helper	low	factory cluster
+0c7548	helper_7548	misc	helper (called from init)	low	-
+0c757a	isr_757a	isr	interrupt handler (REIT)	low	REIT
+0c75bc	shutter_magnet_drive_75bc	shutter	drives shutter magnet/port lines (ports 0x3e8/0x3e9/0x3f4)	medium	SFR 0x3e8/0x3e9/0x3f4
+0c76ac	helper_76ac	misc	helper	low	-
+0c76d8	button_dial_scan_a	buttons	scans front-panel buttons/dials/switches across all ports (0x3e0-0x3ef)	medium	reads full port range 0x3e0-0x3ef
+0c7756	button_dial_scan_b	buttons	scans/decodes front-panel buttons/dials/switches (ports 0x3e0-0x3ef)	medium	reads full port range 0x3e0-0x3ef
+0c786e	int_enable_786e	misc	enables/clears interrupts (IC 0x5a/0x5f)	low	IC regs
+0c799e	shutter_helper_799e	shutter	shutter/exposure helper (port 0x3e0, called by exposure 0xcb1dc)	low	SFR 0x3e0
+0c7a46	helper_7a46	misc	helper	low	-
+0c7a84	helper_7a84	misc	helper	low	-
+0c7aba	shutter_timer_7aba	shutter	shutter timer setup (timer 0x380/0x390/0x39b)	low	SFR timer
+0c7ae0	shutter_timer_7ae0	shutter	shutter timer/port control (timer 0x380, port 0x3e0/0x3e9)	low	SFR timer+port
+0c7b5a	accessor_7b5a	misc	small accessor	low	15 bytes, 4 callers
+0c7b6a	int_ctrl_7b6a	misc	interrupt-enable helper (IC 0x5e)	low	IC 0x5e
+0c7b84	isr_7b84	isr	interrupt handler (REIT, IC 0x5e)	low	REIT
+0c7bb6	meter_exposure_7bb6	meter	exposure/metering top-level (calls main meter 0xc6b84)	medium	calls 0xc6b84
+0c7c50	exposure_calc_7c50	shutter	exposure/shutter calculation	low	-
+0c7cd6	exposure_calc_7cd6	shutter	exposure/shutter calculation	low	-
+0c7d44	exposure_calc_7d44	shutter	exposure/shutter calculation	low	-
+0c7db0	shutter_ctrl_7db0	shutter	shutter control (ports 0x3e0/0x3ec/0x3ed)	low	SFR ports
+0c7e8a	shutter_timer_7e8a	shutter	shutter timing (timer 0x380/0x390, port 0x3ed)	low	SFR timer+port
+0c7f1c	isr_7f1c	isr	interrupt handler (REIT)	low	REIT
+0c7f32	shutter_timer_7f32	shutter	shutter timing control (timer 0x380/0x390/0x39b, port 0x3ec/0x3ed)	low	SFR timer+port
+0c7fea	shutter_timer_7fea	shutter	shutter timing control (timer 0x380/0x390/0x39b)	low	SFR timer
+0c8126	cmd_clean_sensor	shutter	CleanSensor command: opens the shutter for sensor cleaning if battery OK ("CleanSensor","StartCleanSensor, BatteryStatusPercent")	high	string 0xc1858
+0c8210	power_on_init	init	power-on initialisation: prints version, reads EEPROM image, inits battery/meter subsystems	high	version string 0xc1820, calls battery/eeprom init, 14 callees
+0c829e	init_ports_829e	init	initialises ports/peripherals (ports 0x3d6-0x3ef)	low	SFR ports, called by mainloop
+0c830e	init_830e	init	initialisation helper (port 0x3e0)	low	SFR 0x3e0
+0c8364	init_ports_8364	init	initialises ports/peripherals (ports 0x3e2-0x3f2)	low	SFR ports
+0c83ec	power_back_comm	power	communicates with the main CPU ("Back"); forces power off if it does not respond ("Back does not respond => force power off","%d sec remain")	high	strings 0xc17e3/0xc180d, timer+port
+0c84e4	accessor_84e4	misc	small accessor (IC 0x48)	low	8 bytes
+0c84ee	power_off	power	powers the camera off ("Camera is going Off"); drives power-rail port 0x3e0	high	string 0xc17ce, SFR 0x3e0/timer
+0c852a	main_loop	init	main application loop: polls subsystems, handles low-battery power-off and firmware-update entry ("Power Off by Battery from Main Loop","bStartUpdate is true. Starting Firmware-Update")	high	strings 0xc17a9/0xc1779, 20 callees, called by entry 0xd0000
+0c86fa	uart0_cfg_86fa	misc	configures UART0 (SFR 0x3a8-0x3ad, IC 0x53/0x54)	low	SFR UART0
+0c94a4	uart0_isr_94a4	isr	UART0 interrupt handler (REIT, SFR 0x3ae, IC 0x54)	medium	REIT, SFR 0x3ae
+0c9530	spi_dbg_prefix	misc	emits a prefix char to the debug UART (SFR 0x3aa/0x3ad)	low	called by debug printf 0xc953c
+0c953c	debug_printf	misc	formatted debug console output (printf front end; 27 callers)	high	27 callers, calls formatter 0xcb7c8
+0c959c	shutter_timeout_check	shutter	checks the shutter timer and reports timeout ("Shutter-Timeout expired"); timer 0x380/0x392, ports	high	string 0xc2522, timer+port SFR
+0c9622	shutter_helper_9622	shutter	shutter control helper (port 0x3e0)	low	SFR 0x3e0
+0c968a	thunk_reset_shutter	shutter	thunk to ResetShutter (0xc968c)	medium	thunk, 5 callers
+0c968c	reset_shutter	shutter	resets the shutter mechanism (timer 0x380/0x392, port 0x3f0/0x3f4); see "ResetShutter from CheckShutter()"	high	string 0xc24d1, timer+port SFR
+0c96e6	shutter_overload_isr	shutter	shutter drive/overload interrupt handler ("Shutter-Overload","Attention: bShutterLdOe = 0"); timer 0x380/0x392, ports 0x3e0/0x3f0/0x3f4	high	string 0xc2510, REIT, timer+port
+0c9860	helper_9860	misc	helper	low	-
+0c9884	accessor_9884	misc	tiny accessor	low	4 bytes
+0c98ee	spi_init_98ee	spi-cmd	initialises the SPI/UART link to the camera (SFR 0x360/0x362/0x3ba, IC 0x47/0x49)	medium	SFR 0x360/0x3ba
+0c9942	spi_cmd_rx_isr	spi-cmd	SPI command receive state machine / ISR: frames AA/len/data/XOR from the camera, builds the answer, logs ("Cmd: %02x","ISR %02x","No CS in Cmd","Rec Size","Tr")	high	strings 0xc25d2..0xc2614, SFR 0x360/0x3e0/0x3f0, state var 0x1f50
+0c9b9e	spi_isr_9b9e	spi-cmd	SPI chip-select/edge interrupt helper (REIT, IC 0x49, port 0x3e0)	medium	REIT, SFR 0x3e0
+0c9bbc	spi_error_isr	spi-cmd	SPI error interrupt handler ("SPI-Error, rising CS not expected","SPI-Error: LastError = %d")	high	strings 0xc256e/0xc2591
+0c9c3c	spi_timeout_isr	spi-cmd	SPI driver/protocol timeout handler ("Drv-Timeout","Prot-Timeout"); SFR 0x340/0x360	high	strings 0xc2553/0xc2560
+0c9c88	spi_tx_byte	spi-cmd	sends one byte over the camera SPI/SIO link (SFR 0x340/0x350)	medium	SFR 0x340/0x350
+0c9c9c	spi_helper_9c9c	spi-cmd	SPI low-level helper (SFR 0x340)	low	SFR 0x340
+0c9ca2	spi_rx_byte	spi-cmd	reads one byte from the camera SPI/SIO link (SFR 0x340/0x350)	medium	SFR 0x340/0x350
+0c9cb6	spi_helper_9cb6	spi-cmd	SPI helper	low	SPI cluster
+0c9ce0	spi_recv_buffer	spi-cmd	receives a framed message into a buffer with XOR check ("No Bufer")	high	string 0xc254a, called by RX ISR
+0c9e06	spi_send_message	spi-cmd	sends a framed message/answer to the camera ("No Buffer"); port 0x3e0	high	string 0xc2540, SFR 0x3e0
+0c9ea2	spi_send_helper_9ea2	spi-cmd	SPI send helper (port 0x3e0)	low	SFR 0x3e0
+0c9ed8	spi_data_reg_9ed8	spi-cmd	accesses the SPI data register (0x360)	low	SFR 0x360
+0c9ef6	spi_helper_9ef6	spi-cmd	SPI helper	low	SPI cluster
+0c9f10	spi_port_9f10	spi-cmd	SPI port-bit helper (0x3f0)	low	SFR 0x3f0, 5 callers
+0c9f28	spi_buf_mgmt	spi-cmd	SPI message buffer management (11 callers)	medium	11 callers in SPI cluster
+0c9f7a	spi_helper_9f7a	spi-cmd	SPI helper	low	SPI cluster
+0c9fac	spi_flag_9fac	spi-cmd	small SPI flag accessor (3 callers)	low	SPI cluster
+0c9fb6	spi_helper_9fb6	spi-cmd	SPI helper	low	SPI cluster
+0ca330	eeprom_image_validate	factory-data	validates the EEPROM image and flags it invalid ("Failure: EEPROM-Image is invalid")	high	string 0xc2614, called by power-on init
+0ca46a	port_helper_a46a	misc	GPIO helper (0x3e0)	low	SFR 0x3e0
+0ca484	helper_a484	misc	helper	low	-
+0ca956	helper_a956	misc	helper	low	-
+0ca984	helper_a984	misc	helper	low	-
+0caa5c	exposure_calc_aa5c	shutter	exposure/shutter value calculation	low	292 bytes
+0cab9a	exposure_calc_ab9a	shutter	exposure/shutter value calculation (called by power/back comm)	low	294 bytes
+0cacc0	helper_acc0	misc	helper	low	-
+0cad32	helper_ad32	misc	helper (called by mainloop/CleanSensor)	low	-
+0cad50	helper_ad50	misc	helper	low	-
+0cad76	calc_ad76	misc	calculation helper	low	160 bytes
+0cae18	helper_ae18	misc	helper	low	-
+0cafb8	sprintf_helper_afb8	libc	string-formatting helper (calls printf formatter 0xcb7c8)	medium	calls 0xcb7c8
+0cb034	helper_b034	misc	helper	low	-
+0cb05a	timer_setup_b05a	timer	timer configuration (timer 0x380/0x38e/0x39a)	low	SFR timer
+0cb088	accessor_b088	misc	tiny accessor	low	4 bytes
+0cb08e	accessor_b08e	misc	tiny accessor	low	4 bytes
+0cb094	timer_helper_b094	timer	timer helper (0x38e)	low	SFR 0x38e
+0cb168	timer_tick_isr	isr	timer-tick interrupt handler (REIT)	medium	REIT, leaf
+0cb1dc	exposure_execute	shutter	performs a prepared exposure ("Doing prepared exposure without Request"); timer 0x380, ports 0x3e0/0x3f4	high	string 0xc2636, timer+port
+0cb302	delay_timer_wait	timer	busy-wait delay using a hardware timer (SFR 0x380/0x386/0x396, flag 0x55); 13 callers	high	timer load+wait loop
+0cb346	timer_setup_ch3	timer	configures timer channel (SFR 0x38c/0x38d/0x399)	low	SFR timer
+0cb378	timer_setup_ch2	timer	configures timer channel (SFR 0x38a/0x38b/0x398)	low	SFR timer
+0cb3aa	timer_setup_ch1	timer	configures timer channel (SFR 0x388/0x389/0x397)	low	SFR timer
+0cb3dc	helper_b3dc	misc	helper	low	-
+0cb402	calc_b402	misc	calculation routine	low	272 bytes
+0cb514	calc_b514	misc	calculation routine	low	130 bytes
+0cb598	fp_helper_b598	libc	floating-point/number helper (called by formatter 0xcb924)	low	called by 0xcb924
+0cb5e6	helper_b5e6	misc	helper	low	-
+0cb628	helper_b628	misc	helper	low	-
+0cb644	helper_b644	misc	helper	low	-
+0cb666	calc_b666	misc	calculation routine	low	211 bytes
+0cb73a	crt_init_bss	init	C runtime start-up (clear BSS / copy data); called by entry 0xd0000	medium	called by entry, leaf
+0cb770	crt_init_data	init	C runtime start-up helper; called by entry 0xd0000	medium	called by entry
+0cb798	accessor_b798	misc	tiny accessor	low	13 bytes
+0cb7c8	vprintf_engine	libc	printf/format front end: parses the format and calls the number formatter 0xcb924	high	calls 0xcb924, called by debug_printf
+0cb8a0	libc_helper_b8a0	libc	C-library helper	low	libc cluster
+0cb8e6	libc_helper_b8e6	libc	C-library helper	low	libc cluster
+0cb924	fmt_number_engine	libc	number/float formatter for printf (handles "-Infinity", integer/float conversion); calls the float-math library	high	string 0xc265f, 3934 bytes, calls math lib
+0cc884	printf_core	libc	printf core: integer/string conversion and output assembly	medium	1360 bytes, called by 0xcb924
+0ccdd6	fp_helper_cdd6	libc	floating-point helper	low	math cluster
+0cce18	fp_helper_ce18	libc	floating-point helper	low	math cluster
+0cce6c	fp_op_ce6c	libc	floating-point operation	low	263 bytes, math cluster
+0ccf74	fp_op_cf74	libc	floating-point operation (add/sub/mul)	low	543 bytes, math cluster
+0cd194	fp_op_d194	libc	floating-point operation	low	284 bytes, math cluster
+0cd2b2	fp_helper_d2b2	libc	floating-point helper	low	math cluster
+0cd32e	fp_op_d32e	libc	floating-point operation	low	166 bytes, math cluster
+0cd3d6	fp_op_d3d6	libc	floating-point operation	low	166 bytes, math cluster
+0cd47e	fp_compare	libc	floating-point compare (exponent/mantissa masking, 0x7ff0)	medium	711 bytes, double compare pattern
+0cd746	fp_helper_d746	libc	floating-point helper	low	math cluster
+0cd7c2	fp_helper_d7c2	libc	floating-point helper	low	math cluster
+0cd80e	fp_op_d80e	libc	floating-point operation	low	247 bytes, math cluster
+0cd906	fp_op_d906	libc	floating-point operation / conversion	low	206 bytes, math cluster
+0d0000	entry_point	init	firmware entry: C runtime init then main loop (reached from reset when EEPROM magic 0x1234 is valid)	high	called by reset 0xfc000, calls main_loop
+0d0100	isr_default	isr	default/unused interrupt handler (all spare vectors point here)	high	fixed vector table target, REIT
+0d1000	fixed_isr_bank1	isr	banked fixed-interrupt handler entry (reached via trampoline 0xff010)	medium	JSRI target from 0xff010
+0d2000	fixed_isr_bank2	isr	banked fixed-interrupt handler entry (reached via trampoline 0xff010)	medium	JSRI target from 0xff010
+0d3000	fixed_isr_bank3	isr	banked fixed-interrupt handler entry (reached via trampoline 0xff020)	medium	JSRI target from 0xff020
+0fc000	reset_handler	init	reset vector: sets ISP/SP/SB/FLG, checks EEPROM magic 0x1234 at 0xdfffe, jumps to entry or recovery	high	reset vector 0xfffffc target
+0ff000	fixed_isr_tramp0	isr	fixed-interrupt trampoline: JSRI to banked handler 0xd1000	high	fixed vector 0xfffe0 target
+0ff010	fixed_isr_tramp1	isr	fixed-interrupt trampoline: JSRI to banked handler 0xd2000	high	fixed vector 0xffff0 target
+0ff020	fixed_isr_tramp2	isr	fixed-interrupt trampoline: JSRI to banked handler 0xd3000	high	fixed vector 0xffff8 target
+0ff030	peripheral_init	init	initialises clocks/ports/peripherals (called from reset and main loop); 7 init callees	high	called by reset_handler and main_loop
+0ff0fe	init_clock_ports	init	configures clock/port registers (SFR 0x1b5/0x1b7, ports)	low	SFR config
+0ff138	init_port_138	init	port initialisation (port 0x3e0)	low	SFR 0x3e0
+0ff164	init_164	init	initialisation helper	low	init cluster
+0ff1c8	init_1c8	init	initialisation routine (327 bytes)	low	init cluster
+0ff310	init_helper_310	init	initialisation helper	low	init cluster
+0ff336	init_helper_336	init	initialisation helper	low	init cluster
+0ff38e	init_helper_38e	init	initialisation helper	low	init cluster
+0ff3aa	init_flag_3aa	init	sets an init flag (SFR 0x1b7)	low	SFR 0x1b7
+0ff3fc	init_flag_3fc	init	sets an init flag (SFR 0x1b7)	low	SFR 0x1b7
+0ff420	init_420	init	initialisation routine (231 bytes)	low	init cluster
+0ff508	init_helper_508	init	initialisation helper	low	init cluster
+0ff530	flash_helper_530	bootloader	flash/EEPROM access helper	low	0xff bank
+0ff580	helper_ff580	misc	helper	low	0xff bank
+0ff59e	spi_lowlevel_59e	spi-cmd	low-level camera-link byte transfer (SFR 0x360/0x362/0x3ba, ports)	low	SFR 0x360/0x3ba
+0ff5be	sio_lowlevel_5be	spi-cmd	low-level SIO transfer (SFR 0x340/0x350/0x35b, IC 0x47)	low	SFR 0x340/0x350
+0ff5dc	spi_lowlevel_5dc	spi-cmd	low-level SPI byte transfer (SFR 0x360, ports 0x3f0)	low	SFR 0x360/0x3f0
+0ff604	spi_lowlevel_604	spi-cmd	low-level SPI byte transfer (SFR 0x360, ports 0x3e0/0x3f0)	low	SFR 0x360/0x3f0
+0ff63c	port_helper_63c	spi-cmd	SPI port-bit helper (0x3f0)	low	SFR 0x3f0
+0ff64a	spi_lowlevel_64a	spi-cmd	low-level SPI transfer (IC 0x47, ports 0x3e0/0x3f0)	low	SFR ports
+0ff6ce	helper_ff6ce	misc	helper	low	0xff bank
+0ff6de	spi_lowlevel_6de	spi-cmd	low-level SPI transfer (SFR 0x360, ports 0x3e0/0x3f0)	low	SFR 0x360/0x3f0
+0ff788	spi_driver_788	spi-cmd	SPI/UART driver (same SFR set as the SPI RX ISR: 0x30-0x3c, 0x360, 0x3e0/0x3f0)	medium	SFR 0x30-0x3c + 0x360 like 0xc9942

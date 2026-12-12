@@ -1,0 +1,10 @@
+{
+  "name": "繁體中文錯字修正：將相繼對準 → 將相機對準",
+  "base": "../../firmware/stock/m9-1_216.upd",
+  "base_sha256": "c3d30d7124abe6a3674cf2095719c178454b8773b1454cb70cf54ae468024da4",
+  "text": {
+    "zh": {
+      "Point camera\n at white surface\nand release shutter": "將相機對準\n白色表面拍攝"
+    }
+  }
+}

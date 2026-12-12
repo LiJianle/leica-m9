@@ -1,0 +1,30 @@
+# Leica firmware is copyrighted: keep stock files and anything derived from them out of the repo
+firmware/
+work/
+build/
+*.upd
+*.UPD
+*.key
+__pycache__/
+emu/dl/
+emu/src/
+emu/build-sim/
+emu/sim/
+emu/work/
+
+# modified copies of Leica's LUTS/PROCESS tables: regenerate with `python3 tools/mkdata.py`
+mods/**/LUTS
+mods/**/LUTS-*
+mods/**/LENS-*
+mods/**/GAINMAP-*
+# the owner's own data: photos, previews made from them, sensor defect lists
+PIXMAP.BIN
+docs/refset.md
+tools/refset.py
+docs/contrast-saturation-preview.png
+docs/highlight-recovery-preview.png
+docs/soft-highlight-preview.png
+docs/tone-curve-variants.png
+# local tooling
+.claude/
+.DS_Store

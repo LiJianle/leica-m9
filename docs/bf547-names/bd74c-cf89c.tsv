@@ -1,0 +1,283 @@
+bd74c	diag_dump_buf_16bit	libc	eCos diag hex dump of a buffer as 16-bit words with address column (2nd arg = end address or length)	high	"%08X: "/"%04X " via printf, 8 words per line
+bd7e4	diag_dump_buf	libc	eCos diag hex dump of bytes with ASCII column, 16 per line (2nd arg = end address or length)	high	"%02X " + '.' for non-printables, 18 callers
+bd8b4	diag_sprintf	libc	eCos diag_sprintf(buf, fmt, ...) using the inlined diag _vprintf core (1024-char cap)	high	same body as printf 0xbccac, putc-to-buffer 0xbc71c, va at FP+0x2c
+be00c	diag_vsprintf	libc	eCos diag_vsprintf(buf, fmt, va_list) (1024-char cap)	medium	same formatter, R2 used as va_list; no direct callers
+be740	diag_snprintf	libc	eCos diag_snprintf(buf, len, fmt, ...)	medium	R1-1 used as limit, buffer putc 0xbc71c
+bee94	diag_vprintf	libc	eCos diag_vprintf(fmt, va_list) writing through the global diag putc hook at 0x105180	medium	calls (P2) loaded from [0x105180]
+bf61c	memcpy	libc	memcpy	high	known landmark
+bf6b4	memset	libc	memset	high	known landmark
+bf738	operator_delete_empty	cxx-runtime	empty operator delete (eCos CYGFUN_INFRA_EMPTY_DELETE_FUNCTIONS style)	low	LINK/UNLINK/RTS only, next to __cxa_pure_virtual
+bf748	operator_delete_array_empty	cxx-runtime	empty operator delete[]	low	LINK/UNLINK/RTS only
+bf754	__cxa_pure_virtual	cxx-runtime	pure-virtual call trap: loops forever	high	infinite loop; address stored in vtable slots at 0xfbaf0/0xfbb64..
+bf75c	cyg_thread_self	rtos	eCos kapi: return current thread (Cyg_Scheduler current_thread 0x2bbbdc); also contains cyg_thread_get_id at 0xbf770	high	returns [0x2bbbdc], 91 callers; bf770 returns W[thread+0x44] unique_id
+bf780	cyg_thread_idle_thread	rtos	eCos kapi: return handle of the idle thread object 0x2bb320	high	returns 0x2bb320 (object built with "Idle Thread")
+bf794	cyg_thread_get_priority	rtos	eCos kapi: thread base priority (original priority if inherited); bf7b0 = cyg_thread_get_current_priority	high	[t+0x30]?[t+0x2c]:[t+0x20]
+bf7c2	kapi_empty_stub_bf7c2	rtos	empty kapi stub (only spills R2) followed by cyg_thread_get_stack_base/size (bf7d0/bf7e0) and cyg_thread_get_data/get_data_ptr (bf7f0/bf80c)	medium	[t]/[t+4]; current_thread->thread_data[idx] at +0x7c
+bf830	cyg_interrupt_set_cpu	rtos	eCos kapi: set interrupt CPU (no-op on uniprocessor)	medium	empty, sits between thread and counter kapi groups
+bf83e	cyg_interrupt_get_cpu	rtos	eCos kapi: returns 0; also cyg_counter_current_value (bf84c) and cyg_counter_set_value (bf85c)	medium	64-bit counter value at +4/+8
+bf86c	cyg_clock_to_counter	rtos	eCos kapi: *counter = clock; also cyg_clock_set_resolution (bf87c) and cyg_clock_get_resolution (bf88c)	medium	stores R0 to [R1]; resolution words at +0x10/+0x14
+bf8a0	cyg_real_time_clock	rtos	eCos kapi: return real-time clock handle [0x2bc5b4]; also cyg_mbox_peek/waiting_to_get/waiting_to_put (bf8b4/bf8c4/bf8d8)	high	returns [0x2bc5b4]
+bf8ec	cyg_flag_peek	rtos	eCos kapi: return current flag bits; bf8fc = cyg_flag_waiting	high	returns [flag], 34 call sites
+bf914	cyg_spinlock_destroy	rtos	eCos kapi spinlocks (UP): destroy (empty), clear (bf920), try (bf930), test (bf950)	medium	single-word lock, test-and-set without atomics
+bf960	cyg_spinlock_spin_intsave	rtos	eCos kapi: disable interrupts (CLI, save IMASK state) and take spinlock; bf984 = cyg_spinlock_clear_intsave	high	CLI/STI with mask var 0x1007ec
+bf9b4	cyg_cond_timed_wait	rtos	eCos kapi: condition variable wait with absolute timeout	high	-> Cyg_Condition_Variable::wait_inner(mutex,timeout) 0xc4fe4
+bf9cc	cyg_cond_broadcast	rtos	eCos kapi: wake all waiters of a condition variable	high	-> 0xc4cd4 (dequeue+wake loop)
+bf9d8	cyg_cond_signal	rtos	eCos kapi: wake one waiter of a condition variable	high	-> 0xc4d38
+bf9e4	cyg_cond_wait	rtos	eCos kapi: wait on condition variable (releases its mutex)	high	-> wait_inner(cond, cond->mutex) 0xc5228
+bf9f4	cyg_cond_destroy	rtos	eCos kapi: destroy condition variable	medium	-> 0xc4bfc, no callers
+bfa00	cyg_mutex_set_protocol	rtos	eCos kapi: set mutex priority-inversion protocol	medium	-> 0xc4f2c (stores +0xc)
+bfa0c	cyg_mutex_set_ceiling	rtos	eCos kapi: set mutex priority ceiling	medium	-> 0xc4f5c (stores +0x10)
+bfa18	cyg_mutex_release	rtos	eCos kapi: release all threads waiting on a mutex	high	-> 0xc4f8c which calls Cyg_Thread::release
+bfa24	cyg_mutex_unlock	rtos	eCos kapi: unlock mutex	high	-> Cyg_Mutex::unlock 0xc4aa8, 178 callers
+bfa30	cyg_mutex_trylock	rtos	eCos kapi: try to lock mutex without waiting	high	-> 0xc4d98
+bfa3c	cyg_mutex_lock	rtos	eCos kapi: lock mutex (may sleep)	high	-> Cyg_Mutex::lock 0xc4e1c, 178 callers
+bfa48	cyg_mutex_destroy	rtos	eCos kapi: destroy mutex; bfa54 = cyg_flag_poll (pattern/mode check then Cyg_Flag::poll)	high	-> ~Cyg_Mutex 0xc4c8c; 69 call sites
+bfa7c	cyg_flag_timed_wait	rtos	eCos kapi: wait for event-flag pattern with timeout	high	pattern!=0 and mode&~3 check, -> 0xc40d8
+bfaa4	cyg_flag_wait	rtos	eCos kapi: wait for event-flag pattern	high	same checks, -> 0xc3db8
+bfacc	cyg_flag_maskbits	rtos	eCos kapi: clear bits in event flag	high	-> 0xc3cf8
+bfad8	cyg_flag_setbits	rtos	eCos kapi: set bits in event flag and wake waiters	high	-> 0xc3ee0
+bfae4	cyg_flag_destroy	rtos	eCos kapi: destroy event flag	medium	-> ~Cyg_Flag 0xc3d2c
+bfaf0	cyg_semaphore_peek	rtos	eCos kapi: read semaphore count into *val	high	stores result of 0xc39dc
+bfb08	cyg_semaphore_post	rtos	eCos kapi: post counting semaphore	high	-> 0xc3b64 (dequeue+wake)
+bfb14	cyg_semaphore_trywait	rtos	eCos kapi: take semaphore without waiting	high	-> 0xc3c80
+bfb20	cyg_semaphore_timed_wait	rtos	eCos kapi: wait on semaphore with timeout	high	-> 0xc3a48 (alarm init/disable)
+bfb2c	cyg_semaphore_wait	rtos	eCos kapi: wait on semaphore	high	-> 0xc3bc8
+bfb38	cyg_semaphore_destroy	rtos	eCos kapi: destroy semaphore	medium	-> 0xc3a00, no callers
+bfb44	cyg_mbox_tryput	rtos	eCos kapi: put to mailbox without waiting (unused)	medium	-> 0xc4690; kapi reverse order
+bfb50	cyg_mbox_timed_put	rtos	eCos kapi: put to mailbox with timeout (unused)	medium	64-bit timeout shuffled to stack, -> 0xc4734
+bfb68	cyg_mbox_put	rtos	eCos kapi: put to mailbox, waiting if full (unused)	medium	-> 0xc4860
+bfb74	cyg_mbox_peek_item	rtos	eCos kapi: look at next mailbox item (unused)	medium	-> 0xc431c
+bfb80	cyg_mbox_tryget	rtos	eCos kapi: get from mailbox without waiting (unused)	medium	-> 0xc4274
+bfb8c	cyg_mbox_timed_get	rtos	eCos kapi: get from mailbox with timeout (unused)	medium	-> 0xc445c
+bfb98	cyg_mbox_get	rtos	eCos kapi: get from mailbox, waiting if empty (unused)	medium	-> 0xc4590
+bfba4	cyg_mbox_delete	rtos	eCos kapi: destroy mailbox (unused)	medium	-> 0xc4958
+bfbb0	cyg_alarm_disable_bfbb0	rtos	eCos kapi: disable alarm	medium	-> Cyg_Alarm::disable 0xd4314
+bfbbc	cyg_alarm_enable_bfbbc	rtos	eCos kapi: enable alarm	medium	-> 0xd45c4
+bfbc8	cyg_alarm_get_times_bfbc8	rtos	eCos kapi: read alarm trigger/interval	medium	-> 0xd42c0
+bfbd4	cyg_alarm_initialize_bfbd4	rtos	eCos kapi: set alarm trigger time and interval	medium	-> Cyg_Alarm::initialize 0xd4770
+bfbe0	cyg_alarm_delete	rtos	eCos kapi: destroy alarm	medium	-> 0xd4394
+bfbec	cyg_clock_delete	rtos	eCos kapi: destroy clock	low	-> 0xd4178
+bfbf8	cyg_counter_multi_tick	rtos	eCos kapi: advance counter by n ticks	medium	-> Cyg_Counter::tick(n) 0xd48e8
+bfc04	cyg_counter_tick_bfc04	rtos	eCos kapi: advance counter by one tick	medium	R1=1 -> 0xd48e8
+bfc14	cyg_counter_delete	rtos	eCos kapi: destroy counter	low	-> 0xd3e30
+bfc20	cyg_interrupt_configure	rtos	eCos kapi: configure interrupt edge/level	high	-> 0xc2af8 (PINT EDGE/INVERT regs)
+bfc2c	cyg_interrupt_acknowledge	rtos	eCos kapi: acknowledge interrupt	high	-> 0xc2bfc (PINT REQUEST regs)
+bfc38	cyg_interrupt_unmask_intunsafe	rtos	eCos kapi: unmask interrupt without disabling interrupts	high	-> 0xc2cd4 (SIC_IMASK/PINT MASK_SET)
+bfc44	cyg_interrupt_unmask	rtos	eCos kapi: unmask (enable) one interrupt vector	high	-> 0xc2338
+bfc50	cyg_interrupt_mask_intunsafe	rtos	eCos kapi: mask interrupt without disabling interrupts	high	-> 0xc27c0 (PINT MASK_CLEAR)
+bfc5c	cyg_interrupt_mask	rtos	eCos kapi: mask (disable) one interrupt vector	high	-> 0xc294c
+bfc68	cyg_interrupt_enable	rtos	eCos kapi: re-enable interrupts globally (nesting count)	high	-> 0xc22e8
+bfc74	cyg_interrupt_disable	rtos	eCos kapi: disable interrupts globally (nesting count)	high	-> 0xc22a4
+bfc80	cyg_interrupt_set_vsr	rtos	eCos kapi: install a VSR	medium	-> 0xc2230 with R2=0
+bfc90	cyg_interrupt_get_vsr	rtos	eCos kapi: read a VSR	medium	-> 0xc2214
+bfc9c	cyg_interrupt_detach	rtos	eCos kapi: detach interrupt object	high	-> 0xc21cc
+bfca8	cyg_interrupt_attach	rtos	eCos kapi: attach interrupt object to its vector	high	-> 0xc2180
+bfcb4	cyg_interrupt_delete	rtos	eCos kapi: destroy interrupt object	high	-> ~Cyg_Interrupt 0xc2588
+bfcc0	cyg_interrupt_create	rtos	eCos kapi: construct interrupt object (vector, priority, data, isr, dsr) and return handle	high	-> Cyg_Interrupt ctor 0xc2074
+bfcf4	cyg_exception_call_handler	rtos	eCos kapi: deliver an exception to a thread; bfd00 = cyg_exception_clear_handler	medium	-> 0xc021c / 0xc1fb8 with exception control 0x2bbbbc
+bfd24	cyg_exception_set_handler	rtos	eCos kapi: install exception handler, return old handler/data	medium	-> 0xc1f88(0x2bbbbc, ...) 5 args
+bfd64	cyg_thread_free_data_index	rtos	eCos kapi: free a per-thread data slot	medium	-> 0xc0b90 (bitmap 0x105184)
+bfd70	cyg_thread_new_data_index	rtos	eCos kapi: allocate a per-thread data slot	medium	-> 0xc06e8 (find-first-set on 0x105184)
+bfd7c	cyg_thread_set_priority	rtos	eCos kapi: change thread priority	high	-> 0xc0748; caller shell_cmd_setprio
+bfd88	cyg_thread_yield	rtos	eCos kapi: yield current thread	high	-> 0xc30d0(current_thread+0x18)
+bfda0	cyg_thread_release	rtos	eCos kapi: break a thread out of a wait	high	-> Cyg_Thread::release 0xc158c
+bfdac	cyg_thread_kill	rtos	eCos kapi: kill a thread	high	-> 0xc1998
+bfdb8	cyg_thread_suspend	rtos	eCos kapi: suspend a thread	high	-> 0xc0688 (suspend_count++, state|=SUSPENDED)
+bfdc4	cyg_thread_exit	rtos	eCos kapi: exit current thread	high	-> 0xc024c (state=EXITED)
+bfdd0	cyg_scheduler_start	rtos	eCos kapi: start the scheduler (no return)	high	-> Cyg_Scheduler::start 0xc3824
+bfdd8	cyg_thread_create	rtos	eCos kapi: construct a thread object and return handle; bfe10 = cyg_spinlock_init	high	-> Cyg_Thread ctor 0xc0c7c, stores handle
+bfe28	cyg_cond_init	rtos	eCos kapi: construct condition variable bound to a mutex	high	-> Cyg_Condition_Variable ctor 0xc4b9c
+bfe34	cyg_mutex_init	rtos	eCos kapi: construct mutex	high	-> Cyg_Mutex ctor 0xc4a44, 49 callers
+bfe40	cyg_flag_init	rtos	eCos kapi: construct event flag with value 0	high	R1=0 -> Cyg_Flag ctor 0xc3ce4, 70 callers
+bfe50	cyg_semaphore_init	rtos	eCos kapi: construct counting semaphore with initial count	high	-> 0xc39ec
+bfe5c	cyg_mbox_create	rtos	eCos kapi: construct mailbox and return handle (unused)	medium	-> Cyg_Mbox ctor 0xc4244
+bfe78	cyg_alarm_create	rtos	eCos kapi: construct alarm on a counter (fn, data) and return handle	medium	-> Cyg_Alarm ctor 0xd3e74
+bfea0	cyg_clock_create	rtos	eCos kapi: construct clock with resolution and return handle	medium	-> 0xd4074
+bfec4	cyg_counter_create	rtos	eCos kapi: construct counter (increment 1) and return handle	medium	R1=1 -> 0xd3e14
+bfee0	cyg_thread_resume	rtos	eCos kapi: resume thread, reinitializing it first if it had exited	high	state==EXITED(0x10) -> reinitialize 0xc029c, then resume 0xc04f8
+bff10	cyg_thread_delete	rtos	eCos kapi: kill thread if needed and destroy it; returns false if it could not exit	high	kill 0xc1998, ~Cyg_Thread 0xc0bd0
+bff48	cyg_scheduler_lock	rtos	eCos kapi: increment scheduler lock (0x10518c)	high	sched_lock++
+bff60	cyg_thread_get_next	rtos	eCos kapi: iterate thread list (0x2bb318) by handle/id	high	walks [t+0x98], W[t+0x44]
+c0030	cyg_thread_delay	rtos	eCos kapi: sleep current thread for N ticks; c0050 = cyg_scheduler_read_lock	high	-> Cyg_Thread::delay 0xc1880; 32 callers
+c0064	cyg_current_time	rtos	eCos kapi: current tick count of the real-time clock (64-bit)	high	[[0x2bc5b4]+4/+8], 75 callers
+c008c	cyg_thread_get_info	rtos	eCos kapi: fill cyg_thread_info (handle, id, state, name, priorities, stack)	high	copies +0x34,+0x94,+0x2c,+0x20,[t],[t+4]
+c0118	cyg_scheduler_unlock	rtos	eCos kapi: decrement scheduler lock, run unlock_inner when it reaches zero	high	-> 0xc35f8
+c0140	cyg_scheduler_safe_lock	rtos	eCos kapi: lock scheduler, unlock again if it was already locked	high	lock; if lock>1 unlock
+c0170	cyg_thread_find	rtos	eCos kapi: find thread handle by unique id	high	thread list 0x2bb318, W[+0x44]
+c0200	idle_thread_main	rtos	eCos idle thread loop: count idle loops and run HAL idle action; c021c = Cyg_Thread::deliver_exception	high	idle_thread_loops 0x2bb31c, HAL idle 0x2daa0
+c024c	cyg_thread_exit_impl	rtos	Cyg_Thread::exit: disable thread timer, mark EXITED, remove from run queue	high	state=0x10, rem_thread 0xc2e5c
+c029c	cyg_thread_reinitialize	rtos	Cyg_Thread::reinitialize: rebuild an exited thread (timer, sched info, stack, context)	high	called by cyg_thread_resume when EXITED
+c04f8	cyg_thread_resume_impl	rtos	Cyg_Thread::resume: decrement suspend count, clear SUSPENDED and add to run queue	high	[t+0x38] count, BITCLR state bit 2
+c0568	cyg_thread_wake	rtos	Cyg_Thread::wake: clear SLEEPING/COUNTSLEEP, remove from wait queue, make runnable	high	state&~3, queue remove 0xc2fec, add_thread
+c05e0	cyg_thread_sleep	rtos	Cyg_Thread::sleep: current thread leaves run queue and becomes SLEEPING	high	rem_thread then state|=1
+c0644	cyg_thread_cancel_counted_wake	rtos	Cyg_Thread::cancel_counted_wake: zero wakeup count, return old value	medium	swaps [t+0x3c] with 0
+c0688	cyg_thread_suspend_impl	rtos	Cyg_Thread::suspend: suspend_count++, state|=SUSPENDED, leave run queue	high	BITSET state bit 2
+c06e8	cyg_thread_new_data_index_impl	rtos	Cyg_Thread::new_data_index: allocate free per-thread data slot from bitmap	medium	bitmap 0x105184, ffs 0x2d94c
+c0748	cyg_thread_set_priority_impl	rtos	Cyg_Thread::set_priority: requeue thread at new priority and request reschedule	high	used by priority inheritance helpers
+c0838	cyg_thread_force_resume	rtos	Cyg_Thread::force_resume: clear suspend count and SUSPENDED state	medium	no callers
+c0898	cyg_thread_dtor_b	rtos	~Cyg_Thread (second compiler variant): unlink from thread list, destroy timer	medium	same body size as 0xc0bd0
+c0944	cyg_thread_ctor_b	rtos	Cyg_Thread::Cyg_Thread (second compiler variant, unused)	medium	same size/body as 0xc0c7c
+c0b90	cyg_thread_free_data_index_impl	rtos	Cyg_Thread::free_data_index: mark data slot free in bitmap	medium	bitmap 0x105184
+c0bd0	cyg_thread_dtor	rtos	~Cyg_Thread: deregister, destroy timer alarm, unlink from global thread list	high	called by cyg_thread_delete
+c0c7c	cyg_thread_ctor	rtos	Cyg_Thread::Cyg_Thread(sched_info, entry, data, name, stack_base, size): init context, timer, link in thread list	high	entry wrapper 0xc1818, alarm fn 0xc14a0; ran at boot
+c0ec8	cyg_idle_thread_dtor	rtos	destructor of the idle thread object 0x2bb320	low	uses 0x2bb320, dtor callees
+c0f90	cyg_idle_thread_ctor_b	rtos	Cyg_IdleThread constructor variant ("Idle Thread", entry idle_thread_main)	medium	same pattern as 0xc1c6c, not run
+c1218	cyg_idle_thread_ctor	rtos	Cyg_IdleThread constructor variant; c14a0 = Cyg_ThreadTimer::alarm (timeout wakes thread)	medium	"Idle Thread"; alarm part ran in emulator
+c158c	cyg_thread_release_impl	rtos	Cyg_Thread::release: wake a sleeping thread with reason BREAK	high	called by cyg_thread_release and Cyg_Mutex::release
+c1668	cyg_thread_counted_wake	rtos	Cyg_Thread::counted_wake: wake if in counted sleep, else increment wakeup count	medium	[t+0x3c]++, wake reason 7
+c171c	cyg_thread_counted_sleep	rtos	Cyg_Thread::counted_sleep: sleep until counted_wake (untimed)	low	no callers, rem_thread
+c1818	cyg_hw_thread_entry	rtos	Cyg_HardwareThread::thread_entry: unlock scheduler, call thread entry, exit thread	high	address stored by thread ctor; calls Cyg_Scheduler::thread_entry 0xc38a0
+c1880	cyg_thread_delay_impl	rtos	Cyg_Thread::delay: arm thread timer on the RTC and sleep	high	rtc 0x2bc5b4, Cyg_Alarm::initialize
+c1998	cyg_thread_kill_impl	rtos	Cyg_Thread::kill: make a thread exit (immediately if self, else wake with EXIT)	high	called by cyg_thread_kill/delete
+c1b1c	cyg_thread_counted_sleep_timed	rtos	Cyg_Thread::counted_sleep(delay): counted sleep with timeout	low	no callers, alarm init/disable
+c1c6c	thread_static_init	rtos	static initialisation of kernel thread module: builds the idle thread and starts it	high	"Idle Thread", called from ctor 0xc1f2c, ran
+c1f2c	thread_global_ctor	rtos	C++ global constructor entry for the thread module	high	in .ctors table 0xff700
+c1f44	exception_control_ctor	rtos	Cyg_Exception_Control constructor: set all handlers to the null handler	medium	default handler 0xc1f40
+c1f88	exception_register	rtos	Cyg_Exception_Control::register_exception; also deregister (c1fb8) and deliver_exception (c1fd4)	medium	target of cyg_exception_set_handler
+c1fe4	cyg_hal_deliver_exception	rtos	HAL-to-kernel exception delivery to current thread; c2004 = except module static init	medium	caller HAL 0x2ec98
+c2038	except_global_ctor	rtos	C++ global constructor entry for exception module; c204c = Cyg_Interrupt ctor variant	medium	.ctors 0xff70c, init prio 12000
+c2074	cyg_interrupt_ctor	rtos	Cyg_Interrupt::Cyg_Interrupt(vector, priority, data, isr, dsr)	high	target of cyg_interrupt_create
+c209c	intr_call_pending_dsrs_b	rtos	run pending DSR list (out-of-line copy, unused)	medium	dsr list 0x2bbbd0/0x2bbbd4, CLI/STI
+c211c	intr_post_dsr_b	rtos	Cyg_Interrupt::post_dsr: append interrupt to pending DSR list (copy)	medium	dsr_count at +0x14, list tail 0x2bbbd4
+c2180	cyg_interrupt_attach_impl	rtos	Cyg_Interrupt::attach: install ISR into HAL tables; also detach (c21cc) and get_vsr (c2214)	high	hal_interrupt_handlers 0x100c18, data 0x101050, objects 0x101488
+c2230	cyg_interrupt_set_vsr_impl	rtos	Cyg_Interrupt::set_vsr; also disable_interrupts (c22a4) and enable_interrupts (c22e8)	medium	VSR table 0x100b20, disable counter 0x2bbbc4..
+c2338	cyg_interrupt_unmask_impl	hal	unmask an interrupt vector: SIC_IMASK bit or pin-interrupt PINTx_MASK_SET, under interrupt lock	high	mmr 0xffc0010c, PINT0-3 MASK_SET
+c24e4	intr_static_init	rtos	empty stub followed by intr module static init (c24f0) registering a destructor with __cxa_atexit	medium	init prio 12000, 0x2da80
+c252c	intr_global_ctor	rtos	C++ global constructor entry for interrupt module; c2540 = detach helper restoring default ISR	medium	.ctors 0xff710
+c2588	cyg_interrupt_dtor	rtos	~Cyg_Interrupt: restore default ISR in HAL tables if still attached	medium	target of cyg_interrupt_delete
+c25d0	intr_post_dsr	rtos	post this interrupt's DSR on the pending list (copy)	medium	same body as 0xc211c
+c2634	intr_interrupt_end	rtos	Cyg_Interrupt::interrupt_end: post DSR if ISR asked for it, then unlock scheduler	high	BITTST isr_ret bit1; called by HAL ISR path 0x2c5da
+c26c0	intr_call_pending_dsrs	rtos	Cyg_Interrupt::call_pending_DSRs_inner: run queued DSRs with interrupts enabled	high	called from scheduler unlock paths
+c2740	intr_call_pending_dsrs_c	rtos	pending-DSR loop copy; c27c0 = Cyg_Interrupt::mask_interrupt_intunsafe (PINT MASK_CLEAR/SIC)	medium	mmr ffc01404..
+c294c	cyg_interrupt_mask_impl	hal	mask an interrupt vector under lock; c2af8 = configure_interrupt (PINT EDGE/INVERT set/clear)	high	mmr ffc01404, ffc01410-141c
+c2bfc	cyg_interrupt_acknowledge_impl	hal	acknowledge a pin interrupt by writing its PINTx_REQUEST bit	high	mmr ffc01408/38/68/98
+c2cd4	cyg_interrupt_unmask_intunsafe_impl	hal	unmask interrupt vector without taking the interrupt lock	high	mmr SIC_IMASK, PINT MASK_SET
+c2e5c	sched_rem_thread	rtos	mlqueue scheduler: remove thread from its run queue and update queue map	high	called by sleep/suspend/exit
+c2ecc	sched_set_need_reschedule	rtos	request reschedule if thread outranks current thread	medium	need_reschedule 0x2bbbe0
+c2f04	sched_register_thread	rtos	empty scheduler hook register_thread (NOPs falling into c2f08)	medium	called by thread ctors
+c2f08	sched_empty_hook_a	rtos	empty scheduler hook body	low	LINK/UNLINK/RTS
+c2f14	sched_deregister_thread	rtos	empty scheduler hook deregister_thread (NOPs falling into c2f18)	medium	called by thread dtors
+c2f18	sched_empty_hook_b	rtos	empty scheduler hook body	low	LINK/UNLINK/RTS
+c2f26	sched_unique	rtos	Cyg_Scheduler_Implementation::unique: always true	medium	returns 1
+c2f34	sched_timeslice_cpu_b	rtos	timeslice handling copy: count down and rotate current priority queue	low	timeslice_count 0x2bbbd8, queues 0x2bbbe8
+c2fa4	threadqueue_enqueue	rtos	Cyg_ThreadQueue: insert thread into wait queue by priority	high	called by every blocking wait
+c2fec	threadqueue_remove	rtos	Cyg_ThreadQueue: remove a specific thread from its queue	high	called by wake/kill/set_priority
+c3054	schedthread_impl_ctor	rtos	Cyg_SchedThread_Implementation ctor: self-linked list node with priority	medium	next=prev=this, +8=priority
+c3068	threadqueue_dequeue	rtos	Cyg_ThreadQueue: remove and return highest-priority waiting thread	high	called by every waker (post/setbits/unlock/signal)
+c30b4	sched_set_idle_thread	rtos	set current thread slot to the idle thread and resume it	medium	[0x2bbbdc+cpu*4]=thread; resume
+c30d0	schedthread_yield	rtos	Cyg_SchedThread_Implementation::yield: rotate current thread to tail of its priority queue	high	target of cyg_thread_yield
+c3154	sched_schedule	rtos	mlqueue Cyg_Scheduler_Implementation::schedule: pick head of highest non-empty run queue	high	ffs on queue map 0x2bbbd8.., callers start/unlock
+c31b8	sched_impl_ctor	rtos	Cyg_Scheduler_Implementation ctor: clear 32 run queues, timeslice=5, need_reschedule=1	medium	loop of 0x20 words
+c320c	sched_rotate_queue	rtos	rotate the run queue of a priority level (unused)	low	no callers, locks scheduler
+c3294	schedthread_to_queue_head	rtos	move a thread to the head of its run queue (unused)	low	no callers, queues 0x2bbbe8
+c32e4	sched_timeslice_cpu_c	rtos	timeslice handling copy (unused)	low	same body as 0xc3354
+c3354	sched_timeslice	rtos	Cyg_Scheduler_Implementation::timeslice: called from RTC DSR, rotates queue when slice expires	high	caller 0xd4ae0 (clock DSR)
+c33c4	sched_add_thread	rtos	mlqueue add_thread: put runnable thread on its priority queue; includes scheduler static init	high	called by resume/wake/force_resume
+c3508	sched_global_ctor	rtos	C++ global ctor for scheduler module; c351c = clear inherited priority helper	medium	.ctors 0xff714, init prio 11000
+c3550	schedthread_set_inherited_priority	rtos	raise a thread's priority for mutex priority inheritance (saving original)	medium	calls set_priority, flag +0x18
+c358c	schedthread_ctor_b	rtos	Cyg_SchedThread ctor (compiler variant)	medium	calls 0xc3054, zeroes +0xc/+0x10/+0x18
+c35ac	schedthread_ctor	rtos	Cyg_SchedThread ctor; c35cc = Cyg_Scheduler::start_cpu (schedule, load first thread context)	medium	called from thread ctors; HAL load context 0xb4900
+c35f8	sched_unlock_inner	rtos	Cyg_Scheduler::unlock_inner: run DSRs, reschedule and context-switch when lock drops to 0	high	82 callers; HAL switch 0xb486c, DSRs 0xc26c0
+c36f0	schedthread_clear_priority_ceiling	rtos	mutex priority-ceiling release helper	low	called from mutex lock/unlock and cond wait
+c3724	schedthread_disinherit_priority	rtos	drop inherited mutex priority when thread owns no more mutexes	medium	restores original priority via set_priority
+c3758	schedthread_set_priority_ceiling	rtos	apply mutex priority ceiling to owner	low	called by trylock/lock/cond wait
+c3794	schedthread_inherit_priority	rtos	owner inherits a waiting thread's higher priority	medium	called by mutex lock and cond wait
+c3824	sched_start	rtos	Cyg_Scheduler::start: schedule first thread and load its context (no return)	high	callers cyg_scheduler_start, 0xbc6c4
+c3850	schedthread_relay_priority	rtos	pass inherited priority on when a mutex changes owner	low	called by unlock/cond wait
+c38a0	sched_thread_entry	rtos	Cyg_Scheduler::thread_entry: clear need_reschedule and unlock scheduler to zero for a new thread	medium	only caller Cyg_HardwareThread::thread_entry
+c39dc	cnt_sem_peek	rtos	Cyg_Counting_Semaphore::peek; c39ec = ctor, c3a00 = destructor	high	targets of semaphore peek/init/destroy
+c3a48	cnt_sem_timed_wait	rtos	Cyg_Counting_Semaphore::wait(abs timeout)	high	alarm initialize/disable, sleep, enqueue
+c3b64	cnt_sem_post	rtos	Cyg_Counting_Semaphore::post: wake a waiter or increment count	high	dequeue + wake
+c3bc8	cnt_sem_wait	rtos	Cyg_Counting_Semaphore::wait: decrement or sleep	high	sleep + enqueue
+c3c80	cnt_sem_trywait	rtos	Cyg_Counting_Semaphore::trywait	high	no sleep path
+c3ce4	flag_ctor	rtos	Cyg_Flag constructor (initial value)	high	called by cyg_flag_init
+c3cf8	flag_maskbits	rtos	Cyg_Flag::maskbits: AND value with mask	high	target of cyg_flag_maskbits
+c3d2c	flag_dtor	rtos	~Cyg_Flag: wake all waiters with DESTRUCT	high	target of cyg_flag_destroy
+c3db8	flag_wait	rtos	Cyg_Flag::wait(pattern, mode): sleep until AND/OR pattern satisfied, optional clear	high	target of cyg_flag_wait
+c3ee0	flag_setbits	rtos	Cyg_Flag::setbits: OR in bits and wake every waiter whose condition is met	high	target of cyg_flag_setbits
+c3fe0	flag_poll	rtos	Cyg_Flag::poll: test pattern without waiting	high	target of cyg_flag_poll
+c404c	flag_dtor_b	rtos	~Cyg_Flag second compiler variant	medium	same size as 0xc3d2c, no callers
+c40d8	flag_timed_wait	rtos	Cyg_Flag::wait(pattern, mode, abs timeout)	high	alarm init/disable
+c4244	mbox_ctor	rtos	Cyg_Mbox constructor (two variants c4244/c425c)	medium	zeroes 4 words
+c4274	mbox_tryget	rtos	Cyg_Mbox::tryget	medium	target of cyg_mbox_tryget
+c431c	mbox_peek_item	rtos	Cyg_Mbox::peek_item	medium	target of cyg_mbox_peek_item
+c4370	mbox_dtor_b	rtos	~Cyg_Mbox second compiler variant	medium	same size as 0xc4958
+c445c	mbox_timed_get	rtos	Cyg_Mbox::get(abs timeout)	medium	alarm init/disable
+c4590	mbox_get	rtos	Cyg_Mbox::get: wait for an item	medium	sleep/enqueue
+c4690	mbox_tryput	rtos	Cyg_Mbox::tryput	medium	no sleep path
+c4734	mbox_timed_put	rtos	Cyg_Mbox::put(item, abs timeout)	medium	alarm init/disable
+c4860	mbox_put	rtos	Cyg_Mbox::put: wait for space	medium	sleep/enqueue
+c4958	mbox_dtor	rtos	~Cyg_Mbox: wake waiters with DESTRUCT	medium	target of cyg_mbox_delete
+c4a44	mutex_ctor	rtos	Cyg_Mutex constructor; c4a60 = destructor variant	high	locked=0, owner=0, protocol=1
+c4aa8	mutex_unlock	rtos	Cyg_Mutex::unlock: drop ownership, priority disinherit, wake next waiter	high	dequeue+wake; 25 callers incl. stdio
+c4c8c	mutex_dtor	rtos	~Cyg_Mutex: unlink all queued threads	high	target of cyg_mutex_destroy
+c4cd4	cond_broadcast	rtos	Cyg_Condition_Variable::broadcast: wake all waiters	high	dequeue+wake loop
+c4d38	cond_signal	rtos	Cyg_Condition_Variable::signal: wake one waiter	high	target of cyg_cond_signal
+c4d98	mutex_trylock	rtos	Cyg_Mutex::trylock	high	no sleep path
+c4e1c	mutex_lock	rtos	Cyg_Mutex::lock: sleep until free, with priority inheritance	high	sleep/enqueue/exit; 25 callers incl. stdio
+c4f2c	mutex_set_protocol	rtos	Cyg_Mutex::set_protocol	medium	stores +0xc under sched lock
+c4f5c	mutex_set_ceiling	rtos	Cyg_Mutex::set_ceiling	medium	stores +0x10 under sched lock
+c4f8c	mutex_release	rtos	Cyg_Mutex::release: break all waiters out with Cyg_Thread::release	high	calls 0xc158c
+c4fe4	cond_timed_wait_inner	rtos	Cyg_Condition_Variable::wait_inner(mutex, abs timeout): unlock mutex, sleep, relock	high	alarm init/disable, mutex ops
+c5228	cond_wait_inner	rtos	Cyg_Condition_Variable::wait_inner(mutex); c5434 = calloc (heap alloc + memset)	high	mutex ops inlined; memset + pool alloc 0xd5944
+c548c	mallinfo	libc	eCos malloc.cxx mallinfo: heap statistics from pool get_status	medium	pool 0x105190, 0xd5ef8, caller 0x81308
+c5540	malloc	libc	eCos malloc: allocate from the dlmalloc heap pool under scheduler lock	high	pool 0x105190 -> 0xd5944; callers ezxml etc.
+c558c	free	libc	eCos free: return block to heap and wake threads waiting for memory	high	pool free 0xd5d0c, then retry allocs for waiters
+c568c	realloc	libc	eCos realloc: resize in place or allocate, copy, free	high	resize 0xd5f84, memcpy, alloc, free
+c5920	heap_static_init	libc	construct heap pool 0x2bbc6c over 0x4a48f0..0x3fdff00 (~59 MB) and register its destructor	high	init prio 47000, dlmalloc ctor 0xd58dc
+c5984	heap_global_ctor	libc	C++ global constructor entry for the heap	high	.ctors 0xff6fc
+c5998	heap_pool_dtor	libc	heap pool destructor: wake threads waiting for memory	medium	registered via __cxa_atexit
+c5a48	snprintf	libc	snprintf(buf, size, fmt, ...)	high	va_list -> vsnprintf 0xc5a98; used by ezxml_err
+c5a60	sprintf	libc	sprintf(buf, fmt, ...)	high	vsnprintf with size 0x7fffffff; 55 callers
+c5a80	sscanf	libc	sscanf(str, fmt, ...)	high	-> vsscanf 0xc5b4c; debug shell argument parsing
+c5a98	vsnprintf	libc	eCos vsnprintf: wraps string in a temporary Cyg_StdioStream and calls vfnprintf	high	stream ctor/dtor, mutex, -> 0xc6b24
+c5b4c	vsscanf	libc	eCos vsscanf: string stream (strlen) then vfscanf	high	-> 0xc5bf8
+c5bf8	vfscanf	libc	eCos libc vfscanf core (BSD __svfscanf): %d/%u/%x/%s/%[ ]/%f conversions from a stdio stream	high	ccfn table strtol/strtoul/strtoll/strtoull, strtod 0xc838c, stream refill
+c6b24	vfnprintf	libc	eCos libc vfnprintf core (BSD vfprintf): integer, string, char and floating-point formatting to a stream	high	"bug in vfprintf: bad base", "(null)", soft-float calls, modf/finite
+c81ac	abs	libc	abs(): alignment NOP entry falling into the abs body at c81ae	medium	called from 0xb3698
+c81ae	abs_body	libc	abs() body: return ABS(R0)	high	R0 = ABS R0
+c81be	labs	libc	labs(): return ABS(R0)	high	R0 = ABS R0
+c81cc	strtod_pow10	libc	strtod helper: 10^n as double by recursive squaring/table	medium	recursive, const 100000.0 (0x40f86a00), table 0xfa538
+c838c	strtod	libc	strtod: parse decimal floating-point string into double, setting errno on range error	medium	called by vfscanf %f; soft-float mul/add, __errno
+c8690	strtol	libc	strtol: string to long with base detection, overflow clamps to LONG_MAX/MIN and errno	high	'-'/'+', 0x7fffffff, "0x" prefix, 28 callers
+c8814	strtoul	libc	strtoul: string to unsigned long	high	precomputed cutoffs 0x19999999/0x0fffffff/0x1fffffff
+c8984	strtoll	libc	strtoll: string to 64-bit signed integer	medium	64-bit div/mod helpers; referenced by vfscanf
+c8ba8	strtoull	libc	strtoull: string to 64-bit unsigned integer	medium	cutoff 0x1999999999999999
+c8dc8	localtime	libc	localtime(): gmtime into static struct tm 0x2bc080, then add STD/DST zone offset and normalize	high	tz offsets 0x2bc0a4/0x1051bc, dst state 0x1051b8
+c8e3c	mktime	libc	mktime(): normalize struct tm and convert to seconds since 1970	high	calls normalize 0xc9cc4; callers 0x52b6c,0x72fc0
+c914c	cyg_libc_time_settime	libc	set wall-clock time (eCos cyg_libc_time_settime) via the emulated wallclock	medium	-> 0xca4c0 with wallclock 0x2bc0a8; returns 0
+c916c	strftime	libc	strftime(): format struct tm (recursive for %c/%x/%X)	high	"%a %b %d %I:%M:%S%p %Y", "Sunday", "January"
+c9abc	time	libc	time(t): read wall-clock seconds; also get/set zone offsets (c9ae0/c9b10)	high	-> 0xca4f4; callers shell_cmd_rtc etc.
+c9b30	cyg_libc_time_setdst	libc	set daylight-saving state (0x1051b8)	high	single store
+c9b44	time_format_int	libc	integer-to-decimal helper for time formatting (unused copy)	low	1e9 and /10 constants, no callers
+c9cc4	time_normalize_structtm	libc	cyg_libc_time_normalize_structtm: bring tm fields into range, recompute wday/yday	high	/60,/24,/12 magic constants, month table 0xfa7c1
+ca0b8	gmtime_r	libc	gmtime_r(): seconds since 1970 to struct tm	high	31536000/31622400 year constants
+ca3bc	finite	libc	finite(double): true if exponent is not all ones	high	(hi&0x7fffffff)-0x7ff00000 sign bit
+ca3d8	modf	libc	modf(): split double into integer and fraction parts	high	exponent 0x3ff/0x13/0x33 masks, __subdf3
+ca4c0	wallclock_set	libc	emulated wall clock: store new time and the current RTC-based reference	medium	0x2bc0b0/0x2bc0b4 under sched lock
+ca4f4	wallclock_get	libc	emulated wall clock: base time + elapsed kernel seconds; ca538/ca558 = wallclock ctors	medium	callers time(), 0xb7ef0
+ca5a8	wallclock_global_ctor	libc	C++ global ctor for the wall-clock object (init prio 14100)	medium	.ctors 0xff704 -> 0xca578
+ca5bc	wallclock_hw_seconds	libc	seconds since boot from the kernel real-time clock (ticks * resolution / 1e9)	medium	rtc 0x2bc5b4, 0x3b9aca00, 64-bit math
+ca644	__errno	libc	return pointer to per-thread errno (thread data slot of current thread)	high	current_thread 0x2bbbdc, 54 callers incl strtol
+ca6d8	ezxml_pi	misc	ezXML: return processing instructions for a target (or EZXML_NIL)	high	root->pi (+0x48), EZXML_NIL 0x2bc0c0
+ca734	ezxml_attr	misc	ezXML: return attribute value of a tag (including DTD defaults)	high	attr pairs, root->attr (+0x44)
+ca7f8	ezxml_child	misc	ezXML: first child tag with given name; ca838 = ezxml_str2utf8 (UTF-16 BOM to UTF-8)	high	child +0x1c / sibling +0x14 walk; 0xfe/0xff BOM
+ca9dc	ezxml_set_txt	misc	ezXML: set character content of a tag, freeing old malloced text	high	EZXML_TXTM flag 0x40
+caa18	ezxml_free_attr	misc	ezXML: free malloced attribute names/values list	high	EZXML_NIL check, flag string per attr
+caab0	ezxml_set_attr	misc	ezXML: add/replace/remove an attribute on a tag	medium	realloc of attr list, strdup
+cacd4	ezxml_add_child	misc	ezXML: create child tag (malloc 0x28) and insert it at offset	high	malloc+memset 0x28, EZXML_NIL, ""
+cadd4	ezxml_new	misc	ezXML: create new root tag with default entity table	high	copies ent table 0x1051c0
+cae38	ezxml_ampencode	misc	ezXML: escape &, <, >, " and control chars into a growing buffer; caf64 = ezxml_proc_inst	high	"&amp;" "&lt;" "&#xD;"; "xml" "standalone" "yes"
+cb14c	ezxml_decode	misc	ezXML: decode character/entity references and normalise whitespace	high	strtol for &#, entity table lookup
+cb4a8	ezxml_err	misc	ezXML: record parse error message with line number	high	"[error near line %d]: %s"
+cb510	ezxml_close_tag	misc	ezXML: close current tag, error on mismatched name	high	"unexpected closing tag </%s>"
+cb55c	ezxml_vget	misc	ezXML: walk path of (name, index) pairs from a va_list	high	child/idx walk loops
+cb890	ezxml_get	misc	ezXML: variadic path lookup; cb914 = ezxml_open_tag	high	varargs spill, calls ezxml_vget
+cba40	ezxml_ent_ok	misc	ezXML: recursive check that an entity does not reference itself	high	recursive, strncmp
+cbc10	ezxml_free	misc	ezXML: free a tag tree (and root buffers)	high	recursive, free; caller 0x9e904
+cbe34	ezxml_toxml_r	misc	ezXML: recursive serialisation of a tag to XML text	high	"<%s" " %s=\"" "</%s>"
+cc88c	ezxml_toxml	misc	ezXML: serialise whole document including processing instructions	high	"<?%s%s%s?>"
+cd648	ezxml_internal_dtd	misc	ezXML: parse internal DTD (<!ENTITY>, <!ATTLIST>)	high	"<!ENTITY", "<!ATTLIST", "circular entity declaration &%s"
+ce444	ezxml_parse_str	misc	ezXML: main parser from a memory buffer	high	"root tag missing", "unclosed tag <%s>"
+cf3e0	ezxml_parse_fd	misc	ezXML: fstat a file descriptor, read it into malloc buffer and parse	high	fstat 0xd224c, read 0xd23d8
+cf42c	ezxml_parse_fp	misc	ezXML: read a FILE in chunks and parse; cf4a0 = ezxml_char_content	high	fread 0xd7128, realloc, parse_str

@@ -1,0 +1,6 @@
+{
+  "name": "JPEG 暗部/高光细节（测试版）：对比度「低」= 原厂标准 + 两端多一点细节；对比度「标准」完全原厂",
+  "base": "../../firmware/stock/m9-1_216.upd",
+  "base_sha256": "c3d30d7124abe6a3674cf2095719c178454b8773b1454cb70cf54ae468024da4",
+  "replace": { "LUTS/PROCESS/LUTS": "LUTS" }
+}

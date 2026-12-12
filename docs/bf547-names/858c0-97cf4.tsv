@@ -1,0 +1,566 @@
+858c0	dcf_remove_folder	fs	Remove one DCIM folder directory and unlink its index node	medium	FS RmDir a60b8; folder node list
+85980	dcf_remove_empty_folders	fs	Walk folder list and remove folders that contain no files	medium	calls 858c0
+859e4	dcf_delete_file	fs	Open file, read its size, close and remove it, crediting freed space	high	FS_FOpen "rb", a6674, a7cf8, 87f18
+85a48	dcf_free_node	fs	Free one index node	medium	free call
+85a70	dcf_clear_all	fs	Free all folder and file nodes of the DCF index	medium	loops 85a48
+85af8	dcf_alloc_node	fs	Allocate and zero a new index node	medium	malloc+memset
+85b3c	dcf_ext_index	fs	Look up a file extension in the extension table	medium	table 2adee8, count 2adf08
+85b90	dcf_parse_folder_name	fs	Parse "NNNLEICA" folder name (100-999 plus suffix) into a folder id	high	digit checks, range 100-999, suffix 2adf0c
+85c10	dcf_parse_file_name	fs	Parse a 12-char "LFFFNNNN.EXT" file name into a file id	high	prefix 2adf12, ext table
+85ccc	dcf_add_file_entry	fs	Insert a parsed file into its folder node	medium	calls 876f0
+85d90	dcf_index_ctor	fs	DCF image index constructor (vtable fe9a4, base fea24)	high	vtable fe9a4; contains 85e30 vfunc
+85ea8	dcf_index_ctor2	fs	Second DCF index constructor variant	medium	vtable fe9a4
+85f48	dcf_add_folder_entry	fs	Create and link a folder node for a parsed folder id	medium	85af8
+85fe4	dcf_scan_dcim	fs	Enumerate \DCIM directories and register valid folders	high	"\DCIM", FindFirst/FindNext attr bit4
+860a4	dcf_set_protect	fs	Set or clear read-only attribute on all files of an entry	high	a47b4/a481c; bit31 of +0x10
+861f0	dcf_scan_folder	fs	Enumerate one folder's files into the index	high	FindFirst/Next, 0x4e4 table
+86324	dcf_register_new_file	fs	Register a newly written image file in the index	medium	called from capture 3c5a4
+8640c	dcf_folder_info_by_id	fs	Return folder info for an object id	medium	called from PTP 97f68
+8645c	dcf_folder_ensure_scanned	fs	Scan folder if not yet scanned	medium	calls 861f0
+8647c	dcf_folder_file_count_by_node	fs	Return file count of a folder node	low	small getter
+864a0	dcf_find_entry_by_id	fs	Find folder/file entry by object id	medium	id masks <<22,<<8
+86504	dcf_set_protect_by_id	fs	Set protect flag on entry looked up by id	medium	864a0+860a4
+86530	dcf_next_entry	fs	Step to next file entry in index order	medium	list walk
+865a0	dcf_prev_entry	fs	Step to previous file entry in index order	medium	list walk
+86610	dcf_last_entry	fs	Return the last file entry	medium	list walk
+86680	dcf_get_last_id	fs	Return id of newest file (cached at +0x4c)	medium	field +0x4c
+866c8	dcf_set_numbering_mode	fs	Set file numbering mode flag	low	setter
+86728	dcf_get_next_id_vm	fs	Virtual method returning next free file id	low	vtable fe9a4 slot
+86790	dcf_first_entry	fs	Return first file entry	medium	list walk
+867ec	dcf_set_protect_all	fs	Set or clear protection on all entries	medium	loops 860a4
+8683c	dcf_debug_list_files	fs	Debug print of index stepping forwards/backwards	high	"Stepping forwards/backwards"
+86954	dcf_rescan	fs	Clear and rescan the whole DCIM tree	medium	85a70+85fe4
+869ec	dcf_init_names_and_rescan	fs	Set folder suffix/file prefix and rescan	medium	2adf0c/2adf12 then 86954
+86a20	dcf_on_media_change_vm	fs	Virtual handler for card insert/remove	low	vtable slot
+86a68	dcf_delete_entry	fs	Delete all files of an entry and update index	medium	calls 859e4
+86cb8	dcf_delete_all	fs	Delete all unprotected images on the card	medium	called from 8ea44 and PTP 98200
+86d80	dcf_delete_entry_internal	fs	Delete entry files and free node	medium	859e4
+86e3c	dcf_remove_file_ext	fs	Delete one extension variant of an image (e.g. JPG of DNG+JPG)	medium	called from 3681c
+86ed4	dcf_delete_and_update_last	fs	Delete entry then recompute last id	medium	86d80+86680
+86f68	dcf_delete_by_id	fs	Delete image by object id	high	called from 3c6c0, 8f284, PTP 98200
+86fac	dcf_build_folder_path_from_id	fs	Format "\DCIM\%03dLEICA" for a folder id	high	format string
+87084	dcf_create_folder	fs	Create a new DCF folder directory	high	MkDir a6110
+87174	dcf_reset_numbering	fs	Reset numbering to folder 100	medium	0x19000000
+871d0	dcf_new_folder	fs	Advance to and create next folder number (max 999)	medium	999 limit
+872a4	dcf_ensure_dcim_vm	fs	Create \DCIM if missing (virtual)	high	"\DCIM" MkDir
+87350	dcf_alloc_next_file_number	fs	Allocate next file number (max 9999, wraps to new folder)	medium	9999 limit
+87464	dcf_folder_find_file	fs	Find file node in a folder by number	medium	list walk
+874bc	dcf_entry_get_ext_flags	fs	Return extension bitmask of an entry	low	getter
+874d8	dcf_entry_set_ext_flags	fs	Set extension bits of an entry	low	setter
+87500	dcf_entry_count_exts	fs	Count extensions present for an entry	low	bit count
+87544	dcf_entry_match_filter	fs	Test entry against a type filter	low	mask test
+8759c	dcf_folder_count_files	fs	Count files in a folder node	medium	list walk
+875dc	dcf_folder_last_match	fs	Last file in folder matching filter	low	list walk
+87628	dcf_folder_free_files	fs	Free all file nodes of a folder	medium	85a48 loop
+87684	dcf_folder_clear	fs	Reset folder node fields	low	stores
+8769c	dcf_build_file_name	fs	Format file name "L%03d%04d" plus extension	high	format string
+876f0	dcf_folder_insert_file	fs	Insert file node into folder list sorted	medium	list insert
+87884	dcf_folder_first_match	fs	First file in folder matching filter	low	list walk
+878f0	dcf_build_folder_name	fs	Format folder name "%03dLEICA"	medium	format string
+87940	dcf_build_folder_path	fs	Format full folder path	medium	format string
+879a0	dcf_build_file_path	fs	Format full file path from id	medium	878f0+8769c
+87a18	dcf_cursor_seek	fs	Position a DCF cursor on an id	low	cursor fields
+87aec	seq_item_init_vm	ui-playback	Initialise a sequence item object (vtable fe9ec)	low	vtable fe9ec
+87b08	stub_87b08	misc	Empty virtual stub	low	tiny
+87b14	stub_87b14	misc	Empty virtual stub	low	tiny
+87b18	stub_87b18	misc	Trivial virtual stub returning constant	low	tiny
+87b24	seq_clear	ui-playback	Clear sequence list (up to 50 items)	low	parent+0x4200
+87ba0	seq_reset_wrapper	ui-playback	Reset sequence wrapper	low	calls 87b24
+87bc4	seq_select_index	ui-playback	Select sequence item by index	low	bounds check
+87c0c	seq_load_from_ids	ui-playback	Load sequence items from id list	low	loop
+87ce4	seq_advance	ui-playback	Advance sequence honouring per-item repeat count	low	repeat counts
+87d94	seq_init	ui-playback	Initialise sequence object	low	stores
+87df0	seq_set_list	ui-playback	Set sequence item list	low	copies
+87eb0	volinfo_ctor	fs	Volume-info base constructor (vtable fea24)	medium	vtable fea24
+87f18	volinfo_add_freed_bytes	fs	Add freed bytes rounded up to cluster size	medium	cluster rounding
+87f5c	volinfo_update_free_space	fs	Refresh free space from file system	high	GetVolumeInfo a94fc
+88024	volinfo_on_mount_change_vm	fs	Virtual mount-state change handler (contains 88080)	low	vtable fea24
+880d0	volinfo_set_state2	fs	Set volume state to 2	low	store 2
+880e8	volinfo_get_field34	fs	Return field +0x34	low	getter
+8811c	volinfo_call_vfunc14	fs	Forward to virtual +0x14	low	thunk
+8812c	filesave_reset_state	capture	Reset file-save job state	low	stores
+88178	filesave_start_job	capture	Start a file-save job	low	mutex/flags
+88274	filesave_mgr_ctor	capture	File-save/numbering manager constructor (vtable fea44)	medium	vtable fea44
+882f8	filesave_mgr_ctor2	capture	Second constructor variant of file-save manager	medium	vtable fea44
+8837c	filesave_set_saved_count	capture	Set saved-image count	medium	setter+flag
+883c0	filesave_get_saved_count	capture	Get saved-image count	medium	getter
+883e8	filesave_wait_saved_count	capture	Wait up to 1s for saved-image count	medium	used by PTP 989b8/98c64
+88464	filesave_alloc_next_file_id	capture	Allocate next file id for a new image	high	"Resetting fileId"
+88528	filesave_reset_job	capture	Reset the save job	low	stores
+8859c	filesave_abort_job	capture	Abort the save job	low	stores
+885ce	stub_885ce	misc	Empty stub	low	tiny
+885dc	cmdbuf_read	usb-ptp	Read a command packet buffer (magic 0xaaa)	low	0xaaa magic
+88658	cmdbuf_write	usb-ptp	Write a command packet buffer	low	0xaaa magic
+886b4	cmd_header_validate	usb-ptp	Validate command packet header, return 0x300 or 0xe12-0xe14	low	codes 0x300/0xe1x
+88752	cmd_stub_ret_m3	usb-ptp	Stub returning -3 (unsupported)	low	returns -3
+88764	cmd_stub_ret_0	usb-ptp	Stub returning 0	low	returns 0
+88772	cmd_stub_ret_1	usb-ptp	Stub returning 1	low	returns 1
+88780	cmd_find_handler	usb-ptp	Find command handler by id	low	table walk
+8894c	cmd_build_reply_header	usb-ptp	Build 0x84-byte reply header	low	size 0x84
+889f8	gfx_surface_ctor	graphics	Graphics surface constructor (vtable fea84)	medium	vtable fea84
+88a58	gfx_fill_rect	graphics	Fill rectangle with colour	high	47 callers, pixel loop
+88acc	gfx_dim_rect	graphics	Darken rectangle by halving pixel channels	high	shift-right per channel
+88b70	utf8_lead_len	ui-text	Return UTF-8 sequence length from lead byte	high	lead-byte masks
+88b98	utf8_decode_char	ui-text	Decode one UTF-8 character (invalid -> 'X')	high	UTF-8 decode
+88cc4	font_get_desc	graphics	Return font descriptor for index 0-9	medium	table index
+88d00	gfx_draw_glyph_1bpp	graphics	Render 1bpp glyph bitmap	medium	bit loop
+88ee0	gfx_draw_char	graphics	Draw one character, CJK range 4e00-9fa5 via separate font	high	0x4e00/0x9fa5
+88fc8	gfx_draw_char_ctrl	graphics	Draw char handling \n \t \r and space	medium	control chars
+890b4	gfx_measure_text	graphics	Measure text extents	medium	width loop
+89174	gfx_align_text_origin	graphics	Compute aligned text origin in rect	medium	alignment math
+89214	gfx_word_width	graphics	Width of next word for wrapping	medium	space scan
+8928c	gfx_draw_text_in_rect	graphics	Draw wrapped aligned text in rectangle	high	25 callers
+89520	font_height	graphics	Return current font height	medium	getter
+89550	gfx_text_width	graphics	Return pixel width of string	medium	loop
+895b4	fontmgr_set_font	graphics	Select current font	medium	setter
+895e4	fontmgr_set_font_offset	graphics	Set font with offset	low	setter
+89624	fontmgr_ctor	graphics	Font manager constructor (vtable fbb5c)	medium	vtable fbb5c
+89680	fontmgr_ctor2	graphics	Font manager constructor variant (vtable fbb5c)	medium	vtable fbb5c
+896dc	gfx_draw_frame_1px	graphics	Draw 1-pixel rectangle frame	medium	88a58 x4
+89764	gfx_draw_frame_thick	graphics	Draw thick rectangle frame	medium	88a58 x4
+89810	gfx_fill_gradient_v	graphics	Fill vertical gradient	low	per-row colour
+89890	gfx_draw_progress_bar	graphics	Draw a progress bar	medium	frame+fill
+89908	gfx_draw_text_outlined	graphics	Draw text with outline	medium	offset redraw
+899c8	gfx_draw_icon_composite	graphics	Draw composite icon from icon-font glyphs	low	icon-font letters
+89d84	gfx_blit	graphics	Blit image to surface	medium	copy loop
+89e18	gfx_blit_variant2	graphics	Blit variant (apparently unused)	low	no callers
+89eec	gfx_blit_variant3	graphics	Blit variant with clipping	low	copy loop
+89fb8	gfx_blit_variant4	graphics	Blit variant (apparently unused)	low	no callers
+8a03c	fontmgr_register_global	graphics	Register global font manager singleton	medium	2adf34
+8a074	obj_type_is_1	misc	Check that object type field equals 1	low	compare
+8a098	obj_set_if_type1	misc	Setter guarded by type check	low	8a074
+8a0d0	obj_set_field	misc	Simple field setter	low	store
+8a0e0	str_unknown_qqq	misc	Return "???" string	high	"???"
+8a0f4	trans_bsearch_key	ui-text	Binary search translation key table	medium	bsearch
+8a158	trans_lookup	ui-text	Look up translated string for key and language	medium	8a0f4
+8a228	lang_fill_list	ui-text	Fill language name list (contains 8a280/8a29c)	medium	"English"
+8a2b8	img_desc_copy	image-file	Copy image descriptor	low	copy
+8a2ec	exif_format_datetime	image-file	Format EXIF date "%Y:%m:%d %T"	high	strftime fmt
+8a398	img_resolution_init	image-file	Init resolution descriptor (300/72 dpi)	medium	300,72
+8a3dc	imgprop_get_a	image-file	Image property accessor method	low	vtable feabc
+8a410	imgprop_get_b	image-file	Image property accessor method	low	vtable feabc
+8a47c	imgprop_get_c	image-file	Image property accessor method	low	vtable feabc
+8a4c4	imgprop_ctor	image-file	Image property accessor constructor (vtable feabc)	medium	vtable feabc
+8a4f4	imgprop_unsupported	image-file	Method returning unsupported (-3)	low	returns -3
+8a544	imgprop_reset_fields	image-file	Reset accessor fields	low	stores
+8a560	imgprop_get_buffer	image-file	Return buffer pointer (contains 8a588)	low	getter
+8a5b4	tiff_write_std_tags	image-file	Write standard TIFF IFD tag set	medium	tag ids
+8a738	dng_ifd_writer_ctor	image-file	DNG IFD writer constructor (vtable feaec)	medium	vtable feaec
+8a770	dng_ifd_writer_ctor2	image-file	DNG IFD writer constructor variant	medium	vtable feaec
+8a7a8	dng_ifd_write_a	image-file	Per-IFD write method	low	vtable feaec
+8a858	exif_write_makernote	image-file	Write MakerNote tag 0x927c	medium	tag 0x927c
+8a8b0	dng_ifd_write_b	image-file	Per-IFD write method	low	vtable feaec
+8a930	dng_sub_writer_ctor	image-file	IFD writer constructor (vtable feb20)	medium	vtable feb20
+8a9b0	dng_sub_writer_ctor2	image-file	IFD writer constructor variant (vtable feb20)	medium	vtable feb20
+8aa30	dng_sub_write_ifd	image-file	IFD write method calling serialiser (contains 8a918/8aaec)	low	calls 8c7b0
+8ab0c	dng_write_ifd0	image-file	Write DNG IFD0 tags incl. 0xc612-0xc624 DNG tags	high	tags 0xfe..0x14a,0x8769,0xc612
+8ad60	exif_write_ifd	image-file	Write EXIF IFD (ExifVersion 0220)	high	"0220"
+8adac	dng_write_raw_subifd	image-file	Write raw sub-IFD with linearisation table and white level	high	tags 0xc618,0xc61d
+8af48	tiff_stream_ctor	image-file	TIFF output stream constructor ("II", vtable feb5c)	medium	"II"
+8af78	tiff_stream_get_a	image-file	TIFF stream accessor	low	getter
+8afbc	tiff_stream_get_b	image-file	TIFF stream accessor	low	getter
+8b000	tiff_stream_method_a	image-file	TIFF stream method	low	vtable feb5c
+8b040	tiff_stream_method_b	image-file	TIFF stream method	low	vtable feb5c
+8b098	tiff_stream_method_c	image-file	TIFF stream/IFD-buffer method	low	vtable feb5c
+8b17c	tiff_stream_method_d	image-file	TIFF stream/IFD-buffer method (contains 8b1ac)	low	vtable
+8b268	tiff_write_header	image-file	Write TIFF header ("II",42,offset)	high	0x2a
+8b2a8	tiff_write_header2	image-file	TIFF header write variant	medium	0x2a
+8b2e8	tiff_write_header3	image-file	TIFF header write variant	medium	0x2a
+8b338	byteorder_ctor	image-file	Byte-order helper constructor (vtable fc138)	low	vtable fc138
+8b358	byteorder_le_ctor	image-file	Derived byte-order constructor (vtable fc128)	low	vtable fc128
+8b37c	byteorder_le_ctor2	image-file	Derived byte-order constructor variant	low	vtable fc128
+8b3a0	tiff_write_file	image-file	Write complete TIFF/DNG file	medium	called from 394f0/39ba4
+8b3d4	tiff_write_file2	image-file	Write complete TIFF/DNG file variant	medium	called from 39ba4
+8b484	tiff_writer_new	image-file	Constructor wrapper	low	thunk
+8b4dc	tiff_writer_new2	image-file	Constructor wrapper	low	thunk
+8b56c	tiff_ifd_reader_ctor	image-file	TIFF IFD reader constructor (vtable feb98)	medium	vtable feb98
+8b5a4	tiff_reader_get_a	image-file	Reader getter	low	getter
+8b5c0	tiff_reader_get_b	image-file	Reader getter	low	getter
+8b5dc	tiff_find_tag_typed	image-file	Find tag with given type in IFD	medium	type compare
+8b680	tiff_reader_ctor	image-file	TIFF reader constructor (vtable feb78)	medium	vtable feb78
+8b6cc	tiff_reader_stub	image-file	Reader stub method	low	tiny
+8b6dc	tiff_reader_read	image-file	Reader read method	low	vtable
+8b764	tiff_read_type8_a	image-file	Read SSHORT tag values	low	type 8
+8b7c0	tiff_read_type8_b	image-file	Read SSHORT tag values variant	low	type 8
+8b81c	tiff_read_type8_c	image-file	Read SSHORT tag values variant	low	type 8
+8b878	tiff_read_short_long	image-file	Read SHORT or LONG tag	medium	types 3/4
+8b928	tiff_read_ascii	image-file	Read ASCII tag	medium	type 2
+8ba08	tiff_read_tag_set	image-file	Read tags described by 20-byte descriptor table	low	stride 20
+8ba64	tiff_read_type2	image-file	Read ASCII-type tag values	low	type 2
+8bb28	tiff_copy_entry	image-file	Copy raw 12-byte IFD entry	medium	12 bytes
+8bb5c	tiff_parse_ifd_header	image-file	Parse IFD entry count and header	medium	count read
+8bbe4	tiff_check_buffer	image-file	Validate buffer bounds	low	compare
+8bc10	tiff_read_type1	image-file	Read BYTE tag values	low	type 1
+8bcd4	tiff_read_type4	image-file	Read LONG tag values	low	type 4
+8bda8	tiff_index_check	image-file	Bounds-check IFD index	low	compare
+8bdd0	tiff_read_ifd_n	image-file	Locate and read IFD number n	medium	next-IFD walk
+8be7c	tiff_reader_init_vm	image-file	Reader init virtual method	low	vtable
+8bee4	tiff_stub_a	image-file	Empty stub	low	tiny
+8bee6	tiff_stub_b	image-file	Empty stub	low	tiny
+8bef4	tiff_read_subifd	image-file	Read a sub-IFD	low	offset follow
+8c048	ifd_writer_ctor	image-file	IFD writer constructor (vtable febd8, 0x260 table)	medium	vtable febd8
+8c0ac	ifd_writer_ctor2	image-file	IFD writer constructor variant	medium	vtable febd8
+8c110	ifd_add_entry_raw	image-file	Append raw 12-byte entry (count at +0x268)	high	+8+n*12
+8c1ac	ifd_base_ctor	image-file	IFD base constructor (vtable febb8; contains 8c204/8c220)	medium	vtable febb8
+8c238	ifd_base_dtor	image-file	IFD base destructor	low	dtor pattern
+8c250	ifd_serialise	image-file	Serialise IFD entries to stream	medium	entry loop
+8c384	ifd_add_strip_offset	image-file	Add strip offset entry	low	tag write
+8c3dc	ifd_add_entry_typed	image-file	Add entry with type switch 1-13	high	switch types 1-13
+8c4dc	ifd_add_srational1	image-file	Add single SRATIONAL entry	medium	type 10
+8c504	ifd_add_srational	image-file	Add SRATIONAL array entry	medium	type 10
+8c524	ifd_add_rational	image-file	Add RATIONAL array entry	medium	type 5
+8c544	ifd_add_ifd	image-file	Add IFD-type entry	medium	type 13
+8c564	ifd_add_double	image-file	Add DOUBLE entry	medium	type 12
+8c584	ifd_add_ascii	image-file	Add ASCII entry	medium	type 2
+8c5e4	ifd_add_rational1	image-file	Add single RATIONAL entry	medium	type 5
+8c60c	ifd_write_a	image-file	IFD write routine	low	stream writes
+8c710	ifd_write_b	image-file	IFD write routine	low	stream writes
+8c7b0	ifd_write_c	image-file	IFD serialise routine	low	stream writes
+8c898	jpeg_next_marker	image-file	Find next JPEG 0xFF marker	medium	0xff scan
+8c8e0	jpeg_stub_a	image-file	Empty stub	low	tiny
+8c8e2	jpeg_stub_b	image-file	Empty stub	low	tiny
+8c8f0	jpeg_read_bytes	image-file	Read bytes from parse buffer	low	copy
+8c954	jpeg_parse_a	image-file	JPEG stream parse step	low	marker loop
+8c9d4	jpeg_parse_b	image-file	JPEG stream parse step	low	marker loop
+8ca34	jpeg_parse_c	image-file	JPEG stream parse step	low	marker loop
+8cad8	jpeg_parser_ctor	image-file	JPEG marker parser constructor (vtable febe8)	medium	vtable febe8
+8cb14	jpeg_read_marker	image-file	Read one marker segment header	medium	length read
+8cbd0	jpeg_parse_app1_exif	image-file	Parse APP1 "Exif" segment	high	"Exif"
+8cce8	jpeg_parse_app0_jfif	image-file	Parse APP0 "JFIF" segment	high	"JFIF"
+8cdbc	jpeg_read_segment_a	image-file	Segment reader	low	reads
+8cea0	jpeg_read_segment_b	image-file	Segment reader	low	reads
+8cf04	jpeg_read_segment_c	image-file	Segment reader	low	reads
+8cf50	jpeg_parse_markers	image-file	Parse JPEG marker sequence	medium	marker switch
+8d070	jpgacc_method_a	image-file	JPEG accessor method	low	vtable fec04
+8d0a4	jpgacc_method_b	image-file	JPEG accessor method	low	vtable fec04
+8d0e8	jpgacc_method_c	image-file	JPEG accessor method	low	vtable fec04
+8d114	jpgacc_ctor	image-file	JPEG accessor constructor (vtable fec04)	medium	vtable fec04
+8d144	jpgacc_method_d	image-file	JPEG accessor method	low	vtable fec04
+8d194	jpgacc_getter	image-file	Getter	low	getter
+8d1b8	exifrd_ctor	image-file	EXIF reader constructor (vtable fec30)	medium	vtable fec30
+8d1e0	exifrd_ctor2	image-file	EXIF reader constructor variant	medium	vtable fec30
+8d208	exif_read_datetime_132	image-file	Read DateTime tag 0x132	high	tag 0x132
+8d274	exif_read_datetime_orig	image-file	Read DateTimeOriginal tag 0x9003	high	tag 0x9003
+8d2e4	exif_read_image_width	image-file	Read ImageWidth tag 0x100	high	tag 0x100
+8d36c	exif_copy_two_fields	image-file	Copy two descriptor fields	low	copy
+8d39c	jpgexif_writer_ctor	image-file	JPEG EXIF writer constructor (vtable fec5c)	medium	vtable fec5c
+8d3e0	jpgexif_writer_ctor2	image-file	JPEG EXIF writer constructor variant	medium	vtable fec5c
+8d424	jpgexif_write_ifd0	image-file	Write JPEG EXIF IFD0	medium	tag writes
+8d4d4	jpgexif_write_exif_ifd	image-file	Write EXIF IFD with versions 0220/0100/1230	high	"0220","0100"
+8d5f0	jpgexif_write_ifd1	image-file	Write JPEG EXIF thumbnail IFD	low	tag writes
+8d6c0	pbzoom_reset	ui-playback	Reset playback zoom viewport	medium	vtable fec8c
+8d71c	pbzoom_ctor	ui-playback	Playback zoom viewport constructor (contains 8d744)	medium	vtable fec8c
+8d788	pbzoom_set_size	ui-playback	Set image size	low	setter
+8d7b0	pbzoom_clamp_pan	ui-playback	Clamp pan offset to image bounds	medium	min/max
+8d838	pbzoom_step	ui-playback	Step zoom level in or out	medium	zoom table
+8d8fc	pbzoom_compute_rect	ui-playback	Compute visible source rectangle	medium	division
+8d9b8	pbzoom_get_rect	ui-playback	Return visible rectangle	low	getter
+8da0c	pbzoom_pan	ui-playback	Pan viewport by delta	medium	8d7b0
+8da9c	pbzoom_recenter	ui-playback	Recenter viewport	low	stores
+8dac4	pbzoom_set_level	ui-playback	Set zoom level	medium	stores+recompute
+8dba4	pbzoom_set_a	ui-playback	Viewport setter	low	setter
+8dc60	pbzoom_set_b	ui-playback	Viewport setter	low	setter
+8dcb4	pbzoom_set_c	ui-playback	Viewport setter	low	setter
+8dd0c	pbzoom_update	ui-playback	Recompute viewport state	low	calls
+8dea8	pbzoom_map_a	ui-playback	Rect mapping helper	low	math
+8ded4	pbzoom_map_b	ui-playback	Rect mapping helper	low	math
+8def8	pbzoom_map_c	ui-playback	Rect mapping helper	low	math
+8df74	pbzoom_map_d	ui-playback	Rect mapping helper	low	math
+8dfd8	pbzoom_map_e	ui-playback	Rect mapping helper	low	math
+8e064	pbzoom_set_flag20	ui-playback	Set flag +0x20	low	byte store
+8e078	pbzoom_set_flag21	ui-playback	Set flag +0x21	low	byte store
+8e08c	pbzoom_get_edge_flags	ui-playback	Return which viewport edges are reached	low	compares
+8e0e8	pbzoom_convert_a	ui-playback	Coordinate conversion	low	math
+8e1f8	pbzoom_convert_b	ui-playback	Coordinate conversion	low	math
+8e2d0	pbzoom_convert_c	ui-playback	Coordinate conversion	low	math
+8e374	pbjob_post_done	ui-playback	Post job-completion message to owner	medium	80c38 msg_post
+8e3d8	pbjob_thread_init	ui-playback	Background job thread init/priority	low	priority calls
+8e400	pbjob_ctor	ui-playback	Playback background job thread constructor (vtable fecd4)	medium	80a1c base
+8e48c	pbjob_submit	ui-playback	Submit job (flag +0x42a8, mutex +0x4294)	medium	mutex+flag
+8e548	pbjob_is_idle	ui-playback	Return whether job thread is idle	low	flag test
+8e580	pbjob_wait_idle	ui-playback	Wait until job thread idle	low	flag wait
+8e5e8	pbjob_get_result	ui-playback	Get job result or cancel	low	flags
+8e698	pbjob_ctor2	ui-playback	Background job thread constructor variant	medium	80a1c base
+8e724	pbjob_run	ui-playback	Job thread run loop	medium	flag wait loop
+8e8d4	pbbrowse_get_slot	ui-playback	Return thumbnail slot pointer	low	index
+8e900	pbbrowse_slot_helper_a	ui-playback	Thumbnail slot helper	low	structural
+8e944	pbbrowse_clamp_index	ui-playback	Clamp thumbnail index 0-8	medium	0..8
+8e964	pbbrowse_slot_helper_b	ui-playback	Thumbnail slot helper	low	structural
+8e980	parse_datetime_colon	ui-playback	Parse "%d:%d:%d %d:%d:%d" date string	high	sscanf fmt
+8e9d4	pbbrowse_helper_c	ui-playback	Thumbnail browser helper	low	structural
+8ea44	pbbrowse_delete_marked	ui-playback	Delete all marked images	medium	calls 86cb8
+8eac0	pbbrowse_mark_all	ui-playback	Mark all entries	low	loop
+8eb04	pbbrowse_mark_one	ui-playback	Mark/protect one entry	low	flags
+8eb68	pbbrowse_nav_a	ui-playback	Thumbnail navigation	low	cursor calls
+8ebe8	pbbrowse_nav_b	ui-playback	Thumbnail navigation	low	cursor calls
+8ec60	pbbrowse_nav_c	ui-playback	Thumbnail navigation	low	cursor calls
+8ece4	pbbrowse_nav_d	ui-playback	Thumbnail navigation	low	cursor calls
+8ed48	pbbrowse_ctor2	ui-playback	Thumbnail browser constructor variant (vtable fed10)	medium	vtable fed10
+8edb0	pbbrowse_ctor	ui-playback	Thumbnail browser constructor, 9 slots, cursor at +0x40	medium	vtable fed10
+8ee18	pbbrowse_nav_e	ui-playback	Thumbnail navigation	low	cursor calls
+8ee60	pbbrowse_nav_f	ui-playback	Thumbnail navigation	low	cursor calls
+8ef90	pbbrowse_nav_g	ui-playback	Thumbnail navigation	low	cursor calls
+8f008	pbbrowse_nav_h	ui-playback	Thumbnail navigation	low	cursor calls
+8f08c	pbbrowse_nav_i	ui-playback	Thumbnail navigation	low	cursor calls
+8f0f0	pbbrowse_nav_j	ui-playback	Thumbnail navigation	low	cursor calls
+8f1a8	pbbrowse_nav_k	ui-playback	Thumbnail navigation	low	cursor calls
+8f1bc	pbbrowse_nav_l	ui-playback	Thumbnail navigation	low	cursor calls
+8f228	pbbrowse_nav_m	ui-playback	Thumbnail navigation	low	cursor calls
+8f284	pbbrowse_delete_current	ui-playback	Delete current image by id	medium	calls 86f68
+8f3d4	dcfcur_copy	fs	Copy DCF cursor	low	copy
+8f3f0	dcfcur_is_valid	fs	Return whether cursor points to an entry	low	test
+8f414	dcfcur_get_last_id	fs	Return last id via index	low	86680
+8f430	dcfcur_find_a	fs	Cursor find/step helper	low	walk
+8f4ac	dcfcur_find_b	fs	Cursor find/step helper	low	walk
+8f528	dcfcur_find_c	fs	Cursor find/step helper	low	walk
+8f58c	dcfcur_find_d	fs	Cursor find/step helper	low	walk
+8f5f0	dcfcur_find_e	fs	Cursor find/step helper	low	walk
+8f640	dcfcur_seek	fs	Seek cursor	low	stores
+8f65c	dcfcur_to_last	fs	Move cursor to last entry	low	86610
+8f6a0	dcfcur_to_first	fs	Move cursor to first entry	low	86790
+8f6dc	dcfcur_register	fs	Register cursor with the index	low	calls 85738
+8f6fc	dcfcur_get_current	fs	Return current entry	low	getter
+8f738	dcfcur_step	fs	Step cursor forwards/backwards	low	86530/865a0
+8f7c8	dcfcur_init	fs	Initialise cursor	low	stores
+8f7f0	dcfcur_step_filtered	fs	Step cursor with filter	low	walk
+8f864	dcfcur_refresh_last	fs	Refresh cached last id	low	86680
+8f8a4	dcfcur_func_a	fs	Cursor helper	low	structural
+8f954	dcfcur_func_b	fs	Cursor helper	low	structural
+8f9d6	stub_8f9d6	misc	Stub returning 0	low	returns 0
+8f9e4	afe_get_cached_reg	sensor	Return cached AFE (AD9972) register value from shadow table	medium	table 2adf38; caller 67edc
+8fa08	afe_get_cached_reg_pair	sensor	Return both cached shadow values of an AFE register	medium	2adf38 [reg*8],[+4]; shell_cmd_senon
+8fa30	bitbuf_put_bits	sensor	Append N bits to a nibble-packed bit buffer (count at +0x80)	medium	bit packing, +0x80
+8fa80	bitbuf_flush	sensor	Flush packed bit buffer through a virtual write call	low	+0x80 round up, CALL (P2)
+8fb38	adcspi_xfer_cs	sensor	SPI transfer to AFE with GPIO chip-select pulses	medium	92290, PORT ffc014c0 SET/CLEAR
+8fc04	afe_write_reg_8fc04	sensor	Write AFE register via 5-byte SPI command and update shadow	medium	packs 5 bytes, 2adf38
+8fc80	afe_write_reg_both	sensor	Write AFE register to both channels (skip if same)	medium	calls 8fc04 modes 1/2/3; shell_cmd_adcw
+8fcc8	afe_write_reg_table	sensor	Write a table of AFE register values	medium	loop over {reg,val,val}
+8fde0	afe_write_reg_table_checked	sensor	Null-checked wrapper for AFE table write	medium	jumps 8fcc8
+8fdfc	adcspi_close_vm	sensor	Release adcspi device and SPI bus	medium	908f8 + 91f34; vtable fed40
+8fe2c	adcspi_open_vm	sensor	Open adcspi device and configure SPI bus	medium	9092c + 919e8; vtable fed40
+8fe7c	adcspi_ctor	sensor	adcspi device constructor (vtable fed40)	high	"adcspi", 9233c
+8fed8	adcspi_ctor2	sensor	adcspi device constructor variant	high	"adcspi"; callers 680cc/68120
+8ff34	dma_irq_obj_ctor	drv-dma	Construct DMA-channel interrupt object (vtable fed64; contains 8ff84 variant)	medium	f0450 chan->IVG, 907d4
+90006	gptimer_get_elapsed	drv-timer	Compute elapsed time from count and overflows (64-bit divide)	low	b4ff8, +0x58/+0x64/+0x68
+90078	gptimer_calc_ticks_per_us	drv-timer	Compute ticks per microsecond from SCLK 120 MHz	medium	0x7270e00 / 1000000
+900a8	gptimer_stop	drv-timer	Stop GP timer and disable its interrupt	medium	f05a4 mask to TIMER_DISABLE
+900f8	gptimer_start	drv-timer	Start GP timer	high	known name
+90234	gptimer_isr	drv-timer	GP timer interrupt handler	high	known name
+90320	gptimer_dtor	drv-timer	GP timer destructor (stop and detach)	medium	vtable fed90 slot
+903cc	gptimer_ctor	drv-timer	GP timer constructor, registers in 2b5f38[idx]	medium	vtable fed90, 907d4
+90450	gptimer_ctor2	drv-timer	GP timer constructor variant	medium	vtable fed90
+904d4	gptimer_dtor2	drv-timer	GP timer destructor variant	low	vtable fed90
+90580	gptimer_deleting_dtor	drv-timer	GP timer deleting destructor	low	vtable fed94
+90630	irqobj_enable	hal	Enable interrupt object via virtual call	medium	vfunc +0x14; 6 vtables
+9064c	irqobj_detach	hal	Detach and delete eCos interrupt	medium	bfc9c/bfcb4
+9066c	irqobj_unmask	hal	Unmask interrupt vector if it was masked	medium	bfc44; 13 callers
+90694	irqobj_attach	hal	Create, attach and configure eCos interrupt (ISR 8230c, DSR 822ec)	medium	bfcc0, bfca8, bfc20
+9072c	irqobj_ctor_a	hal	Interrupt object constructor (vtable fedbc)	medium	82294, fedbc
+90768	irqobj_ctor_b	hal	Interrupt object constructor variant	medium	fedbc
+907a4	irqobj_ctor	hal	Interrupt object constructor (16 callers)	medium	fedbc
+907d4	irqobj_ctor2	hal	Interrupt object constructor variant	medium	fedbc
+90804	irqobj_set_trigger	hal	Set level/edge trigger mode of interrupt	medium	bfc20
+9085c	devreg_open_by_id	misc	Find unused registered device by id and open it	medium	list 2b5f64; shell_cmd_drv/rtc
+908d8	dev_set_debug	debug-shell	Set device debug level/flag	medium	shell_cmd_dbg
+908f8	dev_close	misc	Drop device open count and signal waiters	medium	refcount +0x2c, bfad8
+9092c	dev_open	misc	Acquire device for current thread with 1 s timeout	medium	bf75c, bfa7c
+909a0	print_indent	debug-shell	Print indentation spaces	high	printf "  " loop
+909c8	dev_print_info	debug-shell	Print device name and address	high	"%.16s @ %p"
+909ec	devreg_find_by_name	misc	Find registered device/object by name	high	strcmp over 2b5f64
+90a28	devbase_deleting_dtor	misc	Device base deleting destructor	medium	unlink + bf734
+90a80	devbase_dtor_vm	misc	Device base destructor (vtable slot)	medium	fede8 slot0
+90acc	devbase_dtor	misc	Device base destructor: unlink from registry (80 callers)	high	unlink from 2b5f64
+90b18	devbase_ctor2	misc	Device base constructor variant	medium	link 2b5f64, flag init
+90b70	devbase_ctor	misc	Device base constructor: link into registry, init flag (50 callers)	high	fede8, 2b5f64
+90bc8	mdma_irq_enable	drv-dma	Enable interrupt for MDMA stream	low	chan 0xc/0xe/0x4c/0x4e, vfunc +0xc
+90c14	mdma_irq_done	drv-dma	Complete MDMA stream interrupt and signal flag	low	vfunc +0x10, bfad8
+90cd0	mdma_wait_done	drv-dma	Wait for MDMA completion with timeout	medium	c0064, bfa7c
+90d54	mdma_clear_irq	drv-dma	Clear MDMA IRQ status and flag bit	medium	ffc00c28 W1C
+90db8	mdma_start_xfer	drv-dma	Program and start an MDMA transfer	medium	ffc00c08/ffc00c20
+90f50	mdma_release_stream	drv-dma	Release an MDMA stream	medium	mutex + sem post; 14 callers
+90fc8	mdma_acquire_stream	drv-dma	Acquire a free MDMA stream	medium	sem wait; f0654
+91070	mdma_fill	drv-dma	Fill memory with a pattern using MDMA	medium	pattern ff803210 L1
+911e8	mdma_copy	drv-dma	Copy memory using MDMA (2D for large sizes)	medium	8 callers incl capture 394f0
+913e4	memdma_drv_ctor	drv-dma	Memory DMA driver constructor	medium	"memdma"
+9155c	memdma_static_init	drv-dma	Static initialiser for memdma driver	medium	calls 91520(1,0xffff)
+91570	memdma_drv_ctor2	drv-dma	Memory DMA driver constructor variant	medium	"memdma"
+916ac	memdma_irq_handler	drv-dma	Memory DMA interrupt/completion handling (contains 91808)	low	90d54/90c14
+91878	hrtimer_read	drv-timer	Read free-running TIMER1 counter	medium	ffc01614
+91890	hrtimer_stamp	drv-timer	Store timer count as start/last stamp	low	91878
+918ac	hrtimer_stamp2	drv-timer	Store timer count variant	low	91878
+918c8	hrtimer_read_into	drv-timer	Read TIMER1 counter into 64-bit value	medium	ffc01614
+918ec	hrtimer_stub	drv-timer	Empty stub	low	tiny
+918f8	hrtimer_ticks_to_ms	drv-timer	Convert ticks to ms (contains 91910 TIMER1 init)	medium	/120000; ffc01610 cfg 0x49
+91960	hrtimer_static_init	drv-timer	Static initialiser for free-running timer	medium	calls 91910(1,0xffff)
+91974	spi_dma_objs_dtor	drv-spi	Destroy the three SPI DMA interrupt objects	low	2b6188..2b6210
+919b8	spi_dev_set_config	drv-spi	Set SPI device baud, chip select and control bits	medium	ORs 0x5021; 14 callers
+919e8	spi_dev_configure	drv-spi	Configure SPI device then call virtual select	medium	919b8, vfunc +0x20
+91a20	spi_write_ctl_baud	drv-spi	Write SPI_CTL and SPI_BAUD registers directly	medium	f0680, f0674
+91a70	spi_read_block_fast	drv-spi	Fast PIO block read from SPI	low	f0680, TIMER1 ffc01614
+91b8c	spi_wait_xfer	drv-spi	Wait for SPI TXS clear and RXS set	high	SPI_STAT f0698
+91bcc	spi_read_byte	drv-spi	Read one byte via SPI	medium	RDBR f06b0, TDBR f06a4
+91c24	spi_write_byte	drv-spi	Write one byte via SPI	medium	TDBR f06a4
+91c50	spi_dma_done_cb	drv-spi	SPI DMA completion callback setting flag bit	medium	bfad8 2b6178
+91c68	spi_dma_wait	drv-spi	Wait for SPI DMA completion with timeout	medium	bfa7c 2b6178, 300 ticks
+91cb0	spi_xfer_byte_cs	drv-spi	Transfer one SPI byte with optional GPIO chip select	high	26 callers incl rtc_cs_on
+91d54	spi_read_buf	drv-spi	Read buffer by clocking 0xff bytes	medium	91cb0 loop
+91e04	spi_xfer_buf16	drv-spi	PIO buffer transfer in 16-bit mode	medium	mode 0x100
+91e98	spi_xfer_buf8	drv-spi	PIO buffer transfer in 8-bit mode	medium	91cb0/91b8c
+91f34	spi_bus_release	drv-spi	Disable SPI and release bus mutex	medium	SPI_CTL=0, bfa24; rtc_cs_off
+91f6c	spi_bus_acquire	drv-spi	Lock bus mutex and load device baud/ctl	medium	bfa3c; rtc_cs_on
+91fd4	spi_dma_init	drv-spi	Lazily create SPI DMA interrupt objects	medium	8ff34 chans 4/5/0x4b
+9206c	spi_xfer_dma	drv-spi	SPI buffer transfer using DMA	medium	ffc00c08, 91c68
+92290	spi_transfer	drv-spi	SPI transfer dispatch (PIO/DMA, 8/16-bit)	high	91e98/9206c/91e04
+922e0	spidev_deleting_dtor	drv-spi	SPI device deleting destructor	medium	fee34
+92304	spidev_dtor	drv-spi	SPI device destructor	medium	fee30 slot0; 90acc
+92320	spidev_dtor2	drv-spi	SPI device destructor variant	medium	fee30; 90acc
+9233c	spidev_ctor	drv-spi	SPI device constructor (vtable fee30)	medium	90b70, 91fd4
+923d8	spidev_ctor2	drv-spi	SPI device constructor variant	medium	90b70, 91fd4
+92476	usbd_stub	drv-usb	Empty stub	low	tiny
+92484	usbd_connect_vm	drv-usb	USB device soft-connect (vtable fee78)	low	USB_POWER ffc03c04
+9251c	usbd_disconnect_vm	drv-usb	USB device soft-disconnect (vtable fee7c)	low	USB_POWER
+92578	usb_handle_bus_reset	drv-usb	Handle USB bus reset	low	ffc03c04, INTRTXE
+925f0	usb_ep0_fifo_helper	drv-usb	EP0 FIFO helper on bus event	low	COUNT0, FIFO
+92668	usb_fifo_write	drv-usb	Write packet to endpoint FIFO	low	FIFO ffc03c80, TXCSR
+926f8	usbd_ep_methods_vm	drv-usb	Endpoint virtual methods incl. test patterns (contains 92744-928d4)	low	USB_INDEX, TESTMODE
+929ac	usb_ep_helper_a	drv-usb	Endpoint helper	low	small
+929d8	usb_ep_helper_b	drv-usb	Endpoint helper	low	small
+92a04	usb_ep_rx_ready	drv-usb	Service RX endpoint ready	low	RXCSR
+92a7e	usb_stub2	drv-usb	Empty stub	low	tiny
+92a8c	usb_ep_rx_dma_start	drv-usb	Start RX DMA for endpoint	low	93b84
+92ad4	usb_ep_rx_service	drv-usb	Service RX endpoint	low	RXCSR, COUNT
+92bbc	usb_ep_rx_complete	drv-usb	Complete RX transfer	low	93be8
+92c14	usb_ep_tx_dma_start	drv-usb	Start TX DMA for endpoint	low	93b64
+92c8c	usb_ep_tx_service	drv-usb	Service TX endpoint	low	TXCSR
+92e18	usb_dma_ep_service	drv-usb	Service endpoint after DMA interrupt	low	92a04/92c8c
+92ee0	usb_ep0_read_setup	drv-usb	Read EP0 setup packet	low	FIFO, 9d414
+92f9c	usb_ep0_handler	drv-usb	EP0 control transfer handler	low	9d194/9d800
+930bc	usb_intrtx_handler	drv-usb	Handle USB_INTRTX events	medium	ffc03c08
+93130	usb_intrrx_handler	drv-usb	Handle USB_INTRRX events	medium	ffc03c0c
+9319c	usb_intrusb_handler	drv-usb	Handle USB bus interrupts (reset/suspend/resume)	medium	ffc03c18
+93214	usb_isr_cb_a	drv-usb	ISR callback setting event flag	low	bfad8
+93224	usb_isr_cb_b	drv-usb	ISR callback setting event flag	low	bfad8
+93234	usb_isr_cb_c	drv-usb	ISR callback setting event flag	low	bfad8
+93244	usbd_wake_vm	drv-usb	Post USB thread semaphore	low	bfb08
+93278	usbd_event_loop_vm	drv-usb	USB driver event loop dispatching interrupt handlers	medium	bfaa4, 9319c/93130/930bc
+932f8	usb_wait_pll_ready	drv-usb	Wait for USB PHY/PLL ready with timeout	low	ffc03df0
+93378	usb_hw_init	drv-usb	Initialise USB controller registers	medium	INTRUSBE, GLOBAL_CTL, APHY
+93424	usbd_start_vm	drv-usb	Start USB device controller	low	93378, 93de0
+9348c	usbd_run_vm	drv-usb	USB driver thread run loop	low	bfb2c, GLOBAL_CTL
+9358c	usbd_ep_dispatch_vm	drv-usb	Dispatch endpoint transfer requests	low	92c14/92bbc
+93760	usbd_ctor	drv-usb	USB device driver constructor	high	"usb", 80a1c
+93904	usbd_ctor2	drv-usb	USB device driver constructor variant	high	"usb"
+93aa8	usb_dma_setup	drv-usb	Configure USB DMA channel	low	ffc04004
+93b64	usb_dma_tx_start	drv-usb	Start USB TX DMA	low	ffc04004
+93b84	usb_dma_rx_start	drv-usb	Start USB RX DMA	low	ffc04004
+93be8	usb_dma_rx_done	drv-usb	RX DMA completion bookkeeping	low	caller 92bbc
+93c64	usb_queue_helper_a	drv-usb	Request queue helper	low	caller 9348c
+93cac	usb_queue_helper_b	drv-usb	Request queue helper setting flag	low	bfad8
+93cdc	usb_dma_irq_handler	drv-usb	USB DMA interrupt handler with debug print	medium	"curr: %08Xh, last: %08Xh"
+93de0	usb_irq_enable	drv-usb	Enable USB interrupts	low	90630/9066c
+93e04	usb_irq_obj_ctor	drv-usb	Construct USB DMA interrupt object	low	907a4, 93cc4
+93e48	usb_irq_obj_ctor2	drv-usb	Construct USB DMA interrupt object variant	low	907a4
+93e8c	msc_get_lun_info	drv-usb	Get mass-storage LUN info	low	2b6254, f091c
+93ed0	msc_get_lun_info2	drv-usb	Get mass-storage LUN state	low	2b6254
+93f10	msc_get_ctx	drv-usb	Return mass-storage context	low	2b6254
+93f28	msc_queue_cbw_read	drv-usb	Queue read of next CBW	low	e037c
+93f9c	msc_scsi_helper	drv-usb	SCSI command helper	low	caller 94bd0
+9405c	msc_read_blocks	drv-usb	Start SCSI READ data from card	low	block divide
+9410c	msc_write_blocks	drv-usb	Start SCSI WRITE data to card	low	e032c out cb
+94170	msc_cbw_check_sig	drv-usb	Check CBW signature "USBC"	high	0x43425355
+941bc	msc_cbw_check_a	drv-usb	CBW field check	low	caller 941e8
+941e8	msc_cbw_check_len	drv-usb	CBW length/LUN check	low	941bc
+94248	msc_cbw_validate	drv-usb	Validate received CBW	medium	94170+941e8
+94284	msc_set_state	drv-usb	Set mass-storage state	low	3 callers
+942c8	msc_class_req_vm	drv-usb	Class request handler (prints <cls>)	medium	"<cls>"
+9434c	msc_build_csw	drv-usb	Build CSW with "USBS" signature	high	0x53425355
+943b4	msc_hexdump	drv-usb	Debug hex dump	low	"..."
+94424	msc_write_data	drv-usb	Process SCSI write data phase	low	943b4
+944fc	msc_read_data	drv-usb	Process SCSI read data phase	low	e0354
+94584	msc_post_event	drv-usb	Post mass-storage event message	medium	825d0, 80c38
+945d8	msc_on_csw	drv-usb	CSW sent callback	high	"<csw>"
+9463c	msc_on_out	drv-usb	OUT transfer callback	high	"<out>"
+946a0	msc_on_in	drv-usb	IN transfer callback	high	"<in>"
+94704	msc_on_cbw	drv-usb	CBW received callback	high	"<cbw>"
+94768	msc_post_event_vm	drv-usb	Post event message (virtual)	low	825d0
+947ac	msc_send_csw	drv-usb	Send CSW	medium	9434c
+94828	msc_state_step	drv-usb	Mass-storage state machine step	low	947ac/949c8/948f4
+948f4	msc_handle_out	drv-usb	Handle OUT data	low	94424
+949c8	msc_handle_in	drv-usb	Handle IN data	low	944fc
+94ab0	msc_reset_helper	drv-usb	Reset helper	low	9bc70
+94ae8	msc_on_reset_vm	drv-usb	Bulk-only reset request handler	high	"<reset>"
+94b58	msc_vm_a	drv-usb	Mass-storage virtual method	low	9d02c
+94b94	msc_ctor	drv-usb	Mass-storage class constructor	high	"massstorage"
+94bd0	msc_scsi_dispatch	drv-usb	Decode and execute SCSI command from CBW	medium	94248, many helpers
+94e90	msc_vm_b	drv-usb	Mass-storage virtual method	low	9d02c
+94ec8	msc_get_max_lun_vm	drv-usb	GetMaxLUN class request handler	high	"<maxlun>"
+94fe4	ptp_responder_ctor	usb-ptp	PTP responder thread constructor	medium	80a1c, 9c85c
+950a8	ptp_responder_ctor2	usb-ptp	PTP responder thread constructor variant	medium	callers 7e004/7e024
+9516c	ptp_vm_a	usb-ptp	PTP class virtual method	low	vtable fe2f8
+951c0	ptp_parse_helper_a	usb-ptp	Container parse helper	low	caller 966b0
+95250	ptp_parse_helper_b	usb-ptp	Container parse helper	low	caller 966b0
+952f4	ptp_op_get_storage_ids	usb-ptp	PTP 0x1004 GetStorageIDs	high	op table 104600
+95338	ptp_op_get_num_objects	usb-ptp	PTP 0x1006 GetNumObjects (contains 95394 GetObjectHandles)	high	op table 104658
+95444	ptp_op_get_object_handles_data	usb-ptp	PTP 0x1007 GetObjectHandles data phase	high	op table 10468c
+954f4	ptp_op_get_object_info	usb-ptp	PTP 0x1008 GetObjectInfo	high	op table 1046b0
+95540	ptp_op_get_object	usb-ptp	PTP 0x1009 GetObject	high	op table 1046dc
+95624	ptp_op_get_object_data	usb-ptp	PTP 0x1009 GetObject data phase (contains 956e0)	high	op table 1046e4
+95704	ptp_op_get_thumb	usb-ptp	PTP 0x100a GetThumb (contains 9575c DeleteObject)	high	op table 104708
+95788	ptp_object_info_helper	usb-ptp	Object-info helper	low	callers 957bc/967c8
+957bc	ptp_op_send_object_info	usb-ptp	PTP 0x100c SendObjectInfo	high	op table 104760
+95800	ptp_op_send_object	usb-ptp	PTP 0x100d SendObject (contains 95898 data phase)	high	op table 10478c
+95a98	ptp_op_vendor_9103	usb-ptp	Leica vendor op 0x9103 (contains 0x9104/9105/9101/9106/910b stubs)	medium	op table 1048c0
+95be4	ptp_set_response	usb-ptp	Set response code helper	low	6 callers
+95c1c	ptp_vm_b	usb-ptp	PTP virtual method	low	95be4
+95c5c	ptp_vm_c	usb-ptp	PTP virtual method	low	95be4
+95c74	ptp_vm_d	usb-ptp	PTP virtual method	low	95be4
+95ca4	ptp_vm_e	usb-ptp	PTP virtual method	low	95be4
+95ce0	ptp_vm_f	usb-ptp	PTP virtual method	low	95be4
+95cf8	ptp_pack_helper	usb-ptp	Pack data into PTP dataset	low	5 callers
+95d6c	ptp_op_get_storage_info	usb-ptp	PTP 0x1005 GetStorageInfo	high	op table 10462c
+95de8	ptp_copy_vm	usb-ptp	Copy data (virtual)	low	memcpy
+95e08	ptp_pack_string	usb-ptp	Pack string for DeviceInfo	low	memcpy
+95e4c	ptp_pack_array	usb-ptp	Pack array for DeviceInfo	low	memcpy
+95f70	ptp_unpack_prop_value	usb-ptp	Unpack device property value	low	callers 96068/96078
+96068	ptp_op_vendor_9016_data	usb-ptp	Leica vendor op 0x9016 data phase	medium	op table 1048ac
+96078	ptp_op_set_prop_value_data	usb-ptp	PTP 0x1016 SetDevicePropValue data phase	high	op table 104828
+960a4	ptp_get_prop_value_impl	usb-ptp	Property value getter (contains 961ac 0x9015, 961c0 0x1015)	medium	op table 104868/1047e4
+961d4	ptp_pack_prop_list	usb-ptp	Pack supported property list	low	9a2f0
+9621c	ptp_pack_prop_list2	usb-ptp	Pack property list variant	low	9a2f0
+96264	ptp_pack_ops_list	usb-ptp	Pack supported operations list for DeviceInfo	low	caller 96f08
+962e8	ptp_op_vendor_9109_data	usb-ptp	Leica vendor op 0x9109 data phase	medium	op table 104a38
+963dc	ptp_cmd_tunnel_exec	usb-ptp	Execute tunnelled command packet via handler table	medium	88780, 886b4
+964c0	ptp_op_vendor_910a	usb-ptp	Leica vendor op 0x910a (command tunnel)	medium	op table 104a4c
+96568	ptp_op_vendor_9109	usb-ptp	Leica vendor op 0x9109 (command tunnel)	medium	op table 104a20
+965b0	ptp_op_vendor_9104_data	usb-ptp	Leica vendor op 0x9104 data phase (contains 96654 0x9101)	medium	op table 104904
+966b0	ptp_container_parse_vm	usb-ptp	Parse PTP container (virtual)	low	951c0/95250
+967c8	ptp_object_info_helper2	usb-ptp	Object-info helper	low	95788
+9680c	ptp_vm_g	usb-ptp	PTP virtual method	low	vtable fefd4
+96868	ptp_vm_h	usb-ptp	PTP virtual method, data-phase handling	low	vtable fefac
+96a50	ptp_op_vendor_9107	usb-ptp	Leica vendor op 0x9107	medium	op table 1049c8
+96a8c	ptp_op_vendor_9106_data	usb-ptp	Leica vendor op 0x9106 data phase	medium	op table 1049b4
+96b4c	ptp_lookup_operation	usb-ptp	Look up opcode in operation table	medium	table 104578
+96d98	ptp_op_send_object_info_data	usb-ptp	PTP 0x100c SendObjectInfo data phase	high	op table 104778
+96ea0	ptp_vm_i	usb-ptp	PTP virtual method	low	memcpy
+96f08	ptp_op_get_device_info	usb-ptp	PTP 0x1001 GetDeviceInfo	high	op table 10457c
+971c4	ptp_initiate_capture_impl	usb-ptp	Validate and start capture (vfunc +0x70)	medium	responses 0x2001/0x200b/0x2019
+97268	ptp_op_initiate_capture	usb-ptp	PTP 0x100e InitiateCapture	high	op table 104ad0
+97278	ptp_op_initiate_open_capture	usb-ptp	PTP 0x101c InitiateOpenCapture	high	op table 104afc
+97288	ptp_op_terminate_open_capture	usb-ptp	PTP 0x1018 TerminateOpenCapture	high	op table 104b28
+972d4	ptp_vm_j	usb-ptp	PTP virtual method	low	95ca4
+972f4	ptp_vm_k	usb-ptp	PTP virtual method	low	967c8
+9732c	ptp_enable_capture_ops	usb-ptp	Enable capture operation set	low	104aa0/104af8/104b24
+973a8	ptp_enable_capture_ops2	usb-ptp	Enable capture operations	low	callers 7e89c/7ecc8
+97454	ptp_set_device_info	usb-ptp	Set device-info object	low	callers 7e89c/7ecc8
+974d0	ptp_vm_l	usb-ptp	PTP virtual method	low	vtable ff09c
+975f8	ptp_vm_m	usb-ptp	PTP virtual method	low	vtable ff0d4
+9762c	ptp_event_helper	usb-ptp	Helper for 9777c	low	caller 9777c
+9777c	ptp_vm_n	usb-ptp	PTP virtual method	low	vtable ff098
+97900	ptp_helper_o	usb-ptp	Helper for 979e4	low	caller 979e4
+979e4	ptp_vm_o	usb-ptp	PTP virtual method	low	vtable ff0a8
+97a9c	ptp_helper_p	usb-ptp	Small helper	low	caller 7eb3c
+97ac8	ptp_helper_q	usb-ptp	Helper	low	caller 97dc4
+97b6c	ptp_format_datetime	usb-ptp	Format PTP date "YYYYMMDDThhmmss"	high	"%d%02d%02dT%02d%02d%02d"
+97bfc	ptp_object_path	usb-ptp	Build file path for object handle	medium	864a0, 879a0
+97c44	ptp_file_close_vm	usb-ptp	Close object file	medium	FS_FClose a7a0c
+97c70	ptp_file_io_vm	usb-ptp	Read/write object file data	low	a81cc

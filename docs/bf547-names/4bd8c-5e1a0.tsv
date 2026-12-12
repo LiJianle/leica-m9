@@ -1,0 +1,380 @@
+4bd8c	guires_load_font	ui-text	copies a named font resource from gui.ar into the 4 MB GUI heap (32-byte aligned) and relocates its 20-byte glyph-table trailer	high	README; archive lookup 0x81d2c, memcpy, trailer +0xc/+0x10 rebased
+4be1c	guires_load_trans	ui-text	copies the TRANS translation table from gui.ar into the GUI heap and registers it with the text module (0x8a098)	high	string "TRANS"; README
+4beac	guires_open_archive	ui-core	opens the "gui.ar" resource archive (0x80664) and sets the loaded flag at +0x34	high	string "gui.ar"
+4bed8	guires_ctor_a	ui-core	GUI resource manager constructor (copy 1): heap 0x141c700-0x181c700, image slots USBLOGO and STRTIMG	high	strings USBLOGO/STRTIMG; README
+4bf4c	guires_ctor	ui-core	GUI resource manager constructor (copy 2, the one called at boot): heap 0x141c700-0x181c700, image slots USBLOGO and STRTIMG	high	strings; callers 404b8/40c2c
+4bfc0	guires_decode_image	ui-core	looks up an image resource by slot name, JPEG-decodes it into the GUI heap and records size/pointer in the slot	medium	archive lookup + decoder objects, mutex 0x828a0/0x82888
+4c108	guires_image_ensure_loaded	ui-core	decodes an image slot on first use and returns its loaded flag	medium	calls 0x4bfc0 when slot byte 0 clear
+4c128	guires_get_image	ui-core	returns pixel pointer and width/height of an image slot (USBLOGO/STRTIMG), decoding it on demand	medium	writes [P5+0xc]/[P5+0x10] to out args
+4c17a	histogram_widget_vmethods	ui-playback	histogram widget small virtual methods: erase stub (0x4c178), layout that clears the cache flag +0x45 (0x4c188) and on_event (0x4c19c) repainting on events 5/0x11/0x18	medium	vtable 0xfca8c slots
+4c1f8	histogram_compute	ui-playback	fetches the current image's histogram data from the gallery (0x48130) and bins it into three 0x1e00-byte channel arrays sized to the widget width	medium	memset 0x1e00 at +0xc48, udiv
+4c42c	histogram_draw_empty	ui-playback	draws the empty/placeholder histogram frame when no luminance data is available	low	only graphics fills, called when image info +0xd4 != 1
+4c58c	histogram_draw_grid	ui-playback	draws the vertical grid lines of the histogram from the fraction table 0xe8b58	medium	loop of fill_rect with table fractions >>16
+4c61c	histogram_draw_luma	ui-playback	smooths the 512-bin luminance histogram, scales it logarithmically (softfloat) and draws the bars plus clipping markers	medium	softfloat calls, 0x1fc loop, 1.0f/16383.0 constants
+4ca9c	histogram_draw_rgb	ui-playback	draws the three-channel (RGB) histogram from the arrays at +0xc48/+0x1648/+0x2048	medium	three parallel arrays, line draw 0x89d84
+4cc10	histogram_draw_data	ui-playback	gets the current image info from the gallery (0x594c4) and draws the luminance histogram or the empty frame	medium	branches to 0x4c61c / 0x4c42c
+4cc6c	histogram_widget_draw	ui-playback	histogram widget draw method: background box, frame, compute, then RGB or luminance variant depending on display setting	medium	no direct callers (vtable), calls 0x4c1f8/0x4cc10/0x4ca9c
+4ccf4	histogram_widget_init	ui-playback	histogram widget constructor: widget base init and listens to UI events 5, 0x11, 0x18	high	57574 + 57830 x3
+4cd34	draw_grey_ramp	graphics	draws a 32-step grey ramp (levels 0x20-0x3f) across the widget, a test/gradient pattern	low	loop of 32 fill_rect with replicated grey byte
+4cdac	playview_set_field48	ui-playback	setter of field +0x48 of the playback image view	low	single store
+4cdbc	playview_small_accessors	ui-playback	playback image view accessors: range check against +0x48, get/swap byte +0x4c	low	tiny leaf methods
+4cdf8	playview_show_histogram	ui-playback	shows or hides the histogram child widget at +0x54 of the playback view	high	tail-jump to widget_show(this+0x54)
+4ce0c	widget_redraw_if_visible	ui-core	virtual method: invalidates the widget when it is visible on the active screen	medium	57928 then vtable+0x34
+4ce34	playview_init	ui-playback	playback single-image view constructor: base init, info overlay at +0x2a9c, histogram child at +0x54, listens to event 0x18	high	calls 0x4ccf4, 0x53530
+4ceb0	playview_draw_4ceb0	ui-playback	playview draw method: draws an error/placeholder text when the current image cannot be shown and toggles the info overlay	low	vtable 0xfcad4 +0x18; draws text [entry+0xf8], returns -9
+4cf8c	playview_render_image	ui-playback	playview erase method: renders the current gallery image into the view rectangle (0x5a500) and records the result	medium	vtable 0xfcad4 +0x14; gallery_render
+4d048	playview_layout	ui-playback	positions the histogram child and the info overlay inside the playback view rectangle	medium	two widget_set_rect calls
+4d0bc	playview_layout_thunk	ui-playback	thunk jumping to playview_layout	high	single JUMP.L
+4d0c8	playview_on_event	ui-playback	playback view event handler: event 0x18 repaints, event 5 sets the maximum zoom step from the image pixel count/type	medium	thresholds 1.5/3.25/7.25/14 Mpixel, field +0x2af8
+4d1c0	playview_vmethods_pan	ui-playback	thunk to playview_render_image plus the playback view key handler that pans the zoomed image by +-100 px on the arrow keys	medium	keys 'u','d','l','r', calls gallery pan 0x59934
+4d254	playview_on_key	ui-playback	playback view key/zoom handler (jump table on key code, zoom in/out via gallery, posts UI events)	low	jump table 0xe8b88, calls 0x59934/0x59a00/0x5326c
+4d354	playview_init_full	ui-playback	playback view constructor wrapper: base view init and listening to two extra UI events	medium	calls 0x4ce34 + 57830 x2
+4d38c	playview_draw_4d38c	ui-playback	playback view draw method: status/placeholder, background fill and frame around the image	low	calls 0x4ceb0, fills and 0x59908
+4d4c4	nop_stub_4d4c4	misc	empty function (single NOP), used as a no-op virtual method	high	1 insn
+4d4c6	vmethod_return0_4d4c6	ui-core	virtual method stub returning 0	high	returns 0
+4d4d6	vmethod_return_enosys_4d4d6	ui-core	virtual method stub returning -12 (not handled)	high	returns -12
+4d4e4	screen_draw_dark_background	ui-core	clears the frame buffer to grey (0x536a0) and fills the widget rectangle with dark grey 0x202020	medium	fill color 0x20202000
+4d524	dialog_with_titlebar_init	ui-core	constructor of a full-screen dialog with a header bar (0x52a40 in compact mode) plus its key filter (keys 'e','s')	medium	57574 + 52a40(R2=1)
+4d588	dialog_set_header_text3	ui-core	sets header text field 3 (+0x2a0) of the dialog's header bar at +0x54	high	thunk to 0x525cc(this+0x54)
+4d59c	dialog_set_header_text2	ui-core	sets header text field 2 (+0x1d8) of the dialog's header bar at +0x54	high	thunk to 0x52628(this+0x54)
+4d5b0	messagebox_draw	ui-core	message box draw method: framed box with the translated centred message text, optional progress bar (0x899c8)	medium	text [+0x48] via translate 0x40570 and draw_text 0x8928c
+4d6d0	messagebox_init	ui-core	message box constructor: widget init, text "MessageBox", grey colour, header bar at +0x54	high	string "MessageBox"
+4d72c	messagebox_create_and_clear	ui-core	creates a message box (0x4d6d0 with parent 0) plus a method that clears its rectangle to black	medium	thunk + fill_rect colour 0
+4d75c	dialog_with_titlebar_init_thunk	ui-core	thunk to dialog_with_titlebar_init	high	single JUMP.L
+4d768	foldername_char_index	ui-menu	returns the index of a character in the 38-entry folder-name charset table 0x103464, or -1	high	loop 0x26 entries
+4d79c	foldername_collect	ui-menu	builds the 5-character folder name from the five character spinners into +0x8e0	high	5 table lookups, NUL at +0x8e5
+4d7fc	foldername_get	ui-menu	returns the edited folder name string (+0x8e0) after collecting it	high	calls 0x4d79c
+4d818	foldername_focus_spinner	ui-menu	moves the highlight to another character spinner (restores grey colour on old, white/yellow on new)	medium	colours 0x9b9b9b00 / 0xff00
+4d890	foldername_next_spinner	ui-menu	returns the next/previous character spinner (wrapping over the 5 spinners) for left/right navigation	medium	index +0x8dc, stride 0xdc
+4d958	foldername_on_key	ui-menu	folder-name dialog key handler: forwards to focused spinner, left/right moves focus, other keys close or post UI event 0x17	medium	jump table 0xe8bdc on key-'d'
+4d9f8	foldername_layout	ui-menu	lays out the folder-name dialog: measures the digit width and positions the label and the five character spinners	medium	text width/height of "8", 5 x set_rect
+4dad0	messagebox_draw_thunk	ui-core	thunk to messagebox_draw	high	single JUMP.L
+4dadc	foldername_set_spinners	ui-menu	sets the five character spinners from the folder name at +0x8e0	high	loop 5, 0x4d768 + spinner set 0x547dc
+4db1c	foldername_set	ui-menu	sets the folder name (max 5 chars) and updates the spinners	high	strlen<=5, strncpy 6, 0x4dadc
+4db5c	foldername_dialog_init	ui-menu	"Folder name" dialog constructor: header, label, five character spinners, default name "LEICA"	high	strings "Folder name", "LEICA"
+4dc46	vmethod_return0_4dc46	ui-core	virtual method stub returning 0	high	returns 0
+4dc54	pinfo_fmt_focal_length	ui-playback	formats the image focal length (rational +0x40/+0x44) as "%d mm" for the playback info panel	high	strings "%d %s","mm", sdiv
+4dca8	pinfo_fmt_entry_string	ui-playback	copies the string field +0xf8 of the gallery entry (lens/file name) into the info panel text, -9 if absent	medium	sprintf "%s" of [entry+0xf8]
+4dcdc	pinfo_fmt_resolution	ui-playback	formats the image resolution class (18MP/10MP/4.5MP/2MP/1MP) from the pixel count	high	table 0x1039dc, thresholds 1.5M/3.25M...
+4ddd8	pinfo_fmt_exposure_comp	ui-playback	formats the exposure compensation, with bracketing position, as "EV %s" / "EV %s BKT: (%d/%d)"	high	strings, EV tables 0x10372c/0x10352c
+4dec0	pinfo_fmt_exposure_mode	ui-playback	formats the exposure mode (n.A./A/M) of the image from table 0x1034fc	medium	table values n.A./A/M
+4df28	pinfo_fmt_iso	ui-playback	formats the image ISO as "ISO %d"	high	string "ISO %d"
+4df64	pinfo_fmt_user_profile	ui-playback	formats the user profile line ("User: name" or "Snapshot profile")	high	strings "User:", "Snapshot profile "
+4e010	pinfo_fmt_file_format	ui-playback	formats the file format line (DNG, JPG fine/basic, DNG & JPG) of the image	high	strings DNG/JPG/RAW/&
+4e0f8	pinfo_fmt_white_balance	ui-playback	formats the white balance line ("WB: <preset>" or "WB: M %d K")	high	table 0x1039f0, string "WB: M %d K"
+4e190	draw_arrow_marker	graphics	draws a filled triangular arrow marker of a given size and direction (5 styles via jump table) centred in a rectangle, used for submenu and scroll arrows	medium	softfloat, jump table 0xe8c24, fill_rect; used by 3 screens
+4e6bc	pinfo_fmt_datetime	ui-playback	formats the capture date and time according to the date-format setting (dd.mm.yy / mm/dd/yy, 12/24 h strftime)	high	strings "%02d.%02d.%02d", "%I:%M: %p", "%H:%M"
+4e844	pinfo_fmt_shutter	ui-playback	formats the shutter speed of an image entry (+0x38 via 0x65af0) as a string, -9 if unknown	medium	sprintf "%s"
+4e88c	pinfo_on_key	ui-playback	playback info screen key handler: forwards to the embedded playview (+0x3508) and repaints	medium	calls 0x4d254 then vtable+0x34
+4e8b8	pinfo_update	ui-playback	fills all playback info-panel fields (header shutter/ISO/index, focal length, EV, date, resolution, WB, format, profile) for the current image	high	calls all 0x4dc54..0x4e844 formatters
+4eab4	pinfo_vmethods_update	ui-playback	playback info screen methods: refresh on show and on UI events 3/5	medium	calls 0x4e8b8
+4eaec	pinfo_on_key2	ui-playback	playback info screen key handler variant: forwards keys to the playview, steps gallery and refreshes info	low	calls 0x4d254, 0x5a57c, 0x4e8b8
+4eb80	pinfo_screen_init	ui-playback	playback info screen constructor: header dialog, histogram, playview and nine static labels	high	calls 0x4d524, 0x4ccf4, 0x4d354, 9x label ctor
+4ecd8	pinfo_draw	ui-playback	playback info screen draw method: frame box and an arrow marker (direction from [0x2563f4], size 35)	medium	calls 0x4e190 with [0x2563f4]
+4ed88	pinfo_layout	ui-playback	lays out the playback info screen (image view, histogram, nine labels); also holds the INFO screen on_key/on_hide/on_show methods 0x4f028/0x4f060/0x4f084 (camera query 0x3008)	medium	575bc x2, 57998 x9; vtable 0xfccf0
+4f0a8	infoscr_update_card	ui-info	INFO screen: updates card capacity bar, free MB and remaining-picture texts from the camera state queries 0x3004/0x3005/0x3007	medium	card_get_free_bytes, "---"
+4f1a0	infoscr_on_event	ui-info	INFO screen event handler for card events (3, 4, 0x15): refreshes the "%d MB" capacity and card info	medium	strings "--- MB", "%d MB"
+4f254	infoscr_draw_background	ui-info	INFO screen draw: clears the widget rectangle to black and resets the redraw state	medium	fill colour 0 + 0x57618
+4f280	infoscr_layout	ui-info	INFO screen layout: positions the battery/card bars and labels proportionally (softfloat) and refreshes card data	medium	57998 many, softfloat scaling, calls 0x4f0a8
+4f5ec	infoscr_init	ui-info	INFO screen constructor: labels, progress bars, battery and card capacity ("%d MB") widgets, event listeners	medium	574d0 x5, 54948 x3, "%d MB"
+4f85c	pbgrid_show_cells	ui-playback	shows the first N of the nine thumbnail-grid cells and hides the rest	high	loop 9 cells of 0x2ae4 bytes
+4f8f8	playback_show_histogram	ui-playback	shows or hides the histogram in the playback screen and notifies the display controller (0x6a298)	medium	calls 0x4cdf8
+4f934	playback_update_header	ui-playback	updates the playback header: image index "%d/%d" or range "%d-%d/%d" in grid mode, shutter, ISO	high	strings "%d-%d/%d", "%d/%d"
+4fab8	playback_draw_background	ui-playback	clears the frame buffer (0x536a0) and fills the playback screen rectangle black	medium	0x536a0(1) + fill colour 0
+4faf4	pbgrid_assign_cells	ui-playback	assigns gallery offsets to the nine grid cells relative to the cursor and updates the header	high	loop 9 x set_field48(i - cursor)
+4fb2c	pbgrid_set_layout	ui-playback	sets the thumbnail grid to cols x rows, shows the cells and places the cursor in the page	high	fields +0x185bc/+0x185c0/+0x185c4
+4fb74	pbgrid_prev	ui-playback	moves the grid cursor to the previous image, scrolling the gallery page when needed	high	gallery step 0x5a57c
+4fc18	pbgrid_prev_page	ui-playback	moves the thumbnail grid back by one page	high	repeats pbgrid_prev cols*rows times
+4fc5c	pbgrid_next	ui-playback	moves the grid cursor to the next image, scrolling or wrapping the gallery page	high	gallery step 0x5a57c
+4fcf0	pbgrid_next_page	ui-playback	moves the thumbnail grid forward by one page	medium	calls 0x4fc5c, gallery step
+4fdac	playback_apply_view_mode	ui-playback	switches the playback screen between single image, info, histogram and thumbnail-grid modes	medium	jump table 0xe8c38 on mode +0x185c8
+4ff08	playback_set_view_mode	ui-playback	sets the playback view mode (+0x185c8) and applies it	high	tail-jump to 0x4fdac
+4ff38	playback_screen_init	ui-playback	playback screen constructor: header dialog, delete/protect dialogs, info screen, nine playviews	high	calls 0x4eb80, 0x51f78, 0x4ce34
+50000	playback_on_key	ui-playback	playback screen key handler: zoom/grid navigation, info and histogram toggles, delete/protect dialogs and gallery stepping	medium	jump table 0xe8c4c, calls pbgrid_* and playview_on_key
+50598	playback_open_overlay	ui-playback	opens or toggles a playback overlay dialog (+0x1b1e4); in some camera states posts UI event 0x14 instead	low	state [0x250600]+0x34 checks, 5776c, 5326c(0x14)
+50644	playback_close_overlays	ui-playback	hides the playback overlay dialogs and histogram, cancels the pending timer message and reapplies the view mode	medium	5776c x3, 0x81a6c(0x4e20), 0x4fdac
+506e8	playback_on_event	ui-playback	playback screen event handler: gallery changed (0x11), repaint (0x18), image info changed (5)	medium	event ids 0x11/0x18/5, 0x4f934
+507e8	playback_set_cells_flag	ui-playback	sets a display flag on the playback screen and on all nine grid cells (+0x408) if it changed	medium	loop 9 cells stride 0x2ae4
+50828	playback_layout	ui-playback	playback screen layout: positions single view, grid cells, histogram and overlays for the current view mode	medium	57998/575bc, udiv for grid geometry
+50a50	playback_draw	ui-playback	playback screen draw method (background, grid frames, mode/status icons); followed by a duplicate playback screen constructor at 0x50b66	medium	icon pointers, 0x89764 frames; vtable 0xfcd3c
+51140	playback_screen_ctor	ui-playback	playback screen C++ constructor: sets the vtables of the screen and all embedded sub-objects (nine playviews, histograms, info screen, protect dialog, header) and listens to two UI events	high	vtables 0xfcd3c/0xfcb1c/0xfca8c/0xfcca4/0xfcddc; ran at boot
+5171c	profname_char_index	ui-menu	returns the index of a character in the 67-entry profile-name charset table 0x103ab0, or -1	high	loop 0x43 entries
+51750	profname_collect	ui-menu	builds the 10-character profile name from the ten character spinners into +0xd30	high	10 lookups, NUL at +0xd3a
+51794	profname_get	ui-menu	returns the edited user-profile name string (+0xd30) after collecting it	high	calls 0x51750
+517b0	profname_focus_spinner	ui-menu	moves the highlight to another character spinner of the profile-name dialog	high	same pattern as 0x4d818, field +0xd24
+51828	profname_next_spinner	ui-menu	returns the next/previous character spinner of the profile-name dialog (plus the +0x24 key method at 0x518a4)	medium	mirror of 0x4d890
+518f0	profname_on_key	ui-menu	profile-name dialog key handler: forwards to focused spinner, left/right moves focus, other keys close or post UI event	medium	jump table 0xe8ca4, mirror of 0x4d958
+51990	profname_layout	ui-menu	lays out the profile-name dialog: label and ten character spinners sized from the digit width	medium	mirror of 0x4d9f8
+51a68	profname_draw_thunk	ui-menu	thunk to messagebox_draw for the profile-name dialog	high	JUMP.L 0x4d5b0
+51a74	profname_set_spinners	ui-menu	sets the ten character spinners from the profile name string	high	mirror of 0x4dadc
+51ab4	profname_set	ui-menu	sets the profile name (max 10 chars) and updates the spinners	high	strlen check, strncpy, 0x51a74
+51af8	profname_dialog_init	ui-menu	"Save user profile" dialog constructor: header, "Profile name" label, ten character spinners, default "profile"	high	strings "Save user profile", "Profile name", "profile"
+51c34	protdlg_select_prev	ui-playback	protect dialog: moves the selection to the previous of the four options and repaints	medium	cycles field +0x1d8
+51cb8	protdlg_select_next	ui-playback	protect dialog: moves the selection to the next of the four options and repaints (plus on_event method 0x51d3c)	medium	cycles field +0x1d8
+51d64	protdlg_update_items	ui-playback	protect dialog: updates option highlighting and enabled state from the selection and the current image's protect flag	low	uses 0x40288 and table 0x103bbc
+51edc	protdlg_draw	ui-playback	protect dialog draw method: resets redraw state and updates the option items	medium	57618 + 0x51d64, vtable 0xfcddc
+51efc	protdlg_erase	ui-playback	protect dialog background: fills the dialog box and its frame	medium	fill_rect x2, vtable 0xfcddc +0x14
+51f78	protdlg_init	ui-playback	protect dialog constructor: options All/Single and Protect/Unprotect with radio icons	high	strings "All","Single","Protect","Unprotect"
+52124	protdlg_layout	ui-playback	protect dialog layout: positions the four option labels and icons	medium	vtable 0xfcddc +0x10
+522c4	protdlg_on_key	ui-playback	protect dialog key handler: navigation and confirm, which sends protect/unprotect (single/all) requests to main_msg_dispatch	medium	jump table 0xe8cec, calls 0x42854
+523ac	protdlg_options_static_init	ui-playback	C++ static constructor: builds the four global protect-dialog option labels (spinner class, vtable 0xfcff0) and registers their destructors with atexit	high	0x2da80 (atexit) with dtors 0x524ac..0x52500
+52498	protdlg_options_static_init_entry	ui-playback	static-init entry calling 0x523ac with (1, 0xffff)	high	C++ static ctor pattern
+524ac	protdlg_option_dtor_a	ui-playback	static destructor of global protect-dialog option label 0x2563f8 (resets vtable to base 0xfd230)	high	vtable 0xfd230
+524c8	protdlg_option_dtor_b	ui-playback	static destructor of global protect-dialog option label 0x25668c	high	vtable 0xfd230
+524e4	protdlg_option_dtor_c	ui-playback	static destructor of global protect-dialog option label 0x2565b0	high	vtable 0xfd230
+52500	protdlg_option_dtor_d_headerbar_draw	ui-core	static destructor of global protect-dialog option label 0x2564d4, followed by the header bar draw method (0x5251c: background and separator lines)	medium	vtable 0xfd230; 0x5251c in vtable 0xfce28 +0x18
+525cc	headerbar_set_text3	ui-core	sets header bar text field 3 (+0x2a0) and shows it only if non-empty	high	label set + strcmp ""
+52628	headerbar_set_text2	ui-core	sets header bar text field 2 (+0x1d8) and shows it only if non-empty	high	label set + strcmp ""
+52684	headerbar_set_text1	ui-core	sets header bar text field 1 (+0x110) and shows it only if non-empty (most used, e.g. screen title)	high	label set + strcmp ""
+526e0	headerbar_set_text0	ui-core	sets header bar text field 0 (+0x48, large font) and shows it only if non-empty	high	label set + strcmp ""
+5273c	headerbar_layout	ui-core	header bar layout method: places the title and the three text fields depending on which are visible and on their text widths	high	vtable 0xfce28 +0x10, many 57998/udiv
+52a40	headerbar_init	ui-core	header bar constructor: 320 px wide strip (31 or 26 px high, grey or white), four text labels (title +0x48, fields +0x110/+0x1d8/+0x2a0)	high	574d0 x4, set_rect 320x31
+52b6c	rtc_set_datetime	rtc	writes date and time to the clock chip (0x6bb2c) and updates the system time via mktime/settime	high	0x6bb2c, year-1900, 0xc8e3c/0xc914c
+52be8	timedlg_focus_spinner	ui-menu	time-setting dialog: moves the highlight to another spinner (hour/minute)	high	same pattern as 0x4d818, field +0x7e4
+52c60	timedlg_other_spinner	ui-menu	time-setting dialog: returns the other spinner (hour <-> minute), plus its +0x24 key filter method at 0x52c84	medium	compares +0x62c / +0x708
+52cd0	timedlg_draw_thunk	ui-menu	thunk to messagebox_draw for the time-setting dialog	high	JUMP.L 0x4d5b0
+52cdc	timedlg_on_show	ui-menu	time-setting dialog on show: reads the clock chip and loads hour and minute into the spinners	high	rtc_get 0x6bd3c, spinner set 0x547dc x2
+52d40	timedlg_apply	ui-menu	time-setting dialog apply: keeps the date from the clock chip and writes the edited hour/minute back	high	0x6bd3c then 0x52b6c
+52db0	timedlg_on_key	ui-menu	time-setting dialog key handler: spinner focus change, confirm (writes time), cancel/close	medium	jump table 0xe8d44, calls 0x52c60/0x52d40
+52e54	timedlg_layout_items	ui-menu	time-setting dialog: computes positions of the hour/minute spinners, ':' and unit labels from font metrics	medium	text height of "8", vtable calls
+5300c	timedlg_layout	ui-menu	time-setting dialog layout method: computes item rects and applies them to the four children	medium	calls 0x52e54 + 575bc x4
+53074	timedlg_init	ui-menu	"Time" setting dialog constructor: header, hour/minute "%2.2d" spinners, ":" and "h"/"m" labels	high	strings "Time","%2.2d","Setting",":","h","m"
+5326c	ui_post_event	ui-core	posts UI event (id, a, b) as message 0x4e20 from the message pool to the main thread mailbox	high	pool alloc 0x825d0, msg_post to [0xe2f6c]
+532c4	pbhint_draw	ui-playback	draws a centred hint box over the playback image showing a menu setting label and value (setting 0x11 or 0x12) depending on the image's state field +0xb4	low	gallery entry +0xb4 in {0,1,2}, menu item lookups 0x40ce8/0x40d38, draw_text
+53520	pbhint_draw_method	ui-playback	draw method (vtable 0xfcec4 +0x18) calling pbhint_draw	high	calls 0x532c4
+53530	widget_init_plain	ui-core	initialises a plain widget with zero rect and visible flag set (used for the playview info overlay)	high	57574 with flag 1
+5354c	uimgr_ctor	ui-core	screen manager constructor (two copies): vtable 0xfcf10, overlay and main screen pointers cleared	high	vtable 0xfcf10, fields +4/+8
+53584	uimgr_set_size	ui-core	screen manager: stores width/height, resizes main (+8) and overlay (+4) screens and repaints	high	vtable 0xfcf10 +0x20
+535ec	uimgr_set_overlay	ui-core	screen manager: installs an overlay screen (+4), lays it out, shows it and repaints	high	vtable 0xfcf10 +0x30
+53620	uimgr_set_main	ui-core	screen manager: hides the old main screen, installs a new one (+8), lays it out, shows it and repaints	high	vtable 0xfcf10 +0x2c; caller 0x484e0
+5366c	uimgr_close_overlay	ui-core	screen manager: hides and removes the overlay screen and repaints	high	vtable 0xfcf10 +0x34
+536a0	fb_clear_grey	graphics	clears the whole frame buffer of the graphics context to grey byte 0x40 or 0x5c	high	memset(fb, 0x40/0x5c, w*h*3)
+53708	uimgr_overlay_visible	ui-core	screen manager: true if an overlay screen is installed and visible	high	[+4] and widget_is_visible
+53728	uimgr_route_method24	ui-core	screen manager: forwards an input event to the +0x24 handler of the overlay (if visible) or the main screen	medium	caller 0x48130 path
+53760	uimgr_route_method20	ui-core	screen manager: forwards an input event to the +0x20 handler of the overlay or main screen	medium	vtable 0xfcf10 +0x3c
+53798	uimgr_route_key	ui-core	screen manager: forwards a key code to the on_key (+0x1c) handler of the overlay or main screen	high	caller 0x497dc (key dispatch)
+537d0	uimgr_invalidate	ui-core	screen manager: invalidates the main screen and, if visible, the overlay	high	vtable 0xfcf10 +0x1c, widget +0x34
+5382c	uimgr_paint	ui-core	screen manager: paints the main screen tree and then the overlay on top	high	vtable 0xfcf10 +0x18, widget +0x38
+5388c	widget_set_flag45_invalidate	ui-core	sets byte +0x45 (selected/highlight flag of a list item) and invalidates the widget	medium	callers list widgets 0x5420c/0x5430c
+538a8	listitem_set_field_d0	ui-menu	setter of field +0xd0 of a menu list item	low	single store
+538b8	listitem_set_field_d4	ui-menu	setter of field +0xd4 of a menu list item	low	single store
+538c8	listitem_value_visible	ui-menu	returns whether the value child widget (+0x50) of a menu list item is visible	medium	widget_is_visible(this+0x50)
+538e0	listitem_set_value_text	ui-menu	sets the value text of a menu list item (0x54b70 on child +0x50 with flag 1)	medium	tail-jump 0x54b70
+538f4	menuitem_move_resize	ui-menu	menu list item move_resize override: computes the label and value-column geometry from the item and font sizes	medium	vtable 0xfcf60 +0x08
+539e0	menuitem_draw_frame	ui-menu	draws a menu list item's background, highlight bar and separators depending on selection and value-popup state	medium	fill_rect + listitem_value_visible checks
+53aec	menuitem_init	ui-menu	menu list item constructor: widget init, colours, menu entry at +0x48, option popup child at +0x50, counts the 20-byte option entries	high	57574 + 0x550a8, option table [entry+0x14]
+53ba0	menuitem_erase	ui-menu	menu list item erase method: draws the frame and the translated item label	medium	vtable +0x14, translate 0x40570, draw_text
+53c30	menuitem_on_key	ui-menu	menu list item key handler: opens/closes the option popup and forwards keys to it	medium	vtable +0x1c, calls 0x54e70/0x54ea0
+53d38	menuitem_draw	ui-menu	menu list item draw method: label, current option text, submenu arrows and value markers	medium	vtable +0x18, draw_text, arrow marker 0x4e190 x5, jump table 0xe8d80
+54004	menulist_next_index	ui-menu	returns the index of the next selectable menu entry after the given one (wrapping), skipping entries whose flag +8 is 1	medium	walks +0x2260 entry pointer array
+54078	menulist_prev_index	ui-menu	returns the index of the previous selectable menu entry (wrapping); also holds the +0x24 key-repeat handler for up/down	medium	walks +0x2260 backwards; 0x540b4 in vtable 0xfcfa8
+540e0	menulist_set_items_text_colour	ui-menu	sets text colour (+0xac) of every menu item widget in the list	medium	loop over +0x2260 entries, item +0x18
+54124	menulist_set_items_colour_b0	ui-menu	sets colour field +0xb0 of every menu item widget in the list	medium	loop over entries
+54168	menulist_set_colours_2334	ui-menu	stores two list-wide parameters at +0x2334/+0x2338 (colours of the list)	low	two stores
+5417c	menulist_set_items_font	ui-menu	sets byte +0xc8 (font/style) of every menu item widget in the list	low	loop over entries
+541c0	menulist_set_items_field_d0	ui-menu	sets field +0xd0 of every menu item widget via listitem_set_field_d0	low	loop + 0x538a8
+5420c	menulist_select	ui-menu	selects a menu entry: moves the highlight, updates the scroll bar and scrolls the list until the item is visible	high	5388c x2, scrollbar 0x55edc, offset +0x48 step +0x233c
+5430c	menulist_build	ui-menu	builds the menu list widgets from a 32-byte menu table, filtering entries by visibility flags, and sets up the scroll bar	medium	memset, 0x53aec per entry, scrollbar 0x55f10/0x55edc
+54400	menulist_init	ui-menu	menu list constructor: widget init, scroll bar child (0x5603c) and list build	high	57574 + 0x5603c + 0x5430c; caller 0x48cac
+5447c	menulist_paint_tree	ui-menu	menu list paint override: paints visible items and the open option popup last so it stays on top	medium	vtable 0xfcfa8 +0x38
+54500	menulist_on_key	ui-menu	menu list key handler: up/down move the selection (skipping hidden entries), other keys go to the selected item	high	0x54004/0x54078 + 0x5420c
+545d4	menulist_layout	ui-menu	menu list layout: item height, page size, positions every item and its option popup, updates the scroll bar	medium	vtable +0x10, udiv, 57998, 538e0
+547dc	spinner_set_value	ui-core	sets a spinner/selector label to an index: clamps to range, takes the text from its string table or formats it with its format string, repaints	high	callers foldername/profname/time dialogs
+548ac	spinner_on_key	ui-core	spinner key handler: down/wheel-back decrements, up/wheel-forward increments the value	high	keys 'c','d','u','w'
+548f4	spinner_draw	ui-core	spinner draw method: background, highlight frame and the label text	high	vtable 0xfcff0 +0x18
+54948	spinner_init_base	ui-core	spinner base constructor (tail-jumps to the static label constructor)	high	JUMP.L 0x574d0
+54954	spinner_init_numeric	ui-core	numeric spinner constructor: range min..max and printf format (e.g. "%2.2d")	high	fields +0xc8/+0xcc/+0xd8; caller time dialog
+54994	spinner_init_list	ui-core	list spinner constructor: NULL-terminated string table (e.g. charset) and its count	high	fields +0xd0/+0xcc
+549f0	optsel_window_after_up	ui-menu	option popup: adjusts the visible window (+0x70/+0x74) after moving the selection up	medium	240 px / row height
+54a6c	optsel_window_after_down	ui-menu	option popup: adjusts the visible window after moving the selection down (also holds the erase method 0x54ac8)	medium	mirror of 0x549f0
+54ae0	optsel_window_centre	ui-menu	option popup: recomputes the visible window of rows around the current option	medium	240/row height
+54b70	optsel_select_value	ui-menu	option popup: selects the option whose value matches, optionally committing it, and recomputes the window	high	scan 20-byte option entries
+54bc8	optsel_set_index	ui-menu	option popup: sets the current option (optionally committing it) and sends a live-preview notification for special values	medium	fields +0x50/+0x54, uimgr vtable +0xc
+54c7c	optsel_revert	ui-menu	option popup: restores the committed option (cancel)	high	index = +0x54
+54cc4	optsel_next_index	ui-menu	option popup: returns the next option index, wrapping only for short lists	medium	udiv by row height
+54d0c	optsel_prev_index	ui-menu	option popup: returns the previous option index, wrapping only for short lists	medium	mirror of 0x54cc4
+54d58	optsel_move_up	ui-menu	option popup: moves the selection up and scrolls the window	high	0x54d0c + 0x54bc8 + 0x549f0
+54de4	optsel_move_down	ui-menu	option popup: moves the selection down and scrolls the window	high	0x54cc4 + 0x54bc8 + 0x54a6c
+54e70	optsel_show	ui-menu	option popup show override: repaints the whole screen when it is closed	medium	vtable 0xfd038 +0x3c
+54ea0	optsel_on_key	ui-menu	option popup key handler: up/down/wheel move, SET confirms (posts the setting change to main_msg_dispatch), MENU/left cancels	medium	jump table 0xe8d94, 0x42854
+5500c	optsel_draw_frame	ui-menu	option popup: draws the popup frame/background, shortened when the list continues above or below	medium	fill_rect colours 0xff00/+0x5c
+550a8	optsel_init	ui-menu	option popup constructor: option table, count of entries, colours, row height 34	high	57574, fields +0x48..+0x74
+55154	optsel_draw	ui-menu	option popup draw method: option rows with highlight, translated labels, scroll arrows and check markers	medium	vtable 0xfd038 +0x18, jump table 0xe8de8
+5543c	bargauge_set_value	ui-core	bar gauge: sets the value (clamped to max) and repaints; also its getter (0x55468)	high	fields +0x4c/+0x48
+55478	bargauge_set_max	ui-core	bar gauge: sets the maximum and repaints; also its getter (0x5549c)	high	field +0x48
+554ac	bargauge_set_label	ui-core	bar gauge: copies a 45-byte label text into +0x54	high	memcpy 0x2d
+554c4	bargauge_draw_bar	ui-core	bar gauge: draws the frame, the filled fraction (softfloat with 0.1/0.25 margins) and the label text	medium	constants 0x103bcc, text width
+55620	bargauge_init	ui-core	bar gauge constructor: max 10, value, style, colour, empty label (used for battery/card bars on the INFO screen)	high	callers infoscr_init, 0x420a0
+5567c	bargauge_draw_and_reglist_ctor	ui-core	bar gauge draw method (frame plus bar segments via 0x554c4) followed by a duplicate register-list screen constructor and its layout/+0x24 methods (0x55900/0x55914)	medium	vtable 0xfd080 +0x18; vtables 0xfd0c8/0xfce28/0xfd1e8/0xfd110
+55964	reglist_scroll_up	debug-shell	register list screen: scrolls one row up and updates the scroll bar	medium	scrollbar 0x55edc, factory debug viewer
+559c0	reglist_scroll_down	debug-shell	register list screen: scrolls one row down; also holds its on_key handler (0x55a1c)	medium	vtable 0xfd0c8 +0x1c at 0x55a1c
+55a64	reglist_draw_row	debug-shell	register list screen: draws one row (register name and value as 0x%02X/0x%04X/0x%08X by register width)	high	format strings, entry {name, width, ptr}
+55bb0	reglist_draw	debug-shell	register list screen draw method: background and the visible register rows	high	vtable 0xfd0c8 +0x18, calls 0x55a64
+55c28	reglist_init	debug-shell	"Registerlist" screen constructor: header bar, scroll bar, register table and count (read-only viewer from the factory menu)	high	string "Registerlist"; caller 0x49474
+55cd4	reglist_ctor	debug-shell	register list screen C++ constructor: vtables of the screen, header bar, labels and scroll bar	high	vtables 0xfd0c8/0xfce28/0xfd1e8/0xfd110; ran at boot
+55de4	imagewidget_ctor	ui-core	image widget C++ constructor (vtable 0xfc684): clears rect and image pointer/size fields	high	vtable 0xfc684, fields +0x48/+0x4c/+0x50
+55e20	imagewidget_draw	ui-core	draws the widget's bitmap (+0x48, size +0x4c/+0x50) at its position via the blitter 0x3ffec	medium	caller 0x41c60
+55e64	imagewidget_init	ui-core	image widget constructor: widget init and bitmap pointer/size, plus a duplicate C++ constructor at 0x55ea0	high	57574 + fields; vtable 0xfc684
+55edc	scrollbar_set_pos	ui-core	scroll bar: sets the position (+0x4c) and repaints; also its getter (0x55f00)	high	callers menu list, register list
+55f10	scrollbar_set_range	ui-core	scroll bar: sets the range (+0x48) and repaints; also its getter (0x55f34)	high	callers menu list, register list
+55f44	scrollbar_draw	ui-core	scroll bar draw method: track and thumb sized from range/position (also holds erase method 0x56008)	high	vtable 0xfd110 +0x18
+5603c	scrollbar_init	ui-core	scroll bar constructor: range 10, position, style flag	high	57574 + fields +0x45/+0x48/+0x4c
+5607c	optgrid_select_value	ui-menu	option grid dialog: selects the cell whose option value matches	high	scan 20-byte option table
+560d0	optgrid_set_index	ui-menu	option grid dialog: sets the current cell (optionally committing) and sends the live-preview notification, then repaints	medium	uimgr vtable +0xc, fields +0x50/+0x54
+56138	optgrid_revert	ui-menu	option grid dialog: restores the committed option (cancel)	high	mirror of 0x54c7c
+56178	optgrid_next_index	ui-menu	option grid dialog: next cell to the right, wrapping to 0	high	+1 mod count
+5619c	optgrid_prev_index	ui-menu	option grid dialog: previous cell to the left, wrapping	high	-1 mod count
+561bc	optgrid_down_index	ui-menu	option grid dialog: cell one row down in the 3-column grid, wrapping to the top	high	+3 with divide by 3
+56244	optgrid_up_index	ui-menu	option grid dialog: cell one row up in the 3-column grid, wrapping; also holds on_hide (0x5629c) and +0x24 key filter (0x562bc)	high	-3 with divide by 3
+56308	optgrid_on_key	ui-menu	option grid dialog key handler: arrows/wheel move in the 3-column grid, SET confirms, other keys cancel	medium	jump table 0xe8dfc, vtable 0xfd158 +0x1c
+5642c	optgrid_layout	ui-menu	option grid dialog layout: positions up to 24 option cells in 3 columns and hides unused ones	medium	vtable 0xfd158 +0x10
+56568	optgrid_set_titles	ui-menu	option grid dialog: sets the header title and subtitle texts	medium	headerbar_set_text1/2
+565c4	optgrid_init	ui-menu	option grid dialog constructor (e.g. ISO selection): header bar, up to 24 option cells, cell sizes from text widths	medium	52a40, spinner_init_base, text widths; caller 0x48500
+567c8	optgrid_set_highlight_colour	ui-menu	option grid dialog: sets the highlight colour (+0x64) on all 24 cells	medium	loop 0x18 cells stride 0xdc
+567f0	optgrid_set_text_colour	ui-menu	option grid dialog: sets the normal text colour (+0x68) on all 24 cells	medium	loop 0x18 cells
+56814	optgrid_draw	ui-menu	option grid dialog draw method: background and selected-cell highlight	medium	vtable 0xfd158 +0x18
+568b8	optlistdlg_window_after_up	ui-menu	option list dialog: adjusts the visible window (+0x688/+0x68c) after moving the selection up (30 px rows in 240 px)	medium	divide by 30, fields +0x7c/+0x80
+56950	optlistdlg_window_after_down	ui-menu	option list dialog: adjusts the visible window after moving down (also holds erase method 0x569d0)	medium	mirror of 0x568b8
+569d2	optlistdlg_stub_and_repeat	ui-menu	option list dialog: stub returning 0 plus the +0x24 key-repeat filter forwarding up/down to on_key	medium	vtable 0xfd1a0 +0x24 = 0x569e0
+56a0c	optlistdlg_window_centre	ui-menu	option list dialog: recomputes the visible window around the current option	medium	240/30 rows
+56ab8	optlistdlg_select_value	ui-menu	option list dialog: selects the option whose value matches and recentres the window	high	scan 20-byte option table at +0x78
+56b04	optlistdlg_set_index	ui-menu	option list dialog: sets the current option (optionally committing), live-preview notification and repaint	medium	uimgr vtable +0xc, fields +0x80/+0x84
+56b78	optlistdlg_revert	ui-menu	option list dialog: restores the committed option (cancel)	high	index = +0x84
+56bc0	optlistdlg_next_index	ui-menu	option list dialog: next option index, wrapping only if the wrap flag +0x40c is set	high	flag +0x40c
+56bec	optlistdlg_prev_index	ui-menu	option list dialog: previous option index with optional wrap; also holds on_hide (0x56c10) which repaints the screen	high	flag +0x40c
+56c30	optlistdlg_on_key	ui-menu	option list dialog key handler: up/down/wheel move, spinner keys, SET confirms, cancel reverts	medium	jump table 0xe8e50, spinner_on_key
+56db8	optlistdlg_draw_frame	ui-menu	option list dialog: draws the list frame/background, trimmed when more rows exist above/below	medium	fill_rect
+56e98	optlistdlg_init	ui-menu	full-screen option list dialog constructor: header titles, option rows, value spinner, column widths from text widths	medium	52a40, 54994, text widths; caller 0x49694
+57174	optlistdlg_layout	ui-menu	option list dialog layout: row height from font, positions rows and the spinner	medium	vtable 0xfd1a0 +0x10
+5723c	optlistdlg_draw	ui-menu	option list dialog draw method: rows with highlight, translated labels and values	medium	vtable 0xfd1a0 +0x18
+573f4	label_set_text	ui-core	static label: copies a new text into +0x45 and invalidates the widget	high	strcpy 0xbb2b8, vtable +0x34
+5742c	label_draw	ui-core	static label draw method: fills the background (+0xb8) and draws the text, translated if flag +0xc4, with font +0xc0, align +0xac, colour +0xb4	high	vtable 0xfd1e8 +0x18
+574d0	label_init	ui-core	static label constructor (default grey text, font 3, translate on, text "static"); also contains gui_set_globals (0x57534) which installs the screen manager 0x256768 and graphics context 0x25676c	high	string "static"; globals 0x256768/0x25676c
+57574	widget_init	ui-core	widget base constructor: id, geometry, parent link (inserts into the parent's child list), state 2, visible flag	high	most-called constructor; fields +0x34/+0x38/+0x3c/+0x40/+0x44
+575bc	widget_set_rect	ui-core	widget: calls the virtual move_resize (+0x08) with a rectangle struct	high	vtable +0x0c entry
+575f4	vmethod_nop_575f4	ui-core	empty virtual method (default layout)	high	single NOP, vtable +0x10 default
+575f6	widget_default_methods	ui-core	widget default virtual methods: stub returning 0 and default erase (sets state +0x40 to 1)	high	0x57604 in vtable +0x14 default
+57618	widget_default_draw	ui-core	widget default draw: clears the redraw state (+0x40 = 0)	high	vtable +0x18 default
+5762c	widget_invalidate	ui-core	widget: marks itself for erase+draw (state 2) or draw only (state 1) and propagates to children	high	vtable +0x34
+5767c	widget_paint_tree	ui-core	widget: if visible, runs erase (state 2) and draw, clears state, then paints all children	high	vtable +0x38
+576f6	vmethod_on_key_default	ui-core	default on_key handler returning -12 (key not handled)	high	vtable +0x1c default (entry 0x576f4)
+57706	vmethod_default_20	ui-core	default +0x20 key handler returning -12	high	vtable +0x20 default (entry 0x57704)
+57716	vmethod_default_24	ui-core	default +0x24 key-repeat handler returning -12	high	vtable +0x24 default (entry 0x57714)
+57724	widget_hit_test	ui-core	widget: recursively finds the deepest child whose x range contains the given point	medium	recursion over +0x38/+0x34
+5776c	widget_show	ui-core	widget: shows (state 2, on_show, layout) or hides (invalidates parent or screen, on_hide) the widget	high	vtable +0x3c; +0x2c/+0x30/+0x10
+577e0	rect_set	ui-core	stores four coordinates (+4..+0x10) into a rectangle/geometry record	medium	callers 0x48cac/0x49474/0x4ff38
+57800	widget_is_visible	ui-core	returns the visible flag (+0x44) of a widget	high	byte getter
+57810	widget_set_visible_flag	ui-core	sets the visible flag (+0x44) without repainting	high	byte setter
+57820	nop_stub_57820	ui-core	empty function (default on_event virtual method)	high	single NOP, vtable +0x28 default
+57822	vmethod_return_minus3	ui-core	virtual method stub returning -3	high	returns -3
+57830	ui_listen_event	ui-core	registers a widget as listener for a UI event id in the 50-entry table 0x256770	high	table 0x256770, max 0x31
+5787c	ui_broadcast_event	ui-core	stores the event value in 0x2569c8[id], calls on_event (+0x28) of every listener of that id and repaints if any (plus getter 0x57910)	high	listener table, uimgr vtable +0x18
+57928	widget_on_active_screen	ui-core	true if the widget and all its parents are visible and belong to the active main/overlay screen	medium	walks +0x3c parents, uimgr 0x53708
+57998	widget_move_resize	ui-core	widget: sets position/size, derives absolute coordinates from the parent origin, invalidates and re-layouts	high	vtable +0x08 default
+579f0	render_default_colour_matrix	ui-playback	image renderer: writes identity colour gains (0x4000) into L1 scratchpad and a linear 8-bit tone table	medium	L1 scratch 0xffb00114/0xffb00138
+57a4c	render_set_wb_gains	ui-playback	image renderer: computes the three white-balance gains (Q14) from the image parameters and writes them to L1 scratchpad	medium	writes 0xffb00138..13c
+57aac	render_build_dma_list	ui-playback	image renderer: builds a chain of DMA descriptors for the line transfers	low	descriptor words 0x4439/0x39/0x6ea
+57b04	render_mdma_release	drv-dma	releases the memory-DMA channel used by the renderer (0x90f50, id 0x4e)	medium	lock object 0xf0664
+57b20	render_mdma_setup	drv-dma	acquires MDMA1 (id 0x4e) and programs the stream 1 source/destination config, count and modify registers	high	MMR 0xffc01f90/0xffc01fd0/0xffc01fdc
+57bbc	render_update_params	ui-playback	image renderer: copies the current image's size, orientation and WB parameters into the renderer, resetting the cache when they changed	medium	vtable 0xfd278 +0x20
+57c44	render_load_tone_curve	ui-playback	image renderer: loads the image tone curve/LUT from the LUT store (0x7377c/0x7372c/0x73640) into L1 scratchpad, default table on failure	medium	0xe2fb8 LUT object
+57cc4	render_ctor	ui-playback	image renderer C++ constructor (vtable 0xfd278): base init (2,3,2), image buffer pointers, cache state	high	vtable 0xfd278; callers 0x5ac58/0x5ae38
+57d38	render_ctor_copy	ui-playback	duplicate (complete-object) copy of the image renderer constructor	high	identical body, vtable 0xfd278
+57dac	render_process_image	ui-playback	playback renderer core loop: streams image lines through MDMA1, applies WB gains, colour matrix and tone LUT from L1 scratchpad, and writes the RGB display buffer	medium	MDMA1 MMRs 0xffc01fa8/0xffc01fe0/0xffc01fc8, L1 0xffb00114
+5900c	render_image	ui-playback	playback renderer render method: locks, loads the tone curve, builds DMA lists, sets WB gains, runs the MDMA pipeline and releases it; prints "Rendern wird uebersprungen" when skipped	high	vtable 0xfd278 +0x30, string
+59240	gallery_set_card_busy	ui-playback	gallery: sets/clears the shared card-busy indicator (0xe2fc4) while loading, plus a variant at 0x59288 that clears it	low	0x6d654/0x6d66c shared with card_format
+592ac	gallery_job_ctor	ui-playback	gallery loader job C++ constructor: playback job base (0x8e400) with vtable 0xfd2c0, clears busy flags	high	pbjob_ctor + vtable 0xfd2c0
+592dc	gallery_job_ctor_copy	ui-playback	duplicate (complete-object) copy of the gallery loader job constructor	high	identical body
+5930c	gallery_render_entry	ui-playback	gallery: asks the current renderer (+0x42f58) to render an entry if it is loaded and matches; also holds a "has current image" check (0x5934c)	medium	renderer vtable +0x28, error -9/-7
+59364	gallery_set_flag_42f5c	ui-playback	gallery: stores a byte option flag at +0x42f5c (set by the UI thread at start-up)	medium	caller ui_thread_init
+59380	gallery_attach_renderer	ui-playback	gallery: binds a renderer to the current image, updates the zoom object and makes it the active renderer	medium	renderer vtable +0x20/+0x2c, pbzoom_update
+5940c	gallery_canvas_row_ptr	ui-playback	gallery: returns a pointer to a row/column in the target canvas (24-bit pixels) and optionally the row stride	medium	canvas vtable +0x18/+0x20/+0x24
+59464	gallery_clear_canvas_rect	ui-playback	gallery: clears a rectangle of the canvas to zero row by row	high	memset per row, stride from 0x5940c
+594c4	gallery_get_histogram	ui-playback	gallery: copies the current renderer's 2 KB histogram and its maximum for the histogram widget	high	memcpy 0x800 from renderer +0x40; caller histogram_draw_data
+59504	gallery_setup_zoom	ui-playback	gallery: resets the zoom object to the canvas size and the current image's size/orientation	medium	pbzoom_reset/set_size/set_b/set_c/map_e
+59590	gallery_job_busy	ui-playback	gallery: true if the loader job is not idle	high	!pbjob_is_idle(+0x34)
+595a8	gallery_capture_idle	ui-playback	gallery: true if no capture buffers are busy (playback may load images)	medium	acq_count_busy_buffers on 0xe2f68+0x1bcb0
+595d4	gallery_unlock	ui-playback	gallery: releases the gallery mutex if held	high	0x8287c on 0xe2f78, flag +0x42ffc
+59614	gallery_on_image_loaded	ui-playback	gallery: marks the loaded image as valid, starts the preview render and posts UI event 5	medium	fields +0x24c/+0x24d, ui_post_event(5,1)
+596b0	gallery_lock	ui-playback	gallery: takes the gallery mutex (try, then wait up to 6000 ticks)	high	0x82894/0x828a0, timeout 0x1770
+59708	gallery_cancel_load	ui-playback	gallery: cancels the pending image load job and clears the loading flag	medium	pbjob_get_result(+0x34)
+59738	gallery_cancel_load_thunk	ui-playback	tail call to gallery_cancel_load (used by the message-box answer handler)	high	JUMP.L 0x59708
+59744	gallery_submit_load	ui-playback	gallery: locks, sets the busy indicator and submits a load job for the selected image to the file-loader thread	medium	pbjob_submit, 0x596b0/0x595d4
+5982c	gallery_load_current	ui-playback	gallery: makes sure the current image is loaded (submits a job or reuses the cached one) when capture is idle	medium	0x59744, 0x59380, 0x595a8
+59908	gallery_zoom_convert	ui-playback	gallery: converts screen to image coordinates through the active zoom object (-14 if none)	medium	tail to pbzoom_convert_b
+59934	gallery_pan	ui-playback	gallery: pans the zoomed image by a step in a direction	medium	pbzoom_convert_c + pbzoom_pan; caller playview
+599d8	gallery_set_zoom_level	ui-playback	gallery: sets the zoom level of the active zoom object	high	pbzoom_set_level
+59a00	gallery_zoom_in_out	ui-playback	gallery: changes the zoom level by a step (from the playview key handler)	medium	pbzoom_set_level
+59a34	gallery_on_main_msg	ui-playback	gallery: forwards main-thread messages 1 and 3 to the image store sub-object (+0x42f8)	medium	0x5a964/0x5a928; caller main_msg_dispatch
+59a6c	gallery_get_entry	ui-playback	gallery: returns the browse entry at a relative position, under the browse lock	high	pbbrowse_nav_g, lock +0x70
+59ab8	gallery_current_entry	ui-playback	gallery: returns the current entry's info block (entry+0x20) or NULL	high	0x59a6c(0)+0x20; many UI callers
+59ad0	gallery_refresh	ui-playback	gallery: after navigation, cancels the old load, resets zoom, loads the new image and posts a UI update	medium	0x59708, pbzoom, ui_post_event, 0x59744
+59bd0	gallery_jump	ui-playback	gallery: moves to another image (by index or folder step) and notifies the main thread; also contains the 0x59ca0 variant	medium	0x5aa18, pbbrowse_nav_l, msg_post
+59d0c	gallery_rescan	ui-playback	gallery: rescans the image list under the browse lock and resets the image store	medium	vtable call, 0x5a9b0
+59d5c	gallery_on_message	ui-playback	gallery message handler: 0x1000 rescan, 0x1001 jump, 0x1002 step, 0x1003 set reload flag	medium	codes 0x1000-0x1003; caller ui_msg_key_event
+59dd0	gallery_flush_cache	ui-playback	gallery: invalidates cached thumbnails/images and clears their canvas buffers with DMA	low	c0064, 0x911e8, +0x41fc table
+59f00	gallery_start	ui-playback	gallery: resets the store, takes the mutex and starts the "fileLoader" thread, then rescans	high	string "fileLoader", 0x8088c thread start
+59f74	gallery_ctor	ui-playback	gallery C++ constructor ("gallery"): loader job, image store, two raw renderers, canvas buffers at 0x2bd0c8/0x2f54c8/0x32d8c8	high	string "gallery", pbraw_ctor
+5a090	gallery_set_zoom_step	ui-playback	gallery: sets a zoom level from the playview key handler	medium	pbzoom_set_level
+5a0bc	gallery_zoom_level	ui-playback	gallery: returns the current zoom level (-14 if none)	high	zoom +0x28
+5a0e8	gallery_rgb_histogram	ui-playback	gallery: computes 3 x 256-bin R/G/B histograms of the current preview (or the zoomed region)	high	memset 0xc00, per-channel counters
+5a1e8	gallery_ctor_copy	ui-playback	duplicate (complete-object) copy of the gallery constructor, run at boot	high	same body; caller 0x33398
+5a304	gallery_draw_thumbnails	ui-playback	gallery: renders thumbnails of the visible grid cells into the canvas	low	+0x41fc table, DMA 0x911e8
+5a3b8	gallery_prepare_view	ui-playback	gallery: prepares the zoom object and canvas for single or grid view and loads the image(s)	medium	pbzoom setters, 0x5982c, 0x5a304
+5a500	gallery_render	ui-playback	gallery: renders the current view into the canvas (clears it if no image)	medium	caller playview_render_image
+5a57c	gallery_step	ui-playback	gallery: steps forward/back by n images and refreshes	high	pbbrowse_nav_m + 0x59ad0
+5a5d8	gallery_goto_index	ui-playback	gallery: jumps to an absolute image index, refreshes and notifies the main thread	high	pbbrowse_nav_i, msg_post
+5a660	gallery_dcf_step	ui-playback	gallery: steps the DCF cursor under the browse lock	medium	dcfcur_step
+5a6a8	gallery_dcf_find	ui-playback	gallery: looks up a DCF entry under the browse lock	medium	dcfcur_find_e
+5a6f0	gallery_rescan_names	ui-playback	gallery: re-initialises DCF folder/file names and rescans (after a profile change)	high	dcf_init_names_and_rescan; caller settings_apply_profile
+5a744	gallery_delete_marked	ui-playback	gallery: deletes all marked images from the card, refreshes and notifies the main thread	high	pbbrowse_delete_marked; caller msgbox_on_answer
+5a7f8	imgstore_fill_unstored_entry	ui-playback	image store: fills a browse entry for an image still in a capture buffer (DNG IFD fields, preview copied by MDMA, EXIF date, name "Storing")	medium	string "Storing", dng_fill_ifd_fields, mdma_copy; vtable 0xfd300 slot
+5a928	imgstore_mark_all	ui-playback	image store: marks/unmarks all images (protect/delete selection) and returns the slot	medium	pbbrowse_mark_all; caller gallery_on_main_msg
+5a964	imgstore_mark_one	ui-playback	image store: marks/unmarks the current image	medium	pbbrowse_mark_one
+5a9b0	imgstore_reset	ui-playback	image store: resets the 9 cached entry slots (0x254 bytes each) and their buffer pointers	medium	loop 9, stride 0x254
+5aa18	imgstore_delete_current	ui-playback	image store: deletes the current image file and updates the slot list	medium	pbbrowse_delete_current; caller gallery_jump
+5aa48	imgstore_fill_file_entry	ui-playback	image store: fills a browse entry from a card file (EXIF date, DCF name, extension flags)	medium	dcf_build_file_name, parse_datetime_colon; vtable 0xfd300 slot
+5ab78	imgstore_file_type_name	ui-playback	image store: returns the file-type label ("DNG", "JPG", "RAW" or combinations) of an entry	high	strings DNG/JPG/RAW; vtable 0xfd300 slot
+5ac58	imgstore_ctor	ui-playback	image store C++ constructor (vtable 0xfd2fc, browse base): DNG-preview and JPEG sources, renderers and slot table	high	pbbrowse_ctor, dngprev_src_ctor, jpegsrc_ctor, render_ctor
+5ae38	imgstore_ctor_copy	ui-playback	duplicate (complete-object) copy of the image store constructor	high	identical body
+5b018	render_compute_geometry	ui-playback	renderer: computes the scaled output size, offsets and step from the image size, orientation and zoom	low	callers render_update_params, 0x5b30c
+5b0dc	render_base_ctor_copy	ui-playback	duplicate copy of the renderer base constructor (zoom base + vtable 0xfd32c)	high	pbzoom_ctor + 0xfd32c
+5b104	render_base_ctor	ui-playback	renderer base C++ constructor: zoom-object base and vtable 0xfd32c	high	pbzoom_ctor + 0xfd32c; 6 callers
+5b12c	rawrender_convert_line	ui-playback	RAW renderer: converts/demosaics one line of sensor data into display pixels	low	called twice by 0x5b448
+5b2b0	rawrender_line_setup	ui-playback	RAW renderer: per-line source pointer/step setup	low	called by 0x5b448
+5b30c	rawrender_update_params	ui-playback	RAW renderer: updates geometry from the image parameters	low	vtable 0xfd36c slot; 0x5b018, 0x70ec0
+5b368	rawrender_ctor	ui-playback	RAW renderer C++ constructor (vtable 0xfd374): renderer base, buffer pointers from 0xe2fa8/0xe2fa4, semaphore	medium	5b104, vtable 0xfd374
+5b3d8	rawrender_ctor_copy	ui-playback	duplicate copy of the RAW renderer constructor	high	identical body
+5b448	rawrender_render	ui-playback	RAW renderer render method: loads CCD processing LUTs, sets up MDMA and converts raw sensor data to the display image	medium	ccdproc_load_luts, mdma_acquire_stream, MDMA MMRs
+5b924	render_compute_step	ui-playback	renderer helper: computes the subsampling step/ratio between source and target sizes	low	callers 0x5b448/0x5b9d0/0x5cf00
+5b9a0	thumbrender_ctor_copy	ui-playback	duplicate copy of the thumbnail/preview renderer constructor (vtable 0xfd3bc)	medium	pbzoom_ctor + 0xfd3bc
+5b9d0	thumbrender_ctor	ui-playback	thumbnail/preview renderer constructor (vtable 0xfd3bc) plus its geometry and draw methods	low	pbzoom_ctor + 0xfd3bc; caller gallery_ctor x2
+5bdac	unstored_get_size	ui-playback	unstored-image renderer: returns width/height of the image held in the capture buffer (also holds 0x5be04 which sets the zoom size)	medium	capture-buffer offsets 0x39474/0x39478; vtable 0xfd404
+5be48	unstored_setup_zoom	ui-playback	unstored-image renderer: resets zoom to the capture-buffer image size and orientation	medium	pbzoom_reset/set_b, 0xe2f94
+5befc	unstored_ctor	ui-playback	unstored-image renderer C++ constructor (vtable 0xfd404): buffer pointers from 0xe2fa8/0xe2fa4 and the capture buffer	medium	pbzoom_ctor + 0xfd404; caller pbraw_ctor
+5bf90	unstored_render	ui-playback	unstored-image renderer render method: renders the just-captured image from the capture buffer with timing printout ("Unstored-Render")	high	strings "TIME %s %d ms", "Unstored-Render", GPTIMER 0xffc01614
+5c2f0	unstored_ctor_copy	ui-playback	duplicate copy of the unstored-image renderer constructor, also initialises L1 colour gains	medium	pbzoom_ctor + 0xfd404, L1 0xffb00140
+5c3c4	jpgrender_line_params	ui-playback	JPEG renderer: computes source/destination line parameters (also holds a virtual method 0x5c41c)	low	vtable 0xfd474 slot 0x5c41c
+5c490	jpgrender_mdma_release	drv-dma	JPEG renderer: releases MDMA stream 0x4e	high	tail call mdma_release_stream
+5c4ac	jpgrender_mdma_setup	drv-dma	JPEG renderer: acquires MDMA stream 0x4e and programs MDMA1 source/destination registers	high	mdma_acquire_stream, 0xffc01f90/0xffc01fd0
+5c534	jpgrender_ctor	ui-playback	JPEG/preview renderer C++ constructor (vtable 0xfd458) on the renderer base	medium	5b104 + 0xfd458; caller imgstore_ctor
+5c574	jpgrender_ctor_copy	ui-playback	duplicate copy of the JPEG/preview renderer constructor	high	identical body
+5c5b4	jpgrender_process	ui-playback	JPEG renderer core loop: scales decoded YCbCr/RGB lines through MDMA1 with colour gains into the display buffer	low	MDMA MMRs, L1 0xffb00140
+5cf00	jpgrender_render	ui-playback	JPEG renderer render method: lock, line parameters, MDMA setup, process loop, release	medium	vtable 0xfd474 +, 0x5c3c4/0x5c4ac/0x5c5b4/0x5c490
+5d0bc	blink_phase	ui-core	returns bit 0 of the blink counter 0x103bf8 (used to flash clipped histogram areas); also holds the timer callback 0x5d0d4 that increments it and posts UI event 0x18	medium	0x103bf8, ui_post_event(0x18); vtable 0xfd4a0
+5d0f4	blink_timer_ctor	ui-core	constructs the global blink timer object 0x255bb4 (mailbox/timer base 0x81764, vtable 0xfd4a0)	medium	caller static init 0x48098
+5d114	blink_timer_ctor_copy_ptp_ops	usb-ptp	duplicate blink-timer constructor followed by Leica PTP service ops 0x11 (camera info block / remote mode on-off via camera-state object) at 0x5d134 and 0x0a at 0x5d258	medium	op table 0x103d04 entries 0x11, 0x0a
+5d27c	ptpsvc_find_prop	usb-ptp	Leica PTP service: looks up a property descriptor by id in the property list; also holds 0x5d2ac which reads a 4-bit property nibble (ids 0x55/0x5e/0x60/0x62)	medium	linked list +0xc/+0x8
+5d318	ptpsvc_set_nibble_prop	usb-ptp	Leica PTP service: stores a 4-bit property value (ids 0x55/0x5e/0x60/0x62) and marks it changed	medium	fields +0x39/+0x41
+5d3ac	ptpsvc_set_prop_by_table	usb-ptp	Leica PTP service: maps a property value through the lookup table 0xe3080 and stores it	low	calls 0x36af8
+5d424	ptpsvc_set_prop_value	usb-ptp	Leica PTP service SetDevicePropValue handler: decodes property ids up to 100 and updates the remote-settings record with change flags	medium	vtable 0xfd4b4 slot, jump table 0xe8ebc
+5d5b0	ptpsvc_get_prop_by_table	usb-ptp	Leica PTP service: reads a property and maps it back through table 0xe3080	low	calls 0x36ad4
+5d61c	ptpsvc_get_prop_value	usb-ptp	Leica PTP service GetDevicePropValue handler plus ops 0x53/0x35 (orientation-dependent sensor geometry via GPIO port J) and 0x16 (camera-state commands 1, 0x100, 0x3002)	medium	vtable 0xfd4b4 slot, jump table 0xe9050, op table entries
+5da0c	sdcard_selftest	factory-data	factory test: mounts the card, writes "SD-Card Test" to \TESTFILE.TXT, reads it back and compares	high	strings "\TESTFILE.TXT", "SD-Card Test", "cardstate"
+5daf8	sdswitch_wait_and_ptp_op14	usb-ptp	waits for the "sdswitch" (card door) state to toggle with a timeout; also holds PTP op 0x14 (0x5db8c: set RTC, door test, SD write test, 200 ms pulse on GPIO PORTB bit 2) and op 0x13 (0x5dc8c: beep)	medium	op table 0x103d04, 0xffc014e8/0xffc014ec, rtc set 0x6bb2c, beep_task
+5dcc8	ptpsvc_get_body_version	usb-ptp	PTP version helper: reads the body/controller firmware version	low	0x6d5b4 on 0xe2f94; caller ptpsvc_op0b_get_version
+5dd28	ptpsvc_get_hwrev	usb-ptp	PTP version helper: returns the "HWREV=" string from the factory data	medium	string "HWREV="
+5ddac	ptpsvc_get_fpga_version	usb-ptp	PTP version helper: formats the FPGA info "(%02X,%02X,%02X)" from the "fpgapio" device	high	strings "fpgapio", fpga_get_info
+5de70	ptpsvc_get_camera_version	usb-ptp	PTP version helper: builds the camera firmware version string with build date, "Leica Camera AG", serial number and HW id	high	build_date_*, factory_get_serial_number
+5df50	ptpsvc_op01_device_info	usb-ptp	Leica PTP op 0x01: returns build date, "M9 Digital Camera", serial number and HW id; also holds op 0x59 (0x5dffc)	high	op table 0x103d04 entry 0x01
+5e028	ptpsvc_ctor_copy	usb-ptp	duplicate copy of the Leica PTP service constructor (vtable 0xfd4b4, 9 data-object handlers, op table 0x103d04)	high	same calls as 0x5e2e0

@@ -1,0 +1,494 @@
+cf89c	ezxml_parse_file	misc	Reads a whole file (open/fstat/malloc/read) and parses it with an inlined ezxml-style XML parser, returning the root node	medium	strings "root tag missing", "unclosed tag <%s>", "![CDATA["; 1723 insns
+d0874	cyg_fd_init	libc	eCos fileio: initialises the file-descriptor and file tables and their locks; also holds the fileio static constructor at 0xd08ec	medium	eCos fd.cxx layout; static ctor prio 0xc350; 110 insns ran
+d0a00	fileio_global_ctor_stub	libc	Global constructor stub that jumps to the fileio static initialiser	medium	6 insns, jump to fd init
+d0a14	fileio_file_lock_array_dtor	libc	Static destructor of the file_lock[] mutex array (calls Cyg_Mutex destructor for each)	medium	calls 0xc4c8c in loop
+d0ad8	fileio_fdlock_dtor	libc	Static destructor of the fd-table mutex	medium	jumps to Cyg_Mutex dtor 0xc4c8c
+d0aec	cyg_file_unlock	libc	Unlocks a file's per-file mutex according to its syncmode	medium	calls Cyg_Mutex::unlock 0xc4aa8
+d0b38	cyg_file_lock	libc	Locks a file's per-file mutex according to its syncmode	medium	calls Cyg_Mutex::lock 0xc4e1c
+d0b84	cyg_fp_get	libc	Returns the file object for an fd and takes a usage reference	medium	fd table lookup under fdlock
+d0bcc	cyg_fd_alloc	libc	Allocates the lowest free file descriptor at or above a given low bound	medium	scans fd table; errno EMFILE path
+d0c48	cyg_file_free	libc	Returns a file object to the free list	medium	clears flag under fdlock
+d0c70	cyg_file_alloc	libc	Allocates a free file object from the file table	medium	scans file table under fdlock
+d0dac	cyg_fd_assign	libc	Assigns a file object to an fd, closing any previous occupant	medium	eCos fd.cxx structure
+d0e98	cyg_fp_free	libc	Drops a usage reference on a file object and closes it when it reaches zero	medium	calls fileops close (fp+0xc,+0x18)
+d0f58	cyg_fd_free	libc	Frees a file descriptor slot and releases its file object	medium	fd table update + fp release
+d103c	cyg_fd_filesys_close	libc	Closes all descriptors whose file belongs to a given mount table entry	low	loops over fd table comparing fp->mte
+d1224	cyg_fd_close_all	libc	Closes every descriptor from a given low bound upward	low	loop calling fd free
+d1524	cyg_fs_setinfo	libc	Path-based set-info call routed to the owning filesystem's setinfo	medium	mtab lookup 0xb84fc then fstab+0x3c
+d15bc	cyg_fs_getinfo	libc	Path-based get-info call routed to the owning filesystem's getinfo	medium	mtab lookup then fstab+0x38
+d1654	getcwd	libc	POSIX getcwd via the filesystem getinfo key 3	medium	getinfo key 3; ERANGE handling
+d1714	cyg_fs_get_attrib	libc	Reads FAT file attributes via getinfo key 5	medium	getinfo key 5
+d17ac	cyg_fs_set_attrib	libc	Sets FAT file attributes via setinfo key 5	medium	setinfo key 5
+d1844	cyg_fs_fssync	libc	Flushes a mounted filesystem via getinfo/setinfo key 4	medium	key 4
+d18d4	pathconf	libc	POSIX pathconf via getinfo key 1	medium	key 1, buffer length 8
+d1970	stat	libc	POSIX stat: looks up the mount entry and calls its stat op	high	fstab+0x34; cyg_fs_lock/unlock
+d1a00	chdir	libc	POSIX chdir: resolves the path and updates the current directory/mount	high	fstab+0x30
+d1bec	link	libc	POSIX link via the filesystem link op	high	fstab+0x28
+d1cb4	rename	libc	POSIX rename via the filesystem rename op (both paths on same mount)	high	fstab+0x24; EXDEV check
+d1d78	rmdir	libc	POSIX rmdir via the filesystem rmdir op	high	fstab+0x20
+d1e00	mkdir	libc	POSIX mkdir via the filesystem mkdir op	high	fstab+0x1c
+d1e88	unlink	libc	POSIX unlink via the filesystem unlink op	high	fstab+0x18
+d1f10	open	libc	POSIX open: allocates fd and file, calls the filesystem open op	high	fstab+0x14; fd/file alloc
+d2024	creat	libc	POSIX creat: open with O_CREAT, O_WRONLY and O_TRUNC	high	jumps to open 0xd1f10
+d2038	access	libc	POSIX access implemented on top of stat	low	calls stat-like path, mode checks
+d2100	cyg_fs_fsetinfo	libc	fd-based set-info via fileops setinfo	medium	fileops+0x24
+d216c	cyg_fs_fgetinfo	libc	fd-based get-info via fileops getinfo	medium	fileops+0x20
+d21d8	fpathconf	libc	POSIX fpathconf via fileops getinfo key 1	medium	fileops+0x20 key 1
+d224c	fstat	libc	POSIX fstat via fileops fstat	high	fileops+0x1c
+d22b0	fdatasync	libc	POSIX fdatasync via fileops fsync (data mode)	medium	fileops+0x14
+d2310	fsync	libc	POSIX fsync via fileops fsync	medium	fileops+0x14
+d2370	lseek	libc	POSIX lseek via fileops lseek	high	fileops+8
+d23d8	read	libc	POSIX read via fileops read using a single-entry uio	high	fileops+0
+d2474	dup	libc	POSIX dup: duplicates an fd onto the lowest free slot	medium	fd alloc + assign
+d24fc	ioctl	libc	POSIX ioctl via fileops ioctl	high	fileops+0xc
+d2568	close	libc	POSIX close: frees the file descriptor	high	calls cyg_fd_free
+d25ac	isatty	libc	POSIX isatty via fstat/getinfo on the descriptor	medium	checks file type
+d2620	writev	libc	POSIX writev via fileops write with a uio vector	high	fileops+4
+d26f4	readv	libc	POSIX readv via fileops read with a uio vector	high	fileops+0
+d27c8	write	libc	POSIX write via fileops write using a single-entry uio	high	fileops+4
+d2864	select_static_init	libc	Static initialiser of the select module (mutex and condition variable)	medium	eCos select.cxx
+d28b8	select_global_ctor_stub	libc	Global constructor stub jumping to the select static initialiser	medium	6 insns
+d28cc	select_condvar_dtor	libc	Static destructor of the select condition variable	medium	select.cxx
+d28e0	cyg_selwakeup	libc	Wakes threads blocked in select on a selinfo record	medium	condvar broadcast
+d2950	cyg_selrecord	libc	Records the current select wait on a selinfo record	low	select.cxx structure
+d299c	select_timespec_to_ticks	libc	Converts a select/pselect timeout to kernel clock ticks	low	uses clock converter
+d2b08	select	libc	POSIX select using timeval timeout (microseconds to ns)	medium	constant 0x10624dd3 (/1000); calls fileops select
+d2f28	pselect	libc	POSIX pselect using timespec timeout and signal mask	medium	select.cxx; fileops+0x10
+d3300	cyg_crc32_accumulate	libc	Accumulates a standard CRC-32 over a buffer from a previous value	high	table 0xfb570 (0xedb88320); caller upd_crc_check 0x9e400
+d3340	cyg_ether_crc32_accumulate	libc	Accumulates an Ethernet-style (inverted) CRC-32	medium	same table 0xfb570
+d3390	cyg_crc32	libc	Computes a CRC-32 over a buffer; merged tail 0xd33e0 is cyg_ether_crc32	high	callers ccddata sync, ccd_eeprom_write, fis_write_image 0xb8d30
+d3430	memchr	libc	Finds the first occurrence of a byte in a memory block	high	word-at-a-time scan
+d3520	memmove	libc	Copies overlapping memory regions	high	direction test then copy
+d3580	strchr	libc	Finds the first occurrence of a character in a string	high	libc pattern
+d3648	strdup	libc	Duplicates a string into malloc'd memory	high	strlen+malloc 0xc5540+memcpy
+d3694	cyg_counter_dtor	rtos	Destructor of a kernel Cyg_Counter	medium	clock.cxx
+d36d8	cyg_counter_rem_alarm	rtos	Removes an alarm from its counter's alarm list; merged Cyg_Clock ctor copy at 0xd373c	medium	list unlink under scheduler lock
+d376c	cyg_counter_dtor_copy	rtos	Second copy of the Cyg_Counter destructor	medium	GCC D1/D2 duplicate
+d37b0	cyg_clock_get_clock_to_other_converter	rtos	Computes the ratio converter from clock ticks to another resolution	medium	prime table 0xfb990
+d3d80	cyg_alarm_synchronize	rtos	Re-aligns a periodic alarm's next trigger to the counter	low	clock.cxx structure
+d3e14	cyg_counter_ctor	rtos	Constructs a kernel counter with a given increment	medium	clock.cxx
+d3e30	cyg_counter_dtor_b	rtos	Kernel counter destructor variant	medium	clock.cxx
+d3e74	cyg_alarm_ctor	rtos	Constructs a kernel alarm bound to a counter and callback	medium	clock.cxx
+d3ea8	rtc_static_dtor	rtos	Static destructor of the real-time-clock object: detaches its interrupt	medium	calls interrupt detach 0xc2588
+d3f00	rtc_isr	rtos	System tick ISR: reloads the core timer (TSCALE 99, TPERIOD 0xbb80), kicks the watchdog and acknowledges vector 6	high	MMR 0xffe03004/0xffe03008, WDOG_STAT 0xffc00208
+d3f4c	rtc_ctor_d3f4c	rtos	Constructs the system RTC: attaches vector 6 ISR/DSR, starts the core timer and arms the hardware watchdog (WDOG_CNT 0x780000)	high	WDOG_CNT 0xffc00204, WDOG_CTL 0xffc00200
+d4020	cyg_alarm_ctor_copy	rtos	Second copy of the Cyg_Alarm constructor	medium	GCC C1/C2 duplicate
+d4074	cyg_clock_ctor	rtos	Constructs a Cyg_Clock with its resolution	medium	clock.cxx
+d40a4	rtc_ctor_copy	rtos	Second copy of the system RTC constructor	medium	same MMR writes as 0xd3f4c
+d4178	cyg_clock_dtor	rtos	Destructor of a Cyg_Clock	medium	clock.cxx
+d41bc	cyg_counter_add_alarm	rtos	Inserts an alarm into its counter's alarm list	medium	list insert under scheduler lock
+d42c0	cyg_alarm_get_times_d42c0	rtos	Returns an alarm's trigger time and interval	medium	clock.cxx
+d4314	cyg_alarm_disable_d4314	rtos	Disables an alarm and removes it from its counter	medium	calls rem_alarm
+d4394	cyg_alarm_dtor	rtos	Destructor of a kernel alarm (disables it)	medium	clock.cxx
+d4424	cyg_alarm_dtor_copy	rtos	Second alarm destructor copy; also holds the clock static initialiser at 0xd44b4	medium	GCC duplicate
+d45b0	clock_global_ctor_stub	rtos	Global constructor stub jumping to the clock static initialiser	medium	6 insns
+d45c4	cyg_alarm_enable_d45c4	rtos	Enables an alarm and adds it to its counter	medium	calls add_alarm
+d4770	cyg_alarm_initialize_d4770	rtos	Sets an alarm's trigger and interval and enables it	medium	clock.cxx
+d48e8	cyg_counter_tick_d48e8	rtos	Advances a counter and fires due alarms	medium	alarm list walk with callbacks
+d4ae0	rtc_dsr	rtos	System clock DSR: ticks the real-time clock counter	medium	registered DSR of vector 6
+d52ac	cyg_clock_get_other_to_clock_converter	rtos	Computes the ratio converter from another resolution to clock ticks	medium	called by select
+d58dc	dlmalloc_pool_ctor	rtos	Constructs the dlmalloc memory pool over a heap region	medium	caller 0xc5920 (heap init)
+d5944	dlmalloc_try_alloc	rtos	dlmalloc allocation of a block from the pool	medium	bin search and split
+d5d0c	dlmalloc_free	rtos	dlmalloc free of a block, coalescing neighbours	medium	bin insertion
+d5ef8	dlmalloc_get_status	rtos	Reports dlmalloc pool statistics	medium	walks bins
+d5f84	dlmalloc_resize_alloc	rtos	dlmalloc in-place resize of an allocated block	medium	used by realloc 0xc568c
+d6468	cyg_stdiostream_flush_output_unlocked	libc	Flushes a stdio stream's output buffer to its device	medium	eCos stdio stream.cxx
+d64e0	cyg_stdiostream_ctor_buffer	libc	Constructs a stdio stream backed by a memory buffer	medium	used by vsnprintf/vsscanf
+d65d0	cyg_stdiostream_ctor_buffer_copy	libc	Second copy of the buffer stdio stream constructor	medium	GCC duplicate
+d66c0	cyg_stdiostream_ctor_fd	libc	Constructs a stdio stream on a device/file descriptor	medium	stream.cxx
+d67d8	cyg_stdiostream_ctor_fd_copy	libc	Second copy of the fd stdio stream constructor	medium	GCC duplicate
+d68f0	cyg_stdiostream_refill_read_buffer	libc	Refills a stdio stream's read buffer from its device	medium	stream.cxx
+d6a80	cyg_stdiostream_write	libc	Writes bytes into a stdio stream, flushing as needed	medium	caller vfnprintf 0xc6b24
+d6c94	cyg_stdiostream_read_byte	libc	Reads one byte from a stdio stream	medium	used by scanf
+d6d84	cyg_stdiostream_peek_byte	libc	Peeks the next byte of a stdio stream	medium	used by scanf
+d6eb0	cyg_stdiostream_read	libc	Reads a block of bytes from a stdio stream	medium	stream.cxx
+d704c	cyg_stdiostream_set_buffer	libc	Sets a stdio stream's buffer (setvbuf back end)	medium	stream.cxx
+d70b8	ungetc	libc	Pushes a byte back onto a stdio stream	medium	stdio
+d7128	fread	libc	Reads items from a stdio stream	medium	calls stream read
+d71f4	cyg_libc_stdio_flush_all_but	libc	Flushes all open stdio streams except one	medium	stdio stream table walk
+d72b8	fflush	libc	Flushes a stdio stream (or all streams); merged static init at 0xd73a8	low	stdio
+d73e4	stdio_global_ctor_stub	libc	Global constructor stub (priority 0xcb20) that jumps to the stdio static initialiser at 0xd73a8	medium	6 insns; jump 0xd73a8
+d73f8	stdio_mutex_static_dtor	libc	Static destructor of the stdio stream mutex at 0x2bc60c; merged tail 0xd740c is an empty thread virtual slot 4	medium	jumps to Cyg_Mutex dtor 0xc4c8c
+d7410	msgthread_vm4_nop_shared	rtos	virtual method slot 4 of msgthread (vtable 0xfba10): empty body; shared by several vtables	medium	vtable slot 4; RTS;
+d7420	msgthread_vm6_nop_shared	rtos	virtual method slot 6 of msgthread (vtable 0xfba10): empty body; shared by several vtables	medium	vtable slot 6; RTS;
+d7430	msgthread_vm7_nop_shared	rtos	virtual method slot 7 of msgthread (vtable 0xfba10): empty body; shared by several vtables	medium	vtable slot 7; RTS;
+d7440	msgthread_vm9_nop_shared	rtos	virtual method slot 9 of msgthread (vtable 0xfba10): empty body; shared by several vtables	medium	vtable slot 9; RTS; ; P2 = R0; ; R0 = 0x0 (X); ; [P2 + 0x30] = R1; ; RTS;
+d745e	cls_fbae8_vm3_retm3_shared	misc	virtual method slot 3 of cls_fbae8 (vtable 0xfbae8): returns -0x3; shared by several vtables	medium	vtable slot 3; R0 = -0x3 (X); ; RTS;
+d746e	cls_fbae8_vm5_retm3	misc	virtual method slot 5 of cls_fbae8 (vtable 0xfbae8): returns -0x3	medium	vtable slot 5; R0 = -0x3 (X); ; RTS;
+d747e	uiwidget_vm11_ret0_shared	ui-core	virtual method slot 11 of uiwidget (vtable 0xfd230): returns 0x0; shared by several vtables	medium	vtable slot 11; R0 = 0x0 (X); ; RTS;
+d748e	uiwidget_vm12_ret0_shared	ui-core	virtual method slot 12 of uiwidget (vtable 0xfd230): returns 0x0; shared by several vtables	medium	vtable slot 12; R0 = 0x0 (X); ; RTS;
+d749e	pbzoom_vm4_ret0_shared	ui-playback	virtual method slot 4 of pbzoom (vtable 0xfec8c): returns 0x0; shared by several vtables	medium	vtable slot 4; R0 = 0x0 (X); ; RTS;
+d74ae	pbzoom_vm5_ret0_shared	ui-playback	virtual method slot 5 of pbzoom (vtable 0xfec8c): returns 0x0; shared by several vtables	medium	vtable slot 5; R0 = 0x0 (X); ; RTS;
+d74be	pbzoom_vm6_ret0_shared	ui-playback	virtual method slot 6 of pbzoom (vtable 0xfec8c): returns 0x0; shared by several vtables	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+d74ce	pbzoom_vm7_ret0_shared	ui-playback	virtual method slot 7 of pbzoom (vtable 0xfec8c): returns 0x0; shared by several vtables	medium	vtable slot 7; R0 = 0x0 (X); ; RTS;
+d74de	pbzoom_vm8_ret0_shared	ui-playback	virtual method slot 8 of pbzoom (vtable 0xfec8c): returns 0x0; shared by several vtables	medium	vtable slot 8; R0 = 0x0 (X); ; RTS;
+d74ee	pbzoom_vm13_ret_arg_shared	ui-playback	virtual method slot 13 of pbzoom (vtable 0xfec8c): returns its argument; shared by several vtables	medium	vtable slot 13; R0 = R1; ; RTS; ; P2 = R1; ; P1 = R2; ; R0 = 0x2 (X); ; [P2]
+d7516	tiffrd_vm3_ret0	image-file	virtual method slot 3 of tiffrd (vtable 0xfbde0): returns 0x0	medium	vtable slot 3; R0 = 0x0 (X); ; RTS;
+d7526	tiffrd_vm4_ret0	image-file	virtual method slot 4 of tiffrd (vtable 0xfbde0): returns 0x0	medium	vtable slot 4; R0 = 0x0 (X); ; RTS;
+d7536	tiffrd_vm5_ret0	image-file	virtual method slot 5 of tiffrd (vtable 0xfbde0): returns 0x0	medium	vtable slot 5; R0 = 0x0 (X); ; RTS; ; P1 = R0; ; P2 = [P1]; ; P2 = [P2 + 0x
+d7556	imgprop_base_vm4_ret1_shared	image-file	virtual method slot 4 of imgprop_base (vtable 0xfbe00): returns 0x1; shared by several vtables	medium	vtable slot 4; R0 = 0x1 (X); ; RTS;
+d7566	imgprop_base_vm6_retm3	image-file	virtual method slot 6 of imgprop_base (vtable 0xfbe00): returns -0x3	medium	vtable slot 6; R0 = -0x3 (X); ; RTS;
+d7576	imgprop_base_vm7_retm3_shared	image-file	virtual method slot 7 of imgprop_base (vtable 0xfbe00): returns -0x3; shared by several vtables	medium	vtable slot 7; R0 = -0x3 (X); ; RTS; ; P1 = R0; ; P2 = [P1]; ; P2 = [P2 + 0
+d7596	jpegcodec_base_vm5_ret0_shared	image-file	virtual method slot 5 of jpegcodec_base (vtable 0xfbd54): returns 0x0; shared by several vtables	medium	vtable slot 5; R0 = 0x0 (X); ; RTS;
+d75a6	jpegcodec_base_vm6_ret0_shared	image-file	virtual method slot 6 of jpegcodec_base (vtable 0xfbd54): returns 0x0; shared by several vtables	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+d75b8	jpegcodec_base_vm7_nop_shared	image-file	virtual method slot 7 of jpegcodec_base (vtable 0xfbd54): empty body; shared by several vtables	medium	vtable slot 7; RTS;
+d75c6	jpegcodec_base_vm13_ret0	image-file	virtual method slot 13 of jpegcodec_base (vtable 0xfbd54): returns 0x0	medium	vtable slot 13; R0 = 0x0 (X); ; RTS;
+d75d6	jpegcodec_base_vm14_ret0	image-file	virtual method slot 14 of jpegcodec_base (vtable 0xfbd54): returns 0x0	medium	vtable slot 14; R0 = 0x0 (X); ; RTS;
+d75e6	jpegcodec_base_vm15_ret0	image-file	virtual method slot 15 of jpegcodec_base (vtable 0xfbd54): returns 0x0; inventory entry also holds further merged inline methods	medium	vtable slot 15; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R1 = 0x0 (X); ; R0 = -0x1 
+d76e0	devthread_b_vm3_nop_shared	rtos	Empty virtual slot 3 shared by the devthread classes, followed by merged inline destructors of 13 abstract base classes (0xfbc6c, 0xfbcbc, 0xfb9f8, 0xfbeb0 and others)	medium	vtable slot 3; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xbc6c; {fbc6c} ; [P2
+d7940	fisfs_obj_delete_image	flash	fisfs object virtual slot 3: tail-calls fis_delete_image to remove a named FIS flash image	medium	vtable 0xfb9f8 slot 3; jump 0xb9234
+d7950	fisfs_obj_write_image	flash	fisfs object virtual slot 2: tail-calls fis_write_image to create or replace a named FIS flash image	medium	vtable 0xfb9f8 slot 2; jump 0xb8d30
+d797c	msgthread_deleting_dtor_d797c	rtos	deleting destructor (operator delete is an empty stub) of the msgthread class (vtable 0xfba10); runs base/member destructors 0x80a00	high	vtable slot 1
+d79bc	thread_small_start	rtos	Starts a small thread object: cyg_thread_create with entry 0x808b8 and stack at this+0xb0, then resumes it	medium	vtable 0xfbbcc slot 5; calls 0xbfdd8
+d7a18	brm_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the brm class (vtable 0xfbb84); runs base/member destructors 0x90acc	high	vtable slot 1
+d7a58	acqsh_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the acqsh class (vtable 0xfbbec); runs base/member destructors 0x90acc	high	vtable slot 1
+d7a98	dualoutpcorr_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the dualoutpcorr class (vtable 0xfbc10); runs base/member destructors 0x90acc	high	vtable slot 1
+d7ad8	timer_callback_dtor	rtos	complete-object destructor of the timer_callback class (vtable 0xfe734); runs base/member destructors 0x81b14	high	vtable slot 0
+d7af4	thread_small_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the thread_small class (vtable 0xfbbcc); runs base/member destructors 0x809a8	high	vtable slot 1
+d7b34	jpegcodec_base_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpegcodec_base class (vtable 0xfbd54); runs base/member destructors 0x843fc	high	vtable slot 1
+d7b74	msgthread_start	rtos	Creates and starts a message thread (stack at this+0x1f8) and registers it via 0x838b0; merged tails are small inline destructors	medium	vtable 0xfba10 slot 5 (shared); calls 0xbfdd8, 0x838b0
+d7cc8	uiw_fd1e8_dtor	ui-screens	complete-object destructor of the uiw_fd1e8 class (vtable 0xfd1e8)	high	vtable slot 0
+d7ce0	spinner_dtor	ui-core	complete-object destructor of the spinner class (vtable 0xfcff0)	high	vtable slot 0
+d7d14	uiw_fcfa8_dtor	ui-screens	complete-object destructor of the uiw_fcfa8 class (vtable 0xfcfa8)	high	vtable slot 0
+d7d64	ccdcal_dualout_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the ccdcal_dualout class (vtable 0xfbc34); runs base/member destructors 0x80604	medium	vtable slot 1
+d7da4	ccdcal_dualout_dtor	sensor	complete-object destructor of the ccdcal_dualout class (vtable 0xfbc34); runs base/member destructors 0x80604; inventory entry also holds further merged inline methods	high	vtable slot 0
+d7ee0	imgstore_dtor	ui-playback	complete-object destructor of the imgstore class (vtable 0xfd2fc); runs base/member destructors 0xbfa48	high	vtable slot 0
+d8030	bfcmd_deleting_dtor	bf561-comm	deleting destructor (operator delete is an empty stub) of the bfcmd class (vtable 0xfbc48); runs base/member destructors 0x90acc; inventory entry also holds further merged inline methods	high	vtable slot 1
+d80c0	gallery_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the gallery class (vtable 0xfbce8); inventory entry also holds further merged inline methods	medium	vtable slot 1
+d815c	devthread_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the devthread class (vtable 0xfba94); runs base/member destructors 0x90acc, 0x80a00	medium	vtable slot 1
+d81ac	devthread_dtor	rtos	complete-object destructor of the devthread class (vtable 0xfba94); runs base/member destructors 0x90acc, 0x80a00	high	vtable slot 0
+d81f8	devthread_b_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the devthread_b class (vtable 0xfba40); runs base/member destructors 0x90acc, 0x80a00	medium	vtable slot 1
+d8238	cardstate_deleting_dtor	drv-sd	deleting destructor (operator delete is an empty stub) of the cardstate class (vtable 0xfbba8)	medium	vtable slot 1
+d82e0	gallery_dtor	ui-playback	complete-object destructor of the gallery class (vtable 0xfbce8); inventory entry also holds further merged inline methods	high	vtable slot 0
+d8374	devthread_b_dtor	rtos	complete-object destructor of the devthread_b class (vtable 0xfba40); runs base/member destructors 0x90acc, 0x80a00	high	vtable slot 0
+d83b0	cardstate_dtor	drv-sd	complete-object destructor of the cardstate class (vtable 0xfbba8)	high	vtable slot 0
+d8454	acq_dtor	capture	complete-object destructor of the acq class (vtable 0xfbefc)	high	vtable slot 0
+d8810	uiw_fce28_dtor	ui-screens	complete-object destructor of the uiw_fce28 class (vtable 0xfce28)	high	vtable slot 0
+d8838	uiwidget_members_reset_inline	ui-core	Inline destructor body that resets the vtable of six embedded uiwidget members (0xfd230); used by the uiroot destructors	medium	callers 0xd8868, 0xdb654; stores 0xfd230
+d8868	uiroot_dtor	ui-core	complete-object destructor of the uiroot class (vtable 0xfca18); runs base/member destructors 0x81b14; inventory entry also holds further merged inline methods	high	vtable slot 0
+d8f92	acq_vm19_ret0_shared	capture	virtual method slot 19 of acq (vtable 0xfbefc): returns 0x0; shared by several vtables	medium	vtable slot 19; R0 = 0x0 (X); ; RTS; ; P1 = R0; ; P2 = 0x43bc (X); ; P2 = P1
+d8fc0	acq_vm20	capture	virtual method slot 20 of acq (vtable 0xfbefc): small inline body	medium	vtable slot 20; R1 = 0x0 (X); ; R2 = 0x0 (X); ; JUMP.L 0x0x360bc;
+d8fd0	acq_vm15	capture	virtual method slot 15 of acq (vtable 0xfbefc): small inline body	medium	vtable slot 15; R2 = 0x1 (X); ; JUMP.L 0x0x360bc;
+d8fe0	acq_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the acq class (vtable 0xfbefc); inventory entry also holds further merged inline methods	medium	vtable slot 1
+d93b6	dcfmgr_vm8_ret1_shared	fs	virtual method slot 8 of dcfmgr (vtable 0xfbf58): returns 0x1; shared by several vtables	medium	vtable slot 8; R0 = 0x1 (X); ; RTS;
+d93c6	dcfmgr_vm15_retm16002_shared	fs	virtual method slot 15 of dcfmgr (vtable 0xfbf58): returns -0x3e82; shared by several vtables	medium	vtable slot 15; R0 = -0x3e82 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0
+d9422	acqrec_vm5_ret0_shared	capture	virtual method slot 5 of acqrec (vtable 0xfbfa0): returns 0x0; shared by several vtables	medium	vtable slot 5; R0 = 0x0 (X); ; RTS;
+d9432	acqrec_vm6_ret0_shared	capture	virtual method slot 6 of acqrec (vtable 0xfbfa0): returns 0x0; shared by several vtables	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+d9442	acqrec_vm9_ret0_shared	capture	virtual method slot 9 of acqrec (vtable 0xfbfa0): returns 0x0; shared by several vtables	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+d9452	acqrec_vm10_ret0_shared	capture	virtual method slot 10 of acqrec (vtable 0xfbfa0): returns 0x0; shared by several vtables	medium	vtable slot 10; R0 = 0x0 (X); ; RTS;
+d9462	acqrec_vm11_ret0_shared	capture	virtual method slot 11 of acqrec (vtable 0xfbfa0): returns 0x0; shared by several vtables	medium	vtable slot 11; R0 = 0x0 (X); ; RTS;
+d9470	acqrec_vm7	capture	virtual method slot 7 of acqrec (vtable 0xfbfa0): small inline body	medium	vtable slot 7; R0 = 0xb71b (Z); ; R0 <<= 0x9; ; RTS;
+d9482	acqrec_vm8_ret5270	capture	virtual method slot 8 of acqrec (vtable 0xfbfa0): returns 0x1496; inventory entry also holds further merged inline methods	medium	vtable slot 8; R0 = 0x1496 (X); ; RTS; ; P1 = R0; ; [--SP] = (R7:7); ; LINK
+d9542	imgw_vm2_ret1	image-file	virtual method slot 2 of imgw (vtable 0xfbff8): returns 0x1	medium	vtable slot 2; R0 = 0x1 (X); ; RTS;
+d9552	imgw_vm3_ret0_shared	image-file	virtual method slot 3 of imgw (vtable 0xfbff8): returns 0x0; shared by several vtables	medium	vtable slot 3; R0 = 0x0 (X); ; RTS;
+d9562	imgw_vm7_ret0_shared	image-file	virtual method slot 7 of imgw (vtable 0xfbff8): returns 0x0; shared by several vtables	medium	vtable slot 7; R0 = 0x0 (X); ; RTS;
+d9572	imgw_vm8_retm3	image-file	virtual method slot 8 of imgw (vtable 0xfbff8): returns -0x3	medium	vtable slot 8; R0 = -0x3 (X); ; RTS;
+d9582	imgw_vm9_ret0_shared	image-file	virtual method slot 9 of imgw (vtable 0xfbff8): returns 0x0; shared by several vtables	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+d9592	imgw_vm10_retm3_shared	image-file	virtual method slot 10 of imgw (vtable 0xfbff8): returns -0x3; shared by several vtables	medium	vtable slot 10; R0 = -0x3 (X); ; RTS;
+d95a2	imgw_vm11_retm3_shared	image-file	virtual method slot 11 of imgw (vtable 0xfbff8): returns -0x3; shared by several vtables	medium	vtable slot 11; R0 = -0x3 (X); ; RTS;
+d95b2	imgw_vm12_ret0_shared	image-file	virtual method slot 12 of imgw (vtable 0xfbff8): returns 0x0; shared by several vtables	medium	vtable slot 12; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xbff
+d95f6	imgw_stream_vm3_ret0	image-file	virtual method slot 3 of imgw_stream (vtable 0xfc0bc): returns 0x0	medium	vtable slot 3; R0 = 0x0 (X); ; RTS;
+d9606	imgw_stream_vm4_ret0	image-file	virtual method slot 4 of imgw_stream (vtable 0xfc0bc): returns 0x0	medium	vtable slot 4; R0 = 0x0 (X); ; RTS;
+d9616	imgw_stream_vm5_ret0	image-file	virtual method slot 5 of imgw_stream (vtable 0xfc0bc): returns 0x0	medium	vtable slot 5; R0 = 0x0 (X); ; RTS;
+d9626	tiff_writer_vm7_ret0_shared	image-file	virtual method slot 7 of tiff_writer (vtable 0xfc0dc): returns 0x0; shared by several vtables	medium	vtable slot 7; R0 = 0x0 (X); ; RTS;
+d9636	tiff_writer_vm8_ret0_shared	image-file	virtual method slot 8 of tiff_writer (vtable 0xfc0dc): returns 0x0; shared by several vtables	medium	vtable slot 8; R0 = 0x0 (X); ; RTS;
+d9646	tiff_writer_vm9_ret0_shared	image-file	virtual method slot 9 of tiff_writer (vtable 0xfc0dc): returns 0x0; shared by several vtables	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+d9656	tiff_writer_vm2_ret0_shared	image-file	virtual method slot 2 of tiff_writer (vtable 0xfc0dc): returns 0x0; shared by several vtables	medium	vtable slot 2; R0 = 0x0 (X); ; RTS;
+d9666	imgw_dng_c_vm12_ret0_shared	image-file	virtual method slot 12 of imgw_dng_c (vtable 0xfc080): returns 0x0; shared by several vtables	medium	vtable slot 12; R0 = 0x0 (X); ; RTS;
+d9676	imgw_dng_c_vm2_ret0_shared	image-file	virtual method slot 2 of imgw_dng_c (vtable 0xfc080): returns 0x0; shared by several vtables	medium	vtable slot 2; R0 = 0x0 (X); ; RTS;
+d9686	imgw_dng_vm2_ret1	image-file	virtual method slot 2 of imgw_dng (vtable 0xfc034): returns 0x1	medium	vtable slot 2; R0 = 0x1 (X); ; RTS;
+d9696	imgw_dng_vm3_ret1	image-file	virtual method slot 3 of imgw_dng (vtable 0xfc034): returns 0x1	medium	vtable slot 3; R0 = 0x1 (X); ; RTS;
+d96a4	imgw_stream_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_stream class (vtable 0xfc0bc); runs base/member destructors 0x8c238	high	vtable slot 1
+d96e4	imgw_dng_c_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_dng_c class (vtable 0xfc080); runs base/member destructors 0x8c238; inventory entry also holds further merged inline methods	medium	vtable slot 1
+d97c4	tiff_writer_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the tiff_writer class (vtable 0xfc0dc); runs base/member destructors 0x8c238	high	vtable slot 1
+d9804	imgw_dng_b_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_dng_b class (vtable 0xfc070)	medium	vtable slot 1
+d9864	imgw_dng_c_dtor	image-file	complete-object destructor of the imgw_dng_c class (vtable 0xfc080); runs base/member destructors 0x8c238	high	vtable slot 0
+d98a4	imgw_dng_b_dtor	image-file	complete-object destructor of the imgw_dng_b class (vtable 0xfc070)	high	vtable slot 0
+d9900	imgw_dng_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_dng class (vtable 0xfc034)	medium	vtable slot 1
+d9974	imgw_dng_dtor	image-file	complete-object destructor of the imgw_dng class (vtable 0xfc034)	high	vtable slot 0
+d99e6	jpegcodec_l1_vm8_ret0_shared	image-file	virtual method slot 8 of jpegcodec_l1 (vtable 0xfc184): returns 0x0; shared by several vtables	medium	vtable slot 8; R0 = 0x0 (X); ; RTS;
+d99f6	jpegcodec_l1_vm9_ret0_shared	image-file	virtual method slot 9 of jpegcodec_l1 (vtable 0xfc184): returns 0x0; shared by several vtables	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+d9a06	jpegcodec_l1_vm16_ret0_shared	image-file	virtual method slot 16 of jpegcodec_l1 (vtable 0xfc184): returns 0x0; shared by several vtables	medium	vtable slot 16; R0 = 0x0 (X); ; RTS;
+d9a16	jpegcodec_l1_vm17_ret0_shared	image-file	virtual method slot 17 of jpegcodec_l1 (vtable 0xfc184): returns 0x0; shared by several vtables	medium	vtable slot 17; R0 = 0x0 (X); ; RTS;
+d9a28	jpegcodec_l1_vm18_nop_shared	image-file	virtual method slot 18 of jpegcodec_l1 (vtable 0xfc184): empty body; shared by several vtables	medium	vtable slot 18; RTS;
+d9a36	imgw_jpeg_vm2_ret1	image-file	virtual method slot 2 of imgw_jpeg (vtable 0xfc148): returns 0x1	medium	vtable slot 2; R0 = 0x1 (X); ; RTS;
+d9a46	imgw_jpeg_vm6_ret0	image-file	virtual method slot 6 of imgw_jpeg (vtable 0xfc148): returns 0x0	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+d9a56	imgw_jpeg_vm7_ret2	image-file	virtual method slot 7 of imgw_jpeg (vtable 0xfc148): returns 0x2	medium	vtable slot 7; R0 = 0x2 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xbff
+d9a7c	jpegcodec_l1_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpegcodec_l1 class (vtable 0xfc184); runs base/member destructors 0x843fc	high	vtable slot 1
+d9ada	imgw_raw_vm2_ret0	image-file	virtual method slot 2 of imgw_raw (vtable 0xfc1d8): returns 0x0	medium	vtable slot 2; R0 = 0x0 (X); ; RTS;
+d9aea	imgw_raw_vm3_ret1	image-file	virtual method slot 3 of imgw_raw (vtable 0xfc1d8): returns 0x1	medium	vtable slot 3; R0 = 0x1 (X); ; RTS; ; P2 = R0; ; R0 = [P2 + 0x19c]; ; RTS;
+d9b08	imgw_raw_c_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_raw_c class (vtable 0xfc224); runs base/member destructors 0x8c238	medium	vtable slot 1
+d9b4c	imgw_raw_c_dtor	image-file	complete-object destructor of the imgw_raw_c class (vtable 0xfc224); runs base/member destructors 0x8c238	high	vtable slot 0
+d9b8c	imgw_raw_b_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_raw_b class (vtable 0xfc214)	medium	vtable slot 1
+d9bec	imgw_raw_dtor	image-file	complete-object destructor of the imgw_raw class (vtable 0xfc1d8)	high	vtable slot 0
+d9c5c	imgw_raw_b_dtor	image-file	complete-object destructor of the imgw_raw_b class (vtable 0xfc214)	high	vtable slot 0
+d9cb8	imgw_raw_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the imgw_raw class (vtable 0xfc1d8)	medium	vtable slot 1
+d9d3c	fsf_dtor	capture	complete-object destructor of the fsf class (vtable 0xfc260)	high	vtable slot 0
+d9e7c	fsf_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the fsf class (vtable 0xfc260)	medium	vtable slot 1
+d9fc0	sdwrite_dtor	capture	complete-object destructor of the sdwrite class (vtable 0xfc2b4); runs base/member destructors 0x90acc, 0x80a00	high	vtable slot 0
+da00c	sdwrite_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the sdwrite class (vtable 0xfc2b4); runs base/member destructors 0x90acc, 0x80a00	medium	vtable slot 1
+da050	bf2x_vm4_nop_shared	bf561-comm	virtual method slot 4 of bf2x (vtable 0xfc308): empty body; shared by several vtables	medium	vtable slot 4; RTS;
+da05e	bf2x_vm11_ret1	bf561-comm	virtual method slot 11 of bf2x (vtable 0xfc308): returns 0x1	medium	vtable slot 11; R0 = 0x1 (X); ; RTS;
+da06e	bf2x_vm19_ret0_shared	bf561-comm	virtual method slot 19 of bf2x (vtable 0xfc308): returns 0x0; shared by several vtables	medium	vtable slot 19; R0 = 0x0 (X); ; RTS; ; R3.L = 0xbe08; {ffffbe08} ; R3.H = 0x
+da08c	bf2x_deleting_dtor	bf561-comm	deleting destructor (operator delete is an empty stub) of the bf2x class (vtable 0xfc308); runs base/member destructors 0xbfa48	medium	vtable slot 1
+da100	bf2x_dtor	bf561-comm	complete-object destructor of the bf2x class (vtable 0xfc308); runs base/member destructors 0xbfa48	high	vtable slot 0
+da16c	bf2sd_deleting_dtor	bf561-comm	deleting destructor (operator delete is an empty stub) of the bf2sd class (vtable 0xfc38c); inventory entry also holds further merged inline methods	medium	vtable slot 1
+da228	bf2sd_dtor	bf561-comm	complete-object destructor of the bf2sd class (vtable 0xfc38c); inventory entry also holds further merged inline methods	high	vtable slot 0
+da2d2	bf2usb_vm20_ret0	bf561-comm	virtual method slot 20 of bf2usb (vtable 0xfc410): returns 0x0	medium	vtable slot 20; R0 = 0x0 (X); ; RTS; ; R3.L = 0xbe08; {ffffbe08} ; R3.H = 0x
+da2f0	bf2usb_deleting_dtor	bf561-comm	deleting destructor (operator delete is an empty stub) of the bf2usb class (vtable 0xfc410); runs base/member destructors 0xbfa48	medium	vtable slot 1
+da364	bf2usb_dtor	bf561-comm	complete-object destructor of the bf2usb class (vtable 0xfc410); runs base/member destructors 0xbfa48	high	vtable slot 0
+da3c0	thumbproc_dtor	capture	complete-object destructor of the thumbproc class (vtable 0xfc494); runs base/member destructors 0xbfa48	high	vtable slot 0
+da40c	thumbproc_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the thumbproc class (vtable 0xfc494); runs base/member destructors 0xbfa48	medium	vtable slot 1
+da464	thumbload_vm11_nop	ui-playback	virtual method slot 11 of thumbload (vtable 0xfc4c4): empty body	medium	vtable slot 11; RTS;
+da470	thumbload_dtor	ui-playback	complete-object destructor of the thumbload class (vtable 0xfc4c4); runs base/member destructors 0xbfa48, 0x80a00	high	vtable slot 0
+da4a4	thumbload_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the thumbload class (vtable 0xfc4c4); runs base/member destructors 0xbfa48, 0x80a00	high	vtable slot 1
+da4f0	body_dtor	controller	complete-object destructor of the body class (vtable 0xfc500); runs base/member destructors 0xbfa48	high	vtable slot 0
+da570	body_deleting_dtor	controller	deleting destructor (operator delete is an empty stub) of the body class (vtable 0xfc500); runs base/member destructors 0xbfa48	medium	vtable slot 1
+da5f8	bodyif_dtor	controller	complete-object destructor of the bodyif class (vtable 0xfc56c)	high	vtable slot 0
+da65c	bodyif_deleting_dtor	controller	deleting destructor (operator delete is an empty stub) of the bodyif class (vtable 0xfc56c); inventory entry also holds further merged inline methods	medium	vtable slot 1
+da74c	uithread_deleting_dtor	ui-core	deleting destructor (operator delete is an empty stub) of the uithread class (vtable 0xfc608); runs base/member destructors 0x80604, 0xd8868	medium	vtable slot 1
+da7b0	uithread_dtor	ui-core	complete-object destructor of the uithread class (vtable 0xfc608); runs base/member destructors 0x80604, 0xd8868; inventory entry also holds further merged inline methods; the 739-insn entry also holds about 30 tiny merged accessors indexing 0xac-byte records at +0x488	high	vtable slot 0
+db028	uiw_fc850_deleting_dtor	ui-screens	deleting destructor (operator delete is an empty stub) of the uiw_fc850 class (vtable 0xfc850); runs base/member destructors 0x81b14	medium	vtable slot 1
+db080	bodydbg_page_deleting_dtor	ui-screens	deleting destructor (operator delete is an empty stub) of the bodydbg_page class (vtable 0xfc8e8); runs base/member destructors 0x81b14	medium	vtable slot 1
+db0d8	bodydbg_page_dtor	ui-screens	complete-object destructor of the bodydbg_page class (vtable 0xfc8e8); runs base/member destructors 0x81b14	high	vtable slot 0
+db12c	uiw_fc850_dtor	ui-screens	complete-object destructor of the uiw_fc850 class (vtable 0xfc850); runs base/member destructors 0x81b14; inventory entry also holds further merged inline methods	high	vtable slot 0
+db1e4	svcpage_deleting_dtor	ui-screens	deleting destructor (operator delete is an empty stub) of the svcpage class (vtable 0xfc720); runs base/member destructors 0x81b14	medium	vtable slot 1
+db23c	svcpage_dtor	ui-screens	complete-object destructor of the svcpage class (vtable 0xfc720); runs base/member destructors 0x81b14; inventory entry also holds further merged inline methods	high	vtable slot 0
+db420	prodtest_page_deleting_dtor	ui-screens	deleting destructor (operator delete is an empty stub) of the prodtest_page class (vtable 0xfc89c); runs base/member destructors 0x81b14	medium	vtable slot 1
+db490	prodtest_page_dtor	ui-screens	complete-object destructor of the prodtest_page class (vtable 0xfc89c); runs base/member destructors 0x81b14; inventory entry also holds further merged inline methods	high	vtable slot 0
+db54c	uiroot_vm5_get_apply	ui-core	uiroot virtual slot 5: calls its own slot 2 and passes the result to slot 4	medium	vtable 0xfca18 slot 5; vcalls +8, +0x10
+db570	uiroot_vm11	ui-core	virtual method slot 11 of uiroot (vtable 0xfca18): small inline body	medium	vtable slot 11; R2 = 0x1 (X); ; JUMP.L 0x0x484e0;
+db580	uiscr_pb_fcd3c_dtor	ui-playback	complete-object destructor of the uiscr_pb_fcd3c class (vtable 0xfcd3c)	high	vtable slot 0
+db654	uiroot_deleting_dtor	ui-core	deleting destructor (operator delete is an empty stub) of the uiroot class (vtable 0xfca18); runs base/member destructors 0x81b14; inventory entry also holds further merged inline methods	medium	vtable slot 1
+dbd94	uiw_fcc50_dtor	ui-screens	complete-object destructor of the uiw_fcc50 class (vtable 0xfcc50)	high	vtable slot 0
+dbdf4	uiw_fcc50_deleting_dtor	ui-screens	deleting destructor (operator delete is an empty stub) of the uiw_fcc50 class (vtable 0xfcc50)	medium	vtable slot 1
+dbe58	uiscr_pb_fcca4_dtor	ui-playback	complete-object destructor of the uiscr_pb_fcca4 class (vtable 0xfcca4); inventory entry also holds further merged inline methods	high	vtable slot 0
+dbfb0	uiscr_pb_fcd3c_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the uiscr_pb_fcd3c class (vtable 0xfcd3c); runs base/member destructors 0xdbe58; inventory entry also holds further merged inline methods	medium	vtable slot 1
+dc0a4	uiw_fcd88_deleting_dtor	ui-screens	deleting destructor (operator delete is an empty stub) of the uiw_fcd88 class (vtable 0xfcd88); inventory entry also holds further merged inline methods	medium	vtable slot 1
+dc23a	uimgr_vm2_ret0	ui-core	virtual method slot 2 of uimgr (vtable 0xfcf10): returns 0x0	medium	vtable slot 2; R0 = 0x0 (X); ; RTS;
+dc24a	uimgr_vm3_ret0	ui-core	virtual method slot 3 of uimgr (vtable 0xfcf10): returns 0x0	medium	vtable slot 3; R0 = 0x0 (X); ; RTS;
+dc25a	uimgr_vm4_ret0	ui-core	virtual method slot 4 of uimgr (vtable 0xfcf10): returns 0x0	medium	vtable slot 4; R0 = 0x0 (X); ; RTS;
+dc268	uimgr_vm5_get_apply	ui-core	Screen-manager virtual slot 5: calls its own slot 2 and passes the result to slot 4	medium	vtable 0xfcf10 slot 5; vcalls +8, +0x10
+dc28e	uimgr_vm9_ret0	ui-core	virtual method slot 9 of uimgr (vtable 0xfcf10): returns 0x0	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+dc29e	uimgr_vm10_ret0	ui-core	virtual method slot 10 of uimgr (vtable 0xfcf10): returns 0x0	medium	vtable slot 10; R0 = 0x0 (X); ; RTS;
+dc2ae	uimgr_vm17_retm3	ui-core	virtual method slot 17 of uimgr (vtable 0xfcf10): returns -0x3; inventory entry also holds further merged inline methods	medium	vtable slot 17; R0 = -0x3 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xcf
+dc624	render_dtor	ui-playback	complete-object destructor of the render class (vtable 0xfd278); runs base/member destructors 0xbfa48	high	vtable slot 0
+dc654	render_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the render class (vtable 0xfd278); runs base/member destructors 0xbfa48	high	vtable slot 1
+dc6a4	gallery_job_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the gallery_job class (vtable 0xfd2c0); runs base/member destructors 0x80a00	high	vtable slot 1
+dc6c8	imgstore_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the imgstore class (vtable 0xfd2fc); runs base/member destructors 0xbfa48; inventory entry also holds further merged inline methods	medium	vtable slot 1
+dc844	rawrender_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the rawrender class (vtable 0xfd374); runs base/member destructors 0xbfa48	high	vtable slot 1
+dc878	rawrender_dtor	ui-playback	complete-object destructor of the rawrender class (vtable 0xfd374); runs base/member destructors 0xbfa48	high	vtable slot 0
+dc8dc	unstored_render_dtor	ui-playback	complete-object destructor of the unstored_render class (vtable 0xfd404); runs base/member destructors 0xbfa48	high	vtable slot 0
+dc910	unstored_render_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the unstored_render class (vtable 0xfd404); runs base/member destructors 0xbfa48	high	vtable slot 1
+dc97c	blink_timer_deleting_dtor	ui-core	deleting destructor (operator delete is an empty stub) of the blink_timer class (vtable 0xfd4a0); runs base/member destructors 0x81b14	high	vtable slot 1
+dc9be	ptpsvc_obj11_fpga_vm8_ret3604_shared	usb-ptp	virtual method slot 8 of ptpsvc_obj11_fpga (vtable 0xfd4d0): returns 0xe14; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 8; R0 = 0xe14 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xe
+dcbbc	ptpsvc_obj56_vm6	usb-ptp	virtual method slot 6 of ptpsvc_obj56 (vtable 0xfd5e0): small inline body	medium	vtable slot 6; R0.H = 0x39; ; R0.L = 0xc8e0; {39c8e0} ; RTS;
+dcbd4	ptpsvc_obj56_vm7_nop	usb-ptp	virtual method slot 7 of ptpsvc_obj56 (vtable 0xfd5e0): empty body; inventory entry also holds further merged inline methods	medium	vtable slot 7; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xea64; {fea64} ; [P2
+dcd08	jpegsrc_dtor	ui-playback	complete-object destructor of the jpegsrc class (vtable 0xfd694); runs base/member destructors 0x843fc	high	vtable slot 0
+dcd70	jpegsrc_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the jpegsrc class (vtable 0xfd694); runs base/member destructors 0x843fc	medium	vtable slot 1
+dcdde	jpegenc_input_vm5_ret1	image-file	virtual method slot 5 of jpegenc_input (vtable 0xfd6c0): returns 0x1	medium	vtable slot 5; R0 = 0x1 (X); ; RTS;
+dcdf0	jpegenc_input_vm7_nop	image-file	virtual method slot 7 of jpegenc_input (vtable 0xfd6c0): empty body	medium	vtable slot 7; RTS;
+dcdfe	jpegenc_input_vm11_ret0	image-file	virtual method slot 11 of jpegenc_input (vtable 0xfd6c0): returns 0x0	medium	vtable slot 11; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0 = [P2 + 0xe0]; ; RTS;
+dce1c	jpegenc_input_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpegenc_input class (vtable 0xfd6c0); runs base/member destructors 0x843fc	high	vtable slot 1
+dce5e	jpegdec_vm3_ret0	image-file	virtual method slot 3 of jpegdec (vtable 0xfd714): returns 0x0	medium	vtable slot 3; R0 = 0x0 (X); ; RTS;
+dce6e	jpegdec_vm4_ret0	image-file	virtual method slot 4 of jpegdec (vtable 0xfd714): returns 0x0	medium	vtable slot 4; R0 = 0x0 (X); ; RTS;
+dce7e	jpegdec_vm11_ret0	image-file	JPEG decoder virtual method slot 11 (vtable 0xfd714): returns 0	medium	pointer 0xfd740
+dce8e	jpegdec_vm12_ret0	image-file	JPEG decoder virtual method slot 12 (vtable 0xfd714): returns 0	medium	pointer 0xfd744
+dceb8	jpegdec_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpegdec class (vtable 0xfd714); runs base/member destructors 0x843fc	high	vtable slot 1
+dcede	exif_ifd_reader_vm7_ret0_shared	image-file	virtual method slot 7 of exif_ifd_reader (vtable 0xfd788): returns 0x0; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 7; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xeb7
+dcfe0	exif_ifd_builder_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the exif_ifd_builder class (vtable 0xfd7e8); runs base/member destructors 0x8c238	medium	vtable slot 1
+dd024	exif_ifd_builder_dtor	image-file	complete-object destructor of the exif_ifd_builder class (vtable 0xfd7e8); runs base/member destructors 0x8c238	high	vtable slot 0
+dd064	jpeg_exif_writer_dtor	image-file	complete-object destructor of the jpeg_exif_writer class (vtable 0xfd7d4)	high	vtable slot 0
+dd0b8	jpeg_exif_writer_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpeg_exif_writer class (vtable 0xfd7d4); inventory entry also holds further merged inline methods	medium	vtable slot 1
+dd200	fileblockloader_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the fileblockloader class (vtable 0xfd87c); runs base/member destructors 0x80a00	high	vtable slot 1
+dd260	dng_writer_dtor	image-file	complete-object destructor of the dng_writer class (vtable 0xfd8e0); runs base/member destructors 0x8c238	high	vtable slot 0
+dd2a0	dng_writer_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the dng_writer class (vtable 0xfd8e0); runs base/member destructors 0x8c238	medium	vtable slot 1
+dd318	ad9972_dtor	sensor	complete-object destructor of the ad9972 class (vtable 0xfd93c); runs base/member destructors 0x92304, 0x90acc	high	vtable slot 0
+dd344	ad9972_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the ad9972 class (vtable 0xfd93c); runs base/member destructors 0x92304, 0x90acc	high	vtable slot 1
+dd376	gptimer_vm7_ret0_shared	drv-timer	virtual method slot 7 of gptimer (vtable 0xfed90): returns 0x0; shared by several vtables	medium	vtable slot 7; R0 = 0x0 (X); ; RTS; ; R3.L = 0xbdc8; {fbdc8} ; R3.H = 0xfff
+dd3ac	fpga_deleting_dtor	fpga	deleting destructor (operator delete is an empty stub) of the fpga class (vtable 0xfd964); inventory entry also holds further merged inline methods	medium	vtable slot 1
+dd468	fpga_dtor	fpga	complete-object destructor of the fpga class (vtable 0xfd964)	high	vtable slot 0
+dd518	beeper_deleting_dtor	beeper	deleting destructor (operator delete is an empty stub) of the beeper class (vtable 0xfd9fc); runs base/member destructors 0x90320, 0xbfa48	medium	vtable slot 1
+dd590	beeper_dtor	beeper	complete-object destructor of the beeper class (vtable 0xfd9fc); runs base/member destructors 0x90320, 0xbfa48; inventory entry also holds further merged inline methods	high	vtable slot 0
+dd618	bf561_irq_deleting_dtor	bf561-comm	deleting destructor (operator delete is an empty stub) of the bf561_irq class (vtable 0xfda50); runs base/member destructors 0x90acc	high	vtable slot 1
+dd680	sdswitch_deleting_dtor	drv-sd	deleting destructor (operator delete is an empty stub) of the sdswitch class (vtable 0xfda74); inventory entry also holds further merged inline methods	medium	vtable slot 1
+dd70c	sdswitch_dtor	drv-sd	complete-object destructor of the sdswitch class (vtable 0xfda74)	high	vtable slot 0
+dd776	gpiodev_vm9_ret0_shared	drv-gpio	virtual method slot 9 of gpiodev (vtable 0xfdaf8): returns 0x0; shared by several vtables	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+dd786	gpiodev_vm10_ret0_shared	drv-gpio	virtual method slot 10 of gpiodev (vtable 0xfdaf8): returns 0x0; shared by several vtables	medium	vtable slot 10; R0 = 0x0 (X); ; RTS;
+dd796	gpiodev_vm11_ret0	drv-gpio	virtual method slot 11 of gpiodev (vtable 0xfdaf8): returns 0x0	medium	vtable slot 11; R0 = 0x0 (X); ; RTS;
+dd7a6	gpiodev_vm12_ret0	drv-gpio	virtual method slot 12 of gpiodev (vtable 0xfdaf8): returns 0x0	medium	vtable slot 12; R0 = 0x0 (X); ; RTS;
+dd7b6	gpiodev_vm13_ret0	drv-gpio	virtual method slot 13 of gpiodev (vtable 0xfdaf8): returns 0x0	medium	vtable slot 13; R0 = 0x0 (X); ; RTS;
+dd7c6	gpiodev_vm14_ret0	drv-gpio	virtual method slot 14 of gpiodev (vtable 0xfdaf8): returns 0x0	medium	vtable slot 14; R0 = 0x0 (X); ; RTS;
+dd7d4	gpiodev_deleting_dtor	drv-gpio	deleting destructor (operator delete is an empty stub) of the gpiodev class (vtable 0xfdaf8); runs base/member destructors 0x90acc	high	vtable slot 1
+dd816	fpgapio_vm11_ret0	fpga	virtual method slot 11 of fpgapio (vtable 0xfdb3c): returns 0x0	medium	vtable slot 11; R0 = 0x0 (X); ; RTS;
+dd826	fpgapio_vm12_ret0	fpga	virtual method slot 12 of fpgapio (vtable 0xfdb3c): returns 0x0	medium	vtable slot 12; R0 = 0x0 (X); ; RTS; ; R0 += -0x40; ; JUMP.L 0x0x6a06c; ; R3
+dd854	fpgapio_deleting_dtor	fpga	deleting destructor (operator delete is an empty stub) of the fpgapio class (vtable 0xfdb3c); inventory entry also holds further merged inline methods	medium	vtable slot 1
+dd8d8	fpgapio_dtor	fpga	complete-object destructor of the fpgapio class (vtable 0xfdb3c)	high	vtable slot 0
+dd940	fb_deleting_dtor	drv-lcd	deleting destructor (operator delete is an empty stub) of the fb class (vtable 0xfdbcc); runs base/member destructors 0x90acc, 0xdd988	high	vtable slot 1
+dd988	keypad_dtor	controller	complete-object destructor of the keypad class (vtable 0xfdbf0); runs base/member destructors 0x80a00, 0x90acc, 0x6ab20	high	vtable slot 0
+dd9d0	keypad_deleting_dtor	controller	deleting destructor (operator delete is an empty stub) of the keypad class (vtable 0xfdbf0); runs base/member destructors 0x80a00, 0x90acc	high	vtable slot 1
+dda18	lcdcomm_deleting_dtor	drv-lcd	deleting destructor (operator delete is an empty stub) of the lcdcomm class (vtable 0xfdc58); runs base/member destructors 0x92304	medium	vtable slot 1
+dda78	lcdcomm_dtor	drv-lcd	complete-object destructor of the lcdcomm class (vtable 0xfdc58); runs base/member destructors 0x92304	high	vtable slot 0
+ddac8	orientation_deleting_dtor	controller	deleting destructor (operator delete is an empty stub) of the orientation class (vtable 0xfdcd0); runs base/member destructors 0x90acc	high	vtable slot 1
+ddb08	rtc_deleting_dtor	rtc	deleting destructor (operator delete is an empty stub) of the rtc class (vtable 0xfdcf4); runs base/member destructors 0x92320	high	vtable slot 1
+ddb68	bfif_deleting_dtor	bf561-comm	deleting destructor (operator delete is an empty stub) of the bfif class (vtable 0xfdd28); runs base/member destructors 0xbfa48	medium	vtable slot 1
+ddc30	bfif_dtor	bf561-comm	complete-object destructor of the bfif class (vtable 0xfdd28); runs base/member destructors 0xbfa48	high	vtable slot 0
+ddcf4	sdled_deleting_dtor	drv-sd	deleting destructor (operator delete is an empty stub) of the sdled class (vtable 0xfdd80); runs base/member destructors 0x90acc, 0x80a00	medium	vtable slot 1
+ddd44	sdled_dtor	drv-sd	complete-object destructor of the sdled class (vtable 0xfdd80); runs base/member destructors 0x90acc, 0x80a00	high	vtable slot 0
+ddd80	cls_6dcf0_deleting_dtor	misc	deleting destructor (operator delete is an empty stub) of the cls_6dcf0 class (vtable 0xfddd4); runs base/member destructors 0x92320	high	vtable slot 1
+ddde0	prom_vm7	factory-data	virtual method slot 7 of prom (vtable 0xfde10): small inline body	medium	vtable slot 7; JUMP.L 0x0x919e8;
+dddec	prom_deleting_dtor	factory-data	deleting destructor (operator delete is an empty stub) of the prom class (vtable 0xfde10); runs base/member destructors 0x92320	high	vtable slot 1
+dde60	ccdcal_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the ccdcal class (vtable 0xfde5c); runs base/member destructors 0x80604	medium	vtable slot 1
+ddea0	ccdcal_dtor	sensor	complete-object destructor of the ccdcal class (vtable 0xfde5c); runs base/member destructors 0x80604	high	vtable slot 0
+ddef4	ccddata_archive_deleting_dtor	factory-data	deleting destructor (operator delete is an empty stub) of the ccddata_archive class (vtable 0xfde70); runs base/member destructors 0x80604	high	vtable slot 1
+ddf34	misc_archive_deleting_dtor	factory-data	deleting destructor (operator delete is an empty stub) of the misc_archive class (vtable 0xfde94); runs base/member destructors 0x80604	high	vtable slot 1
+ddf58	powermgr_dtor	power	complete-object destructor of the powermgr class (vtable 0xfdeb8); runs base/member destructors 0x81b14	high	vtable slot 0
+ddfa4	powermgr_deleting_dtor	power	deleting destructor (operator delete is an empty stub) of the powermgr class (vtable 0xfdeb8); runs base/member destructors 0x81b14; inventory entry also holds further merged inline methods	medium	vtable slot 1
+de028	ccdproc_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the ccdproc class (vtable 0xfdf08); runs base/member destructors 0x90acc	medium	vtable slot 1
+de0b0	ccdproc_dtor	sensor	complete-object destructor of the ccdproc class (vtable 0xfdf08); runs base/member destructors 0x90acc	high	vtable slot 0
+de140	procload_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the procload class (vtable 0xfdf30); runs base/member destructors 0x90acc, 0x80a00	medium	vtable slot 1
+de190	procload_dtor	sensor	complete-object destructor of the procload class (vtable 0xfdf30); runs base/member destructors 0x90acc, 0x80a00	high	vtable slot 0
+de1dc	settingstoflash_deleting_dtor	settings	deleting destructor (operator delete is an empty stub) of the settingstoflash class (vtable 0xfdf84); runs base/member destructors 0x90acc, 0x80a00	medium	vtable slot 1
+de22c	settingstoflash_dtor	settings	complete-object destructor of the settingstoflash class (vtable 0xfdf84); runs base/member destructors 0x90acc, 0x80a00; inventory entry also holds further merged inline methods	high	vtable slot 0
+de318	execfile_deleting_dtor	debug-shell	deleting destructor (operator delete is an empty stub) of the execfile class (vtable 0xfdffc); runs base/member destructors 0x809a8	high	vtable slot 1
+de364	bfstat_monitor_show_status	debug-shell	Status-monitor virtual slot 3: prints BF561 pipeline status words and per-stage timing percentages (DO, BP, LoadL3L1, Blinker, IntG, Sharp, CM, SaveL1L3) and draws progress bars	medium	vtable 0xfe034 (built by shell_init_commands 0x7b532); strings 0xf740c, 0xf74c4; calls printf, gfx_draw_progress_bar
+de9a0	bfstat_monitor_deleting_dtor	debug-shell	deleting destructor (operator delete is an empty stub) of the bftiming_thread class (vtable 0xfe034); runs base/member destructors 0x80a00	high	vtable slot 1
+de9c6	usbctrl_vm14_ret0_shared	drv-usb	virtual method slot 14 of usbctrl (vtable 0xfe064): returns 0x0; shared by several vtables	medium	vtable slot 14; R0 = 0x0 (X); ; RTS;
+de9d6	usbthread_fe0ac_vm11_ret0	drv-usb	Virtual method slot 11 of a USB-side message-thread subclass (vtable 0xfe0ac): returns 0	low	pointer 0xfe0d8
+de9e6	usbthread_fe0ac_vm12_ret0	drv-usb	Virtual method slot 12 of the vtable 0xfe0ac thread class: returns 0	low	pointer 0xfe0dc
+de9f6	usbthread_fe0ac_vm13_retm1	drv-usb	Virtual method slot 13 of the vtable 0xfe0ac thread class: returns -1	low	pointer 0xfe0e0
+dea06	usb_function2_vm14_ret0_shared	drv-usb	virtual method slot 14 of usb_function2 (vtable 0xfe1d8): returns 0x0; shared by several vtables	medium	vtable slot 14; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xe13
+dea64	ptp_xport_b_deleting_dtor	usb-ptp	deleting destructor (operator delete is an empty stub) of the ptp_xport_b class (vtable 0xfe198); runs base/member destructors 0x81b14	high	vtable slot 1
+dea88	usbctrl_deleting_dtor	drv-usb	deleting destructor (operator delete is an empty stub) of the usbctrl class (vtable 0xfe064)	medium	vtable slot 1
+deb48	msgthread_fe154_deleting_dtor	usb-ptp	Deleting destructor of a trivial message-thread subclass (vtable 0xfe154): restores the msgthread vtable and runs base dtor 0x80a00	medium	pointer 0xfe158 (slot 1); stores 0xfba10
+deb88	usbctrl_dtor	drv-usb	complete-object destructor of the usbctrl class (vtable 0xfe064)	high	vtable slot 0
+dec44	usbthread_fe0ac_deleting_dtor	drv-usb	Deleting destructor of the vtable 0xfe0ac message-thread subclass; merged tail 0xdec68 is its complete-object destructor	medium	pointer 0xfe0b0 (slot 1); stores 0xfba10; calls 0x80a00
+dec84	ptp_responder_dtor	usb-ptp	complete-object destructor of the ptp_responder class (vtable 0xfe2ec)	high	vtable slot 0
+ded68	usb_ptp_dev_deleting_dtor	usb-ptp	deleting destructor (operator delete is an empty stub) of the usb_ptp_dev class (vtable 0xfe0f0); runs base/member destructors 0xdec84	medium	vtable slot 1
+dedc4	usb_ptp_dev_dtor	usb-ptp	complete-object destructor of the usb_ptp_dev class (vtable 0xfe0f0); runs base/member destructors 0xdec84	high	vtable slot 0
+dee18	usb_function_vm3	drv-usb	virtual method slot 3 of usb_function (vtable 0xfe1ac): small inline body	medium	vtable slot 3; R0.H = 0xe; ; R0.L = 0xa34c; {ea34c} ; RTS; ; P2 = R0; ; R0.
+dee60	usb_function2_deleting_dtor	drv-usb	deleting destructor (operator delete is an empty stub) of the usb_function2 class (vtable 0xfe1d8); runs base/member destructors 0x9bcdc, 0x80a00	high	vtable slot 1
+dee9c	usb_function2_dtor_dee9c	drv-usb	complete-object destructor of the usb_function2 class (vtable 0xfe1d8); runs base/member destructors 0x9bcdc, 0x80a00	high	vtable slot 0
+deed2	ptp_responder_iface_vm2_ret1_shared	usb-ptp	virtual method slot 2 of ptp_responder_iface (vtable 0xfe290): returns 0x1; shared by several vtables	medium	vtable slot 2; R0 = 0x1 (X); ; RTS;
+deee2	ptp_responder_iface_vm6_ret8197_shared	usb-ptp	virtual method slot 6 of ptp_responder_iface (vtable 0xfe290): returns 0x2005; shared by several vtables	medium	vtable slot 6; R0 = 0x2005 (X); ; RTS;
+deef2	ptp_responder_iface_vm13_ret8193	usb-ptp	virtual method slot 13 of ptp_responder_iface (vtable 0xfe290): returns 0x2001	medium	vtable slot 13; R0 = 0x2001 (X); ; RTS;
+def02	ptp_responder_iface_vm14_ret8197	usb-ptp	virtual method slot 14 of ptp_responder_iface (vtable 0xfe290): returns 0x2005	medium	vtable slot 14; R0 = 0x2005 (X); ; RTS;
+def12	ptp_storage_sdcard_vm15_ret8197_shared	usb-ptp	virtual method slot 15 of ptp_storage_sdcard (vtable 0xfe22c): returns 0x2005; shared by several vtables	medium	vtable slot 15; R0 = 0x2005 (X); ; RTS;
+def22	ptp_storage_sdcard_vm16_ret8197_shared	usb-ptp	virtual method slot 16 of ptp_storage_sdcard (vtable 0xfe22c): returns 0x2005; shared by several vtables	medium	vtable slot 16; R0 = 0x2005 (X); ; RTS;
+def32	ptp_storage_sdcard_vm17_ret8197_shared	usb-ptp	virtual method slot 17 of ptp_storage_sdcard (vtable 0xfe22c): returns 0x2005; shared by several vtables	medium	vtable slot 17; R0 = 0x2005 (X); ; RTS;
+def42	ptp_storage_sdcard_vm18_ret8197_shared	usb-ptp	virtual method slot 18 of ptp_storage_sdcard (vtable 0xfe22c): returns 0x2005; shared by several vtables	medium	vtable slot 18; R0 = 0x2005 (X); ; RTS;
+def52	ptp_storage_sdcard_vm19_ret8197_shared	usb-ptp	virtual method slot 19 of ptp_storage_sdcard (vtable 0xfe22c): returns 0x2005; shared by several vtables	medium	vtable slot 19; R0 = 0x2005 (X); ; RTS;
+def62	ptp_storage_sdcard_vm20_ret8197_shared	usb-ptp	virtual method slot 20 of ptp_storage_sdcard (vtable 0xfe22c): returns 0x2005; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 20; R0 = 0x2005 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0x
+df072	ptp_responder_vm19_ret8193_shared	usb-ptp	virtual method slot 19 of ptp_responder (vtable 0xfe2ec): returns 0x2001; shared by several vtables	medium	vtable slot 19; R0 = 0x2001 (X); ; RTS;
+df082	ptp_responder_vm20_ret8193_shared	usb-ptp	virtual method slot 20 of ptp_responder (vtable 0xfe2ec): returns 0x2001; shared by several vtables	medium	vtable slot 20; R0 = 0x2001 (X); ; RTS;
+df094	ptp_responder_vm25_nop_shared	usb-ptp	virtual method slot 25 of ptp_responder (vtable 0xfe2ec): empty body; shared by several vtables	medium	vtable slot 25; RTS;
+df0a4	ptp_responder_vm26_nop_shared	usb-ptp	virtual method slot 26 of ptp_responder (vtable 0xfe2ec): empty body; shared by several vtables	medium	vtable slot 26; RTS; ; P2 = R0; ; R0 = [P2 + 0x370]; ; RTS;
+df0c2	ptp_responder_vm27_ret14337_shared	usb-ptp	virtual method slot 27 of ptp_responder (vtable 0xfe2ec): returns 0x3801; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 27; R0 = 0x3801 (X); ; RTS; ; P1 = R0; ; R0.H = 0xf; ; R0.L = 0x
+df230	ptpprop_fe3b8_vm8_nop_shared	usb-ptp	virtual method slot 8 of ptpprop_fe3b8 (vtable 0xfe3b8): empty body; shared by several vtables	medium	vtable slot 8; RTS;
+df240	ptpprop_fe570_vm7_nop_shared	usb-ptp	virtual method slot 7 of ptpprop_fe570 (vtable 0xfe570): empty body; shared by several vtables	medium	vtable slot 7; RTS;
+df250	ptpprop_fe38c_vm8_nop_shared	usb-ptp	virtual method slot 8 of ptpprop_fe38c (vtable 0xfe38c): empty body; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 8; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xe134; {fe134} ; [P2
+df4ce	ptp_storage_b_vm21_ret8194_shared	usb-ptp	virtual method slot 21 of ptp_storage_b (vtable 0xfe59c): returns 0x2002; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 21; R0 = 0x2002 (X); ; RTS; ; P0 = R0; ; P1 = 0x210 (X); ; R2.H 
+df5a8	usb_msc_vm22_shared	drv-usb	virtual method slot 22 of usb_msc (vtable 0xfe604): small inline body; shared by several vtables; inventory entry also holds further merged inline methods	medium	vtable slot 22; [--SP] = (R7:5, P5:5); ; P5 = R0; ; LINK 0x10; ; R5 = R1; ; 
+df638	timer_base_vm2_nop	rtos	virtual method slot 2 of timer_base (vtable 0xfe748): empty body	medium	vtable slot 2; RTS;
+df644	timer_callback_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the timer_callback class (vtable 0xfe734); runs base/member destructors 0x81b14	high	vtable slot 1
+df668	timer_type2_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the timer_type2 class (vtable 0xfe720); runs base/member destructors 0x81b14	high	vtable slot 1
+df6a8	timer_flag_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the timer_flag class (vtable 0xfe70c); runs base/member destructors 0x81b14	high	vtable slot 1
+df6e8	pwad_mem_archive_deleting_dtor	flash	deleting destructor (operator delete is an empty stub) of the pwad_mem_archive class (vtable 0xfe7a4); runs base/member destructors 0x80604	high	vtable slot 1
+df728	archive_fe75c_deleting_dtor	flash	Deleting destructor of an archive subclass (vtable 0xfe75c) that restores the PWAD memory-archive vtable and runs base dtor 0x80604; merged tail is its complete dtor	medium	pointer 0xfe760; stores 0xfe7a4
+df784	flash_archive_deleting_dtor	flash	deleting destructor (operator delete is an empty stub) of the flash_archive class (vtable 0xfe780); runs base/member destructors 0x80604	high	vtable slot 1
+df7dc	lens_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the lens class (vtable 0xfe7d8); runs base/member destructors 0x80604	high	vtable slot 1
+df81e	jpeg_reader_base_vm3_retm3_shared	image-file	virtual method slot 3 of jpeg_reader_base (vtable 0xfe820): returns -0x3; shared by several vtables	medium	vtable slot 3; R0 = -0x3 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xeb
+df862	jpeg_reader_vm2_ret0	image-file	virtual method slot 2 of jpeg_reader (vtable 0xfe83c): returns 0x0	medium	vtable slot 2; R0 = 0x0 (X); ; RTS;
+df872	jpegcodec_83ca4_vm5_ret1	image-file	virtual method slot 5 of jpegcodec_83ca4 (vtable 0xfe8a4): returns 0x1	medium	vtable slot 5; R0 = 0x1 (X); ; RTS;
+df884	jpegcodec_83ca4_vm7_nop	image-file	virtual method slot 7 of jpegcodec_83ca4 (vtable 0xfe8a4): empty body	medium	vtable slot 7; RTS;
+df892	jpegcodec_83ca4_vm11_ret0	image-file	virtual method slot 11 of jpegcodec_83ca4 (vtable 0xfe8a4): returns 0x0	medium	vtable slot 11; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0 = [P2 + 0xec]; ; RTS;
+df8b0	jpegcodec_83ca4_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpegcodec_83ca4 class (vtable 0xfe8a4); runs base/member destructors 0x843fc	high	vtable slot 1
+df8f4	jpeg_encoder_vm18_nop	image-file	JPEG encoder virtual slot 18 (vtable 0xfe8f8): empty; followed by the merged inline jpegcodec_base destructor	medium	pointer 0xfe940
+df91c	jpeg_encoder_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpeg_encoder class (vtable 0xfe8f8); runs base/member destructors 0x843fc	high	vtable slot 1
+df940	msgthread_85698_dtor	rtos	complete-object destructor of the msgthread_85698 class (vtable 0xfe94c); runs base/member destructors 0x87b14, 0x80a00	high	vtable slot 0
+df974	msgthread_85698_deleting_dtor	rtos	deleting destructor (operator delete is an empty stub) of the msgthread_85698 class (vtable 0xfe94c); runs base/member destructors 0x87b14, 0x80a00	high	vtable slot 1
+df9b2	dcf_index_vm7_ret1	fs	virtual method slot 7 of dcf_index (vtable 0xfe9a4): returns 0x1	medium	vtable slot 7; R0 = 0x1 (X); ; RTS;
+df9c2	dcf_index_vm9_ret0	fs	virtual method slot 9 of dcf_index (vtable 0xfe9a4): returns 0x0	medium	vtable slot 9; R0 = 0x0 (X); ; RTS;
+df9d0	dcf_index_vm10	fs	virtual method slot 10 of dcf_index (vtable 0xfe9a4): small inline body	medium	vtable slot 10; R0 = 0x19 (X); ; R0 <<= 0x18; ; RTS;
+df9e2	dcf_index_vm13_retm3	fs	virtual method slot 13 of dcf_index (vtable 0xfe9a4): returns -0x3	medium	vtable slot 13; R0 = -0x3 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xea
+dfa26	cls_fe9ec_vm3_ret0	fs	virtual method slot 3 of cls_fe9ec (vtable 0xfe9ec): returns 0x0	medium	vtable slot 3; R0 = 0x0 (X); ; RTS;
+dfa36	cls_fe9ec_vm4_ret0	fs	virtual method slot 4 of cls_fe9ec (vtable 0xfe9ec): returns 0x0	medium	vtable slot 4; R0 = 0x0 (X); ; RTS;
+dfa46	cls_fe9ec_vm7_ret0	fs	virtual method slot 7 of cls_fe9ec (vtable 0xfe9ec): returns 0x0	medium	vtable slot 7; R0 = 0x0 (X); ; RTS;
+dfa56	cls_fe9ec_vm8_ret0	fs	virtual method slot 8 of cls_fe9ec (vtable 0xfe9ec): returns 0x0; inventory entry also holds further merged inline methods	medium	vtable slot 8; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xe9e
+dfbae	imgprop_vm8_retm3	image-file	virtual method slot 8 of imgprop (vtable 0xfeabc): returns -0x3	medium	vtable slot 8; R0 = -0x3 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xbe
+dfbf2	dng_ifd_writer_vm6_ret0	image-file	virtual method slot 6 of dng_ifd_writer (vtable 0xfeaec): returns 0x0	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+dfc02	dng_ifd_writer_vm7_ret0	image-file	virtual method slot 7 of dng_ifd_writer (vtable 0xfeaec): returns 0x0	medium	vtable slot 7; R0 = 0x0 (X); ; RTS;
+dfc12	dng_ifd_writer_vm8_ret0	image-file	virtual method slot 8 of dng_ifd_writer (vtable 0xfeaec): returns 0x0	medium	vtable slot 8; R0 = 0x0 (X); ; RTS;
+dfc22	dng_ifd_writer_vm9_ret0	image-file	virtual method slot 9 of dng_ifd_writer (vtable 0xfeaec): returns 0x0	medium	vtable slot 9; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xeb7
+dfc64	dng_sub_writer_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the dng_sub_writer class (vtable 0xfeb20); runs base/member destructors 0x8c238; inventory entry also holds further merged inline methods	high	vtable slot 1
+dfe12	exifrd_vm6_ret0	image-file	virtual method slot 6 of exifrd (vtable 0xfec30): returns 0x0	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+dfe22	exifrd_vm8_ret0	image-file	virtual method slot 8 of exifrd (vtable 0xfec30): returns 0x0	medium	vtable slot 8; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xeb7
+dfe66	jpgexif_writer_vm6_ret0	image-file	virtual method slot 6 of jpgexif_writer (vtable 0xfec5c): returns 0x0	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+dfe76	jpgexif_writer_vm7_ret0	image-file	virtual method slot 7 of jpgexif_writer (vtable 0xfec5c): returns 0x0	medium	vtable slot 7; R0 = 0x0 (X); ; RTS;
+dfe86	jpgexif_writer_vm8_ret0	image-file	virtual method slot 8 of jpgexif_writer (vtable 0xfec5c): returns 0x0	medium	vtable slot 8; R0 = 0x0 (X); ; RTS;
+dfe94	jpgexif_writer_deleting_dtor	image-file	deleting destructor (operator delete is an empty stub) of the jpgexif_writer class (vtable 0xfec5c); runs base/member destructors 0x8c238	high	vtable slot 1
+dff0a	pbjob_vm11_ret0	ui-playback	virtual method slot 11 of pbjob (vtable 0xfecd4): returns 0x0	medium	vtable slot 11; R0 = 0x0 (X); ; RTS;
+dff1a	pbjob_vm12_ret0	ui-playback	virtual method slot 12 of pbjob (vtable 0xfecd4): returns 0x0	medium	vtable slot 12; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xba1
+dff44	pbjob_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the pbjob class (vtable 0xfecd4); runs base/member destructors 0x80a00	high	vtable slot 1
+dff6a	pbbrowse_vm9_ret0	ui-playback	virtual method slot 9 of pbbrowse (vtable 0xfed10): returns 0x0	medium	vtable slot 9; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xed1
+dffac	adcspi_deleting_dtor	drv-spi	deleting destructor (operator delete is an empty stub) of the adcspi class (vtable 0xfed40); runs base/member destructors 0x92304, 0x90acc	high	vtable slot 1
+dffdc	adcspi_dtor	drv-spi	complete-object destructor of the adcspi class (vtable 0xfed40); runs base/member destructors 0x92304, 0x90acc	high	vtable slot 0
+e000c	dma_irq_obj_vm8_nop_shared	drv-dma	virtual method slot 8 of dma_irq_obj (vtable 0xfed64): empty body; shared by several vtables; inventory entry also holds further merged inline methods (merged tails reach DMA register 0xffc00c28 and irqobj_unmask 0x9066c)	medium	vtable slot 8; RTS; ; P2 = R0; ; R0.H = 0xffc0; ; R0.L = 0xc28; {ffc00c28} 
+e00e0	memdma_deleting_dtor	drv-dma	deleting destructor (operator delete is an empty stub) of the memdma class (vtable 0xfee0c)	medium	vtable slot 1
+e0138	memdma_dtor	drv-dma	complete-object destructor of the memdma class (vtable 0xfee0c); inventory entry also holds further merged inline methods	high	vtable slot 0
+e01d0	usbd_dtor	drv-usb	complete-object destructor of the usbd class (vtable 0xfee64); inventory entry also holds further merged inline methods	high	vtable slot 0
+e0260	usbd_deleting_dtor	drv-usb	deleting destructor (operator delete is an empty stub) of the usbd class (vtable 0xfee64)	medium	vtable slot 1
+e02dc	msc_event_cb	drv-usb	Static callback trampoline of the mass-storage driver: if the context pointer is non-null, tail-calls msc_post_event	medium	jump 0x94584; address loaded at 0x94b64
+e0304	msc_csw_cb	drv-usb	Static callback trampoline of the mass-storage driver: if the context pointer is non-null, tail-calls msc_on_csw	medium	jump 0x945d8; address loaded at 0x9439c
+e032c	msc_out_cb	drv-usb	Static callback trampoline of the mass-storage driver: if the context pointer is non-null, tail-calls msc_on_out	medium	jump 0x9463c; address loaded at 0x94156
+e0354	msc_in_cb	drv-usb	Static callback trampoline of the mass-storage driver: if the context pointer is non-null, tail-calls msc_on_in	medium	jump 0x946a0; address loaded at 0x9456c
+e037c	msc_cbw_cb	drv-usb	Static callback trampoline of the mass-storage driver: if the context pointer is non-null, tail-calls msc_on_cbw	medium	jump 0x94704; address loaded at 0x93f88
+e03a4	usb_class_fef10_dtor	drv-usb	complete-object destructor of the usb_class_fef10 class (vtable 0xfef10); runs base/member destructors 0x9bcdc, 0x80a00	high	vtable slot 0
+e03d8	usb_class_fef10_deleting_dtor	drv-usb	deleting destructor (operator delete is an empty stub) of the usb_class_fef10 class (vtable 0xfef10); runs base/member destructors 0x9bcdc, 0x80a00	high	vtable slot 1
+e0416	ptp_proplist_vm6_ret0_shared	usb-ptp	virtual method slot 6 of ptp_proplist (vtable 0xfef64): returns 0x0; shared by several vtables	medium	vtable slot 6; R0 = 0x0 (X); ; RTS;
+e0426	ptp_opset_vm2_ret0_shared	usb-ptp	virtual method slot 2 of ptp_opset (vtable 0xfef90): returns 0x0; shared by several vtables	medium	vtable slot 2; R0 = 0x0 (X); ; RTS;
+e0436	ptp_opset_vm16_ret0	usb-ptp	virtual method slot 16 of ptp_opset (vtable 0xfef90): returns 0x0; inventory entry also holds further merged inline methods	medium	vtable slot 16; R0 = 0x0 (X); ; RTS; ; P2 = R1; ; R0 = 0x0 (X); ; B[P2] = R0
+e05a4	ptp_responder_thread_deleting_dtor	usb-ptp	deleting destructor (operator delete is an empty stub) of the ptp_responder_thread class (vtable 0xff1ac); runs base/member destructors 0x80a00	high	vtable slot 1
+e061c	ptp_prop_ff26c_vm7_nop	usb-ptp	virtual method slot 7 of ptp_prop_ff26c (vtable 0xff26c): empty body; inventory entry also holds further merged inline methods	medium	vtable slot 7; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xe134; {fe134} ; [P2
+e06c4	ptp_xport_dtor	usb-ptp	complete-object destructor of the ptp_xport class (vtable 0xff2c4); runs base/member destructors 0x81b14	high	vtable slot 0
+e0704	ptp_xport_deleting_dtor	usb-ptp	deleting destructor (operator delete is an empty stub) of the ptp_xport class (vtable 0xff2c4); runs base/member destructors 0x81b14, 0x80a00	medium	vtable slot 1
+e074a	msc_lun_vm1_ret0_shared	drv-usb	virtual method slot 1 of msc_lun (vtable 0xff308): returns 0x0; shared by several vtables	medium	vtable slot 1; R0 = 0x0 (X); ; RTS;
+e0758	msc_resp_copy_4	drv-usb	Copies part of a fixed 4-byte SCSI response block, from a given offset, into the caller buffer; returns -11 if more was requested than available	medium	caller 0x9b024; memcpy 0xbf61c; size const 4
+e07a4	msc_resp_copy_12	drv-usb	Copies part of a fixed 12-byte SCSI response block, from a given offset, into the caller buffer; returns -11 if more was requested than available	medium	caller 0x9b038; memcpy 0xbf61c; size const 12
+e07f4	msc_resp_copy_8	drv-usb	Copies part of a fixed 8-byte SCSI response block, from a given offset, into the caller buffer; returns -11 if more was requested than available	medium	caller 0x9b04c; memcpy 0xbf61c; size const 8
+e0844	msc_resp_copy_18	drv-usb	Copies part of a fixed 18-byte SCSI response block, from a given offset, into the caller buffer; returns -11 if more was requested than available	medium	caller 0x9b060; memcpy 0xbf61c; size const 18
+e0894	msc_resp_copy_96	drv-usb	Copies part of a fixed 96-byte SCSI response block, from a given offset, into the caller buffer; returns -11 if more was requested than available	medium	caller 0x9b074; memcpy 0xbf61c; size const 96
+e08e8	msc_cdb_check_len6_9c238	drv-usb	SCSI CDB length check for the handler at 0x9c238: returns 0 for a 6-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9c238; compares length with 6; returns -0x3e81
+e092c	msc_cdb_check_len6_9c184	drv-usb	SCSI CDB length check for the handler at 0x9c184: returns 0 for a 6-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9c184; compares length with 6; returns -0x3e81
+e0970	msc_cdb_check_len6_9c098	drv-usb	SCSI CDB length check for the handler at 0x9c098: returns 0 for a 6-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9c098; compares length with 6; returns -0x3e81
+e09b4	msc_cdb_check_len10_9bfcc	drv-usb	SCSI CDB length check for the handler at 0x9bfcc: returns 0 for a 10-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9bfcc; compares length with 10; returns -0x3e81
+e09f8	msc_cdb_check_len10_9bef4	drv-usb	SCSI CDB length check for the handler at 0x9bef4: returns 0 for a 10-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9bef4; compares length with 10; returns -0x3e81
+e0a3c	msc_cdb_check_len6_9be5c	drv-usb	SCSI CDB length check for the handler at 0x9be5c: returns 0 for a 6-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9be5c; compares length with 6; returns -0x3e81
+e0a80	msc_cdb_check_len6_9c6e4	drv-usb	SCSI CDB length check for the handler at 0x9c6e4: returns 0 for a 6-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9c6e4; compares length with 6; returns -0x3e81
+e0ac4	msc_cdb_check_len10_9c5d8	drv-usb	SCSI CDB length check for the handler at 0x9c5d8: returns 0 for a 10-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9c5d8; compares length with 10; returns -0x3e81
+e0b08	msc_cdb_check_len6_9c514	drv-usb	SCSI CDB length check for the handler at 0x9c514: returns 0 for a 6-byte CDB, otherwise writes an error sense code to the status word and returns -16001	medium	sole caller 0x9c514; compares length with 6; returns -0x3e81
+e0b4c	msc_cdb_check_len10_9c40c	drv-usb	SCSI CDB length check for the handler at 0x9c40c: returns 0 for a 10-byte CDB, otherwise writes an error sense code to the status word and returns -16001; merged tails are inline USB interface/endpoint destructors	medium	sole caller 0x9c40c; compares length with 10; returns -0x3e81
+e0ca6	upd_vm5_ret0	update	virtual method slot 5 of upd (vtable 0xff510): returns 0x0	medium	vtable slot 5; R0 = 0x0 (X); ; RTS; ; P2 = R0; ; R0.H = 0xf; ; R0.L = 0xf51
+e0d1c	thumbproc_base_dtor	capture	complete-object destructor of the thumbproc_base class (vtable 0xff548); runs base/member destructors 0xbfa48, 0x80a00	high	vtable slot 0
+e0d50	thumbproc_base_deleting_dtor	capture	deleting destructor (operator delete is an empty stub) of the thumbproc_base class (vtable 0xff548); runs base/member destructors 0xbfa48, 0x80a00	high	vtable slot 1
+e0d8c	pbraw_dtor	ui-playback	complete-object destructor of the pbraw class (vtable 0xff584); runs base/member destructors 0xbfa48	high	vtable slot 0
+e0dc0	pbraw_deleting_dtor	ui-playback	deleting destructor (operator delete is an empty stub) of the pbraw class (vtable 0xff584); runs base/member destructors 0xbfa48	high	vtable slot 1
+e0e08	lcdcomm2_deleting_dtor	drv-lcd	deleting destructor (operator delete is an empty stub) of the lcdcomm2 class (vtable 0xff5d8); runs base/member destructors 0x92304	medium	vtable slot 1
+e0e68	lcdcomm2_dtor	drv-lcd	complete-object destructor of the lcdcomm2 class (vtable 0xff5d8); runs base/member destructors 0x92304	high	vtable slot 0
+e0eb8	ccdproc_luts_deleting_dtor	sensor	deleting destructor (operator delete is an empty stub) of the ccdproc_luts class (vtable 0xff650); runs base/member destructors 0x90acc	medium	vtable slot 1
+e0f40	ccdproc_luts_dtor	sensor	complete-object destructor of the ccdproc_luts class (vtable 0xff650); runs base/member destructors 0x90acc	high	vtable slot 0
+e0fc0	jpeg_dec_start	image-file	Starts JPEG decoding: checks the decoder state (+0x1bc), parses the header and runs the L1 decode-image routine; returns -0xaa/-0x96 on error	medium	calls L1 0xffa04718 (jpeg_dec_process_header) and 0xffa04ad8 (jpeg_dec_decode_image); caller 0x84464
+e1018	jpeg_dec_decode_scans	image-file	Main JPEG scan loop: reads markers and SOS headers, then dispatches baseline MCU decoding or progressive scan passes and the output stage	medium	940 insns; calls L1 marker/SOS parsers (0xffa05240, 0xffa05100, 0xffa04ee8), 0xe1bfc, 0xe2ca4
+e1930	jpeg_dec_output_block	image-file	Dequantises, inverse-DCTs and stores one 8x8 block as 8-bit pixels	medium	calls L1 dequant 0xffa072ac, IDCT 0xffa05e98, store 0xffa06ff8
+e1968	jpeg_dec_dc_refine_block	image-file	Progressive DC refinement for one block: reads one bit and ORs 1<<Al into the DC coefficient	high	calls L1 get_bit 0xffa05fd8; shift by byte +0x30
+e19a0	jpeg_dec_dc_first_block	image-file	Progressive DC first-scan decode for one block (Huffman DC difference shifted by Al)	medium	calls 0xe2ecc; reached via function pointer
+e1a58	jpeg_dec_dc_first_mcu	image-file	Progressive DC first-scan decode for an interleaved MCU (multiple components and blocks)	low	calls 0xe2ecc, __divsi3
+e1b80	jpeg_dec_baseline_block	image-file	Baseline decode of one block followed by dequantise, IDCT and store at a row/column offset	medium	calls 0xe2ecc, L1 0xffa072ac/0xffa05e98/0xffa06da2
+e1bfc	jpeg_dec_decode_mcu_rows	image-file	Decodes baseline MCUs across the image with restart-interval handling and writes pixel blocks	medium	sole caller 0xe1018; calls get_bit, 0xe2ecc, IDCT/store
+e1f6c	jpeg_dec_output_layout_a	image-file	Output stage for one progressive chroma layout: converts buffered coefficient blocks to pixel rows through the sink virtuals	low	case of dispatcher 0xe2ca4; calls jpeg_src_vcall_20/24, dequant, IDCT, store
+e2220	jpeg_dec_output_layout_b	image-file	Output stage for a second progressive chroma layout (coefficient buffer to pixel rows)	low	case of dispatcher 0xe2ca4
+e2664	jpeg_dec_output_layout_c	image-file	Output stage for a third progressive chroma layout (coefficient buffer to pixel rows)	low	case of dispatcher 0xe2ca4
+e2938	jpeg_dec_output_layout_d	image-file	Output stage for a fourth progressive chroma layout (coefficient buffer to pixel rows)	low	case of dispatcher 0xe2ca4
+e2ca4	jpeg_dec_output_dispatch	image-file	Progressive output dispatcher: handles single-component images inline and switches on the layout byte +0x1bd for colour images	medium	jump table 0xf2a88 (7 entries); calls 0xe1f6c, 0xe2220, 0xe2664, 0xe2938
+e2ec0	jpeg_dec_ac_refine_thunk	image-file	Thunk to the L1 progressive AC refinement decoder	medium	jump 0xffa06c38 (jpeg_dec_decode_ac_refine)
+e2ecc	jpeg_dec_huff_dc_diff	image-file	Decodes one Huffman-coded DC difference: fast symbol lookup, extra bits, sign extension and shift by Al	medium	callers 0xe19a0, 0xe1a58, 0xe1b80, 0xe1bfc; calls L1 0xffa06e06, 0xffa063ba
