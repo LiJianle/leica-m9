@@ -11,8 +11,6 @@
 > [!WARNING]
 > 这是非官方固件，和徕卡公司没有任何关系，刷机风险自负。动手之前请先读一遍 [风险与恢复](#风险与恢复)。
 
-[下载与安装](#下载与安装) · [功能](#功能) · [界面预览](#界面预览) · [坏点屏蔽](#坏点屏蔽怎么用) · [常见问题](#常见问题)
-
 ## 下载与安装
 
 **[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-1_216.UPD)**（点击直接下载 `M9-1_216.UPD`；历史版本见 [Releases](https://github.com/LiJianle/leica-m9/releases)）
