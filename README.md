@@ -1,6 +1,6 @@
 # Leica M9 Pro Max
 
-<p align="center"><img src="docs/readme/hero.png" alt="m9-plus 的 INFO 页、菜单和白平衡偏移面板" width="100%"></p>
+<p align="center"><img src="docs/readme/hero.png" alt="Pro Max 的 INFO 页、菜单和白平衡偏移面板" width="100%"></p>
 
 这是一个基于徕卡官方 M9 固件 **1.216** 的非官方增强版，主要改了三方面：
 
@@ -15,7 +15,7 @@
 
 ## 下载与安装
 
-**[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest)**（在 Releases 页面）
+**[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-1_216.UPD)**（点击直接下载 `M9-1_216.UPD`；历史版本见 [Releases](https://github.com/LiJianle/leica-m9/releases)）
 
 1. 下载 `M9-1_216.UPD`，放到 SD 卡根目录，**文件名不要改**。
 2. 电池充满，插卡开机，屏幕问要不要更新时选「是」。
@@ -56,21 +56,21 @@
 
 所有截图都来自模拟器，跑的是真实的固件代码，所以和相机屏幕逐像素一致。截图放大了 2 倍。
 
-### 原厂 vs m9-plus
+### 原厂 vs Pro Max
 
-每组左边是原厂 1.216，右边是 m9-plus。
+每组左边是原厂 1.216，右边是 Pro Max。
 
-<p align="center"><img src="docs/readme/vs_info.png" alt="INFO 页：原厂和 m9-plus" width="100%"></p>
+<p align="center"><img src="docs/readme/vs_info.png" alt="INFO 页：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>INFO 页。原厂不认识新的 APO-Summicron 35 f/2，显示「无编码」</sub></p>
-<p align="center"><img src="docs/readme/vs_menu.png" alt="菜单：原厂和 m9-plus" width="100%"></p>
+<p align="center"><img src="docs/readme/vs_menu.png" alt="菜单：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>菜单</sub></p>
-<p align="center"><img src="docs/readme/vs_pop.png" alt="选项弹窗：原厂和 m9-plus" width="100%"></p>
-<p align="center"><sub>只有三个选项的设置：原厂弹出一个框，m9-plus 在行内左右切换</sub></p>
-<p align="center"><img src="docs/readme/vs_set.png" alt="SET 菜单白平衡：原厂和 m9-plus" width="100%"></p>
+<p align="center"><img src="docs/readme/vs_pop.png" alt="选项弹窗：原厂和 Pro Max" width="100%"></p>
+<p align="center"><sub>只有三个选项的设置：原厂弹出一个框，Pro Max 在行内左右切换</sub></p>
+<p align="center"><img src="docs/readme/vs_set.png" alt="SET 菜单白平衡：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>SET 菜单里的白平衡</sub></p>
-<p align="center"><img src="docs/readme/vs_iso.png" alt="ISO：原厂和 m9-plus" width="100%"></p>
+<p align="center"><img src="docs/readme/vs_iso.png" alt="ISO：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>ISO</sub></p>
-<p align="center"><img src="docs/readme/vs_confirm.png" alt="确认框：原厂和 m9-plus" width="100%"></p>
+<p align="center"><img src="docs/readme/vs_confirm.png" alt="确认框：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>确认框</sub></p>
 
 ### 菜单
@@ -178,7 +178,7 @@ python3 tools/m9fw.py build mods/m9-plus/mod-menu29.json -o build/M9-1_216.UPD
 
 ## English
 
-**m9-plus** is an unofficial enhanced firmware for the **Leica M9**, based on the official firmware 1.216.
+**Leica M9 Pro Max** is an unofficial enhanced firmware for the Leica M9, based on the official firmware 1.216.
 
 **What's new**
 - **Interface**: a redesigned menu, INFO page, dialogs and playback screens.
@@ -193,7 +193,7 @@ python3 tools/m9fw.py build mods/m9-plus/mod-menu29.json -o build/M9-1_216.UPD
 The new settings follow the camera language: Chinese for Simplified and Traditional Chinese, English for all other languages.
 
 **Install**
-1. Copy `M9-1_216.UPD` from [Releases](https://github.com/LiJianle/leica-m9/releases/latest) to the root of an SD card. Keep the file name.
+1. Download [`M9-1_216.UPD`](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-1_216.UPD) and copy it to the root of an SD card. Keep the file name.
 2. Turn the camera on and confirm the update.
 3. Wait about 3 minutes. Don't power off during the update.
 
