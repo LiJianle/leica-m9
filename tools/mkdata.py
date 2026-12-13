@@ -4,13 +4,14 @@
 They are modified copies of Leica's LUTS/PROCESS tables, so they are not in the repository:
 
     mods/m9-plus/LUTS-hl200-nrc   tone tables 1/6/11/16 (tools/tonemod.py --shoulder 200) + NR rows (tools/nrmod.py luts)
+    mods/m9-plus/LUTS-hl200-nrc-x2  the same + tables 0/5/10/15 = 暗部高光细节 2x (tools/profiles.py make_luts)
     mods/m9-plus/LENS-plus        lens table with the 2 borrowed lens codes (tools/lensadd.py)
     mods/m9-plus/GAINMAP-empty    empty user pixel list (tools/pixdetect.py)
 
 Usage (from the repository root, after putting Leica's 1.216 at firmware/stock/m9-1_216.upd):
 
     python3 tools/mkdata.py
-    python3 tools/m9fw.py build mods/m9-plus/mod-menu29.json -o build/M9-1_216.UPD
+    python3 tools/m9fw.py build mods/m9-plus/mod-menu40.json -o build/M9-1_216.UPD
 
 Every output is checked against the sha256 of the file the released build was made from.
 """
@@ -30,6 +31,7 @@ UNPACKED = os.path.join(ROOT, 'work', 'unpacked')
 OUT = os.path.join(ROOT, 'mods', 'm9-plus')
 EXPECT = {
     'LUTS-hl200-nrc': 'c1caf1b38cc1fab851ba002e4e47d7ef567963e5b3426cfba415038685e54b78',
+    'LUTS-hl200-nrc-x2': '6e821c1761ec29de3e9821ccc08054ead38d89a9b369ef377e84e3c9547d5a7e',
     'LENS-plus': '2f1e4e93177a04ec2b483a626c46f34dd3b4fb8515209f08b4abeddef68df3b7',
     'GAINMAP-empty': '1f5ace7b52dce65384a3bb4f4180a9e360ee50718a97213a2fb84517a9d87346',
 }
@@ -57,6 +59,10 @@ def main():
             '--strength', '1', '--shoulder', '200')
         run(os.path.join(TOOLS, 'nrmod.py'), 'luts', tone, luts)
         out['LUTS-hl200-nrc'] = open(luts, 'rb').read()
+        import profiles
+        x2 = os.path.join(tmp, 'x2')
+        profiles.make_luts(luts, x2)
+        out['LUTS-hl200-nrc-x2'] = open(x2, 'rb').read()
     out['LENS-plus'] = lensadd.lens_file()
     out['GAINMAP-empty'] = pixdetect.empty_gainmap()
 

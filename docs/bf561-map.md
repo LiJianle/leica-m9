@@ -177,8 +177,8 @@ Every function in map table 0 appears once below. "Core A" is the address used b
 | feb12854 | feb1968c | 446 | `GetVignettingData_T` | Fetches the lens record (lens code from settings byte 0x16, aperture byte 0x20) from LENS into `g_lr`. | I |
 | feb114c0 | feb182f8 | 2638 | `CalculateWhiteRefImage2` | Builds the per-stripe gain image: WREF white reference x lens vignetting and colour shading (soft-float). Calls `CalculateWhiteRefBlock1` per block and writes it back to SDRAM. | V |
 | ffa03658 | ff603898 | 1526 | `CalculateWhiteRefBlock1` | Bilinear interpolation of the coarse gain grid to per-pixel gains for one block. | I |
-| feb121cc | feb19004 | 292 | `Rule01_Fac` | Lens-shading factor rule 1 (float). No caller in 1.216: dead code. | V |
-| feb122f0 | feb19128 | 1016 | `Rule03_Fac` | Lens-shading factor rule 3 (float). No caller in 1.216: dead code. | V |
+| feb121cc | feb19004 | 292 | `Rule01_Fac` | Lens-shading factor rule 1 (float). **Not dead**: `CalculateWhiteRefImage2` loads its address (feb1158a; core B feb183c2) and calls it via `CALL (P0)` at feb116f2. | V |
+| feb122f0 | feb19128 | 1016 | `Rule03_Fac` | Lens-shading factor rule 3 (float). **Not dead**: address loaded at feb115d8 (core B feb18410), called via `CALL (P0)` at feb116f2. | V |
 | ffa12796 | - | 460 | `GetImageDimensions` | Answer of AppendSettings: output width and height for format and resolution (5 JPEG sizes) plus the four stripe widths. Calls `GetImageDimension` and `isMono`. | V |
 | feb10990 | - | 226 | `GetImageDimension` | Width and height scaling for one resolution code (1, 3/4, 1/2, 1/3, 1/4). | I |
 | ffa13fda | - | 10 | `isMono` | Returns 0 (stub; monochrome is handled through the matrix and the Y-only path). | V |
@@ -288,7 +288,7 @@ Every function in map table 0 appears once below. "Core A" is the address used b
 | feb12b88 | feb19990 | 104 | `__div_u32` | Runtime: unsigned divide. | V |
 | feb12bf0 | feb199f8 | 174 | `__divrem_s32` | Runtime: signed divide with remainder. | V |
 | feb12ca0 | feb19aa8 | 126 | `__divrem_u32` | Runtime: unsigned divide with remainder. | V |
-| feb12d20 | feb19b28 | 304 | `__udivdi3` | Runtime: 64-bit unsigned divide (no caller). | V |
+| feb12d20 | feb19b28 | 304 | `__udivdi3` | Runtime: 64-bit unsigned divide. No direct call, but reached through its inner label from feb133d2 / feb1a182. | V |
 | feb12e50 | feb19c58 | 66 | `__float32_to_int32_round` | Runtime: soft-float to int. | V |
 | feb12e98 | feb19ca0 | 66 | `__float32_to_unsigned_in` | Runtime: soft-float to unsigned. | V |
 | feb12ee0 | feb19ce8 | 76 | `__int32_to_float32` | Runtime: int to soft-float. | V |

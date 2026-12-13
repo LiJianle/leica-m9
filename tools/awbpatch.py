@@ -33,8 +33,10 @@ NCELLS = 600
 MIN_CELLS = 12
 
 
-def emit(a):
-    """Append the AWB code to Asm `a`. Needs label 'awb_on' (u32 switch, 0 = off) defined by the caller."""
+def emit(a, edge=False):
+    """Append the AWB code to Asm `a`. Needs label 'awb_on' (u32 switch, 0 = off) defined by the caller.
+    edge=True: the `R5 = 0x4000` (R5.L + R5.H, 8 bytes) before the normalisation becomes `CALL awb_edge; NOP; NOP`
+    (step 33, tools/awbedge.py; same length, so nothing else moves)."""
     # locals (LINK 0x50): ret -4, cr -8, cb -0xc, thr -0x10, rs -0x14, bs -0x18, rn -0x1c, bn -0x20,
     # tmp -0x24, tmp2 -0x28.  Outgoing args at SP+0..0x13 (= FP-0x50..-0x3d).
     a.label('awb')
@@ -135,7 +137,10 @@ def emit(a):
         a.ld32('R1', 'FP', s_off); a.mul(r, 'R1'); a.lsr(r, 14)     # target = stock * (1 + d')
         a.sub('R0', r, 'R1'); a.asr('R0', 2); a.sub(r, r, 'R0')     # 3/4 of the way: target - (target - stock)/4
     # normalise: min(gR, gB) = 1.0 (G raised to match), like stock
-    a.li('R5', 0x4000)                                     # gG
+    if edge:
+        a.call('awb_edge'); a.nop(); a.nop()               # step 33: R6/R7 blended, R5 = 0x4000
+    else:
+        a.li('R5', 0x4000)                                 # gG
     a.mov('R0', 'R6'); a.cmp('R7', '<u', 'R0'); a.if_cc('nm_min', neg=True)
     a.mov('R0', 'R7')
     a.label('nm_min')                                      # R0 = min
@@ -163,7 +168,7 @@ def emit(a):
     a.unlink(); a.pop(4, 3); a.rts()
 
 
-def model(sb_gains, iso_idx, grid):
+def model(sb_gains, iso_idx, grid, edge=None):
     """Python reference of exactly the integer algorithm above. sb_gains = (sR, sG, sB) from the stock
     estimator; grid = 600 (R, G, B). Returns the gains the code stores (or the stock ones)."""
     sR, sG, sB = sb_gains
@@ -211,6 +216,8 @@ def model(sb_gains, iso_idx, grid):
         t = (s * (16384 + d)) >> 14
         out.append(t - ((t - s) >> 2))
     gR, gB = out
+    if edge:                                   # step 33 (tools/awbedge.py)
+        gR, gB = edge(gR, gB, grid, thr)
     gG = 0x4000
     m = min(gR, gB)
     if m == 0:
