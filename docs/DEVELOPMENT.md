@@ -12,9 +12,30 @@
 | `tools/bfdis.sh` | 反汇编 Blackfin 代码段（需要 `brew install binutils`） |
 | `previewer/index.html` | UI 预览器：用固件自带的字体、文字、图片和菜单表渲染 320×240 屏幕，可以直接改字并导出 `mod.json`。菜单的项目、顺序、选项读自固件；位置、字号、颜色还是近似值 |
 | `emu/` | 模拟器：GDB 自带的 Blackfin 模拟器运行 BF547 主程序，`python3 emu/live.py` 在浏览器里操作（按键、拨轮、主开关、快门速度盘、快门、镜头、电量、SD 卡）。源码和编译产物不进版本库 |
-| `mods/` | 修改定义（`mod.json`），每个子目录是一个改版 |
+| `mods/` | 修改定义（`mod.json`），每个子目录是一个改版，见 [mods/README.md](../mods/README.md) |
+| `tools/` 其他脚本 | 每一步的补丁、模拟器单元测试、逆向和预览工具，见 [tools/README.md](../tools/README.md) |
 | `firmware/stock/` | 原厂固件（徕卡版权，不进仓库，从徕卡官网下载 1.216 放到这里） |
 | `work/`、`build/` | 拆包结果、反汇编、生成的固件（可随时重新生成） |
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [m9-plus.md](m9-plus.md) | Pro Max 构建记录：每一步改了什么、怎么验证的 |
+| [releases/](releases/) | 各版本的发布说明 |
+| [firmware-audit.md](firmware-audit.md) | 固件逆向现状和改机评估 |
+| [bf547-functions.tsv](bf547-functions.tsv)、[bf547-names/](bf547-names/) | BF547 主程序函数表 |
+| [bf561-map.md](bf561-map.md) | BF561 图像处理器的函数和数据流 |
+| [body-interface.md](body-interface.md)、[body-names.tsv](body-names.tsv) | 顶盖控制器（BODY）的通信接口 |
+| [fpga-interface.md](fpga-interface.md) | FPGA 接口 |
+| [luts-formats.md](luts-formats.md) | LUTS 数据包的文件格式 |
+| [awb-path.md](awb-path.md) | 白平衡的计算路径 |
+| [jpeg-noise.md](jpeg-noise.md)、[jpeg-quality.md](jpeg-quality.md) | JPEG 降噪、压缩质量 |
+| [shadow-recovery.md](shadow-recovery.md) | 暗部高光细节（色调表） |
+| [hot-pixel.md](hot-pixel.md) | 热点修复调查 |
+| [mod-landing-points.md](mod-landing-points.md) | 图像管线的改机落点（3D LUT 方案，已放弃） |
+| [info-page-design.md](info-page-design.md)、[info-impl-notes.md](info-impl-notes.md)、[info-edit/](info-edit/README.md) | INFO 页设计和实现 |
+| [menu-restyle-plan.md](menu-restyle-plan.md)、[menu-impl-notes.md](menu-impl-notes.md) | 菜单改版设计和实现 |
 
 ## 常用命令
 
