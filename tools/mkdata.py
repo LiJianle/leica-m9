@@ -5,6 +5,7 @@ They are modified copies of Leica's LUTS/PROCESS tables, so they are not in the 
 
     mods/m9-plus/LUTS-hl200-nrc   tone tables 1/6/11/16 (tools/tonemod.py --shoulder 200) + NR rows (tools/nrmod.py luts)
     mods/m9-plus/LUTS-hl200-nrc-x2  the same + tables 0/5/10/15 = 暗部高光细节 2x (tools/profiles.py make_luts)
+    mods/m9-plus/LUTS-t42         the same with the step-42 curves in tables 0/5/10/15 and 1/6/11/16 (tools/tone42.py)
     mods/m9-plus/LENS-plus        lens table with the 2 borrowed lens codes (tools/lensadd.py)
     mods/m9-plus/GAINMAP-empty    empty user pixel list (tools/pixdetect.py)
 
@@ -32,6 +33,7 @@ OUT = os.path.join(ROOT, 'mods', 'm9-plus')
 EXPECT = {
     'LUTS-hl200-nrc': 'c1caf1b38cc1fab851ba002e4e47d7ef567963e5b3426cfba415038685e54b78',
     'LUTS-hl200-nrc-x2': '6e821c1761ec29de3e9821ccc08054ead38d89a9b369ef377e84e3c9547d5a7e',
+    'LUTS-t42': '194f4484b40ca80e8e2c20be095873d919fcd103aa524461d9a8f212e3e3ecbd',
     'LENS-plus': '2f1e4e93177a04ec2b483a626c46f34dd3b4fb8515209f08b4abeddef68df3b7',
     'GAINMAP-empty': '1f5ace7b52dce65384a3bb4f4180a9e360ee50718a97213a2fb84517a9d87346',
 }
@@ -63,6 +65,8 @@ def main():
         x2 = os.path.join(tmp, 'x2')
         profiles.make_luts(luts, x2)
         out['LUTS-hl200-nrc-x2'] = open(x2, 'rb').read()
+        import tone42
+        out['LUTS-t42'] = tone42.make(out['LUTS-hl200-nrc-x2'])
     out['LENS-plus'] = lensadd.lens_file()
     out['GAINMAP-empty'] = pixdetect.empty_gainmap()
 

@@ -13,7 +13,7 @@ Highlights: new(v) = t(h(v)), h(v) = v - c*(v - S)^2 for v > S, with h(2047) = t
           stock table maps to 255, so the codes that were all clipped to white get distinct values.
 Everything between V1 and S is byte-identical to the stock standard table.
 
-  python3 tools/tonemod.py <stock LUTS> <out LUTS> [--strength 2] [--shoulder 215] [--png preview.png]
+  python3 tools/tonemod.py <stock LUTS> <out LUTS> [--strength 2] [--shoulder 215] [--width 288] [--png preview.png]
 
 --shoulder y: highlights use the exponential shoulder from output level y instead (no kink, ends at 255
 only at input 2047). 2026-12-11 user choice: --strength 1 --shoulder 215 (tools/tonesim.py "暗部×1 + 高光轻压").
@@ -59,9 +59,12 @@ def shoulder(t, y_start):
     return out
 
 
-def make(t, strength=1.0, shoulder_from=None):
+def make(t, strength=1.0, shoulder_from=None, width=None):
     """shoulder_from: None = v1 highlight change (h(v) above S); a number = exponential shoulder from
-    that output level (2026-12-11 choice: 215, "高光轻压")"""
+    that output level (2026-12-11 choice: 215, "高光轻压").
+    width: input where the shadow lift ends (default V1 = 192); 288 also lifts the darker mid-tones
+    (step 42 「开启 2x」)"""
+    V1 = width or globals()['V1']
     sh = shoulder(t, shoulder_from) if shoulder_from else None
     clip = next(v for v in range(2048) if t[v] == 255)
     c = (2047 - clip) / (2047 - S) ** 2 if clip < 2047 else 0.0
@@ -91,6 +94,9 @@ def main():
     png = None
     strength = 1.0
     shoulder_from = None
+    width = None
+    if '--width' in args:
+        i = args.index('--width'); width = int(args[i + 1]); del args[i:i + 2]
     if '--shoulder' in args:
         i = args.index('--shoulder'); shoulder_from = int(args[i + 1]); del args[i:i + 2]
     if '--strength' in args:
@@ -102,7 +108,7 @@ def main():
     assert int.from_bytes(d[0:4], 'little') == 13 and int.from_bytes(d[4:8], 'little') == BASE
     news = {}
     for s, l in zip(STD, LOW):
-        t = table(d, s); n = make(t, strength, shoulder_from); news[s] = (t, n)
+        t = table(d, s); n = make(t, strength, shoulder_from, width); news[s] = (t, n)
         d[BASE + 2048 * l: BASE + 2048 * (l + 1)] = n
         same = sum(a == b for a, b in zip(t, n))
         print(f'table {s} -> slot {l}: {same}/2048 bytes equal to stock standard;'
