@@ -13,16 +13,16 @@
 
 ## 下载与安装
 
-**[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-2_011.UPD)**（点击直接下载 `M9-2_011.UPD`，v1.1；历史版本见 [Releases](https://github.com/LiJianle/leica-m9/releases)）
+**[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-2_012.UPD)**（点击直接下载 `M9-2_012.UPD`，v1.2；历史版本见 [Releases](https://github.com/LiJianle/leica-m9/releases)）
 
 0. 先看 MENU →「固件」是不是 1.216，不是的话先刷一次[原厂 1.216](#风险与恢复)。
-1. 把 `M9-2_011.UPD` 放到 SD 卡根目录，**文件名不要改**，卡上只放这一个 `.UPD`。
-2. 电池充满，插卡开机，提示更新到 2.011 时选「是」。
+1. 把 `M9-2_012.UPD` 放到 SD 卡根目录，**文件名不要改**，卡上只放这一个 `.UPD`。
+2. 电池充满，插卡开机，提示更新到 2.012 时选「是」。
 3. 等大约 3 分钟，完成后关机再开。**更新时不要关机、不要取卡。**
-4. 刷完删掉卡上的 `M9-2_011.UPD`。
+4. 刷完删掉卡上的 `M9-2_012.UPD`。
 
 - 作者只在 M9 上验证过；有用户在 M9-P 和 M-E 上刷成功过。M9 Monochrom 没测试过，不建议刷。M Monochrom、M（Typ 240）等后来的机型**不能刷**。
-- 文件名里的 2.011 只是 Pro Max 的版本号（2.0xx = Pro Max 1.x），刷完 MENU →「固件」仍显示 1.216。
+- 文件名里的 2.012 只是 Pro Max 的版本号（2.0xx = Pro Max 1.x），刷完 MENU →「固件」仍显示 1.216。
 - **刷回原厂**：同样的步骤，换成[原厂 1.216](#风险与恢复)。
 
 ## 功能
@@ -162,7 +162,7 @@ RAW 数据不变，只有坏点屏蔽修掉的点，以及白平衡细调 / 偏�
 
 ```bash
 python3 tools/mkdata.py      # 从原厂固件生成改过的数据表（色调表、镜头表、空坏点表）
-python3 tools/m9fw.py build mods/m9-plus/mod-menu40.json -o build/M9-2_011.UPD
+python3 tools/m9fw.py build mods/m9-plus/mod-menu41.json -o build/M9-2_012.UPD
 ```
 
 ## 许可
