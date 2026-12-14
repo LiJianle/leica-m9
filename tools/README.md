@@ -47,6 +47,7 @@
 | 35–38 | [pixdark.py](pixdark.py)、[pixcount.py](pixcount.py)、[pixiso.py](pixiso.py)、[pixfloor.py](pixfloor.py) | 坏点检测改进 |
 | 39 | [infoen.py](infoen.py) | INFO 页英文标题 |
 | 40 | [jpegest.py](jpegest.py) | JPEG 高画质的剩余张数估算 |
+| 41 | [msgstyle.py](msgstyle.py) | 提示框卡片样式 |
 
 ## 模拟器里的单元测试
 
