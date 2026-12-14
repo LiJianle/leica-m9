@@ -82,7 +82,12 @@
 <p align="center"><img src="docs/readme/vs_confirm.png" alt="确认框：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>确认框</sub></p>
 
+<br>
+<br>
+
 ---
+
+<br>
 
 ## Pro Max 界面
 
