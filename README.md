@@ -65,13 +65,9 @@
   | Noctilux-M 35 f/1.2 ASPH. 11635 | 只能在手动列表里选 | 无 |
   | Summicron-M 66 f/2 11099 | 只能在手动列表里选 | 无 |
 
-## 界面预览
+## 原厂 vs Pro Max
 
-截图来自模拟器，和相机屏幕一致，放大了 2 倍。
-
-### 原厂 vs Pro Max
-
-每组左边是原厂 1.216，右边是 Pro Max。
+**每组左边是原厂 1.216，右边是 Pro Max。** 截图来自模拟器，和相机屏幕一致，放大了 2 倍。
 
 <p align="center"><img src="docs/readme/vs_info.png" alt="INFO 页：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>INFO 页。原厂不认识新的 APO-Summicron 35 f/2，显示「无编码」</sub></p>
@@ -85,6 +81,12 @@
 <p align="center"><sub>ISO</sub></p>
 <p align="center"><img src="docs/readme/vs_confirm.png" alt="确认框：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>确认框</sub></p>
+
+---
+
+## Pro Max 界面
+
+**下面都是 Pro Max 的页面，不是对比。**
 
 ### 菜单
 
