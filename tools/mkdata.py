@@ -33,7 +33,7 @@ OUT = os.path.join(ROOT, 'mods', 'm9-plus')
 EXPECT = {
     'LUTS-hl200-nrc': 'c1caf1b38cc1fab851ba002e4e47d7ef567963e5b3426cfba415038685e54b78',
     'LUTS-hl200-nrc-x2': '6e821c1761ec29de3e9821ccc08054ead38d89a9b369ef377e84e3c9547d5a7e',
-    'LUTS-t42': '194f4484b40ca80e8e2c20be095873d919fcd103aa524461d9a8f212e3e3ecbd',
+    'LUTS-t42': 'b38742a167b7e55825f9d8237a88b37c51c65333b8f6a8d2f5604d10ccbf5c33',
     'LENS-plus': '2f1e4e93177a04ec2b483a626c46f34dd3b4fb8515209f08b4abeddef68df3b7',
     'GAINMAP-empty': '1f5ace7b52dce65384a3bb4f4180a9e360ee50718a97213a2fb84517a9d87346',
 }

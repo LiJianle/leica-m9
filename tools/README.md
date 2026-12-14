@@ -48,7 +48,7 @@
 | 39 | [infoen.py](infoen.py) | INFO 页英文标题 |
 | 40 | [jpegest.py](jpegest.py) | JPEG 高画质的剩余张数估算 |
 | 41 | [msgstyle.py](msgstyle.py) | 提示框卡片样式 |
-| 42 | [tone42.py](tone42.py) | 暗部高光细节按天空大光比照片重调 |
+| 42 | [tone42.py](tone42.py) | 暗部高光细节曲线重做：峰值靠近黑白、和中间调柔和过渡 |
 
 ## 模拟器里的单元测试
 
