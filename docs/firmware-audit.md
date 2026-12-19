@@ -179,6 +179,8 @@ UI 线程启动时注册了一个按键序列检测器（`key_sequence_init` 0x9
 
 ## 上机安全原则
 
+每次改动前先过一遍 [改固件检查清单](safety-checklist.md)。
+
 - 永不改：FPGA、BODY、RedBoot、`misc`、`ccddata`（出厂数据）、闪存分区布局。
 - 改 BF561 和 LUTS 不动 BF547：改坏了，BF547 照样能开机，照样能用 SD 卡刷回原厂。
   - 已知证据：模拟器里没有 BF561，BF547 照样能开机、能完成升级。

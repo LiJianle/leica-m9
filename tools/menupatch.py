@@ -546,7 +546,7 @@ def build_grid(a, L0, fill, geometry, r, span):
     a.ld32('R0', 'P5', 0xa0); a.li('R1', 20); a.mul('R0', 'R1'); a.ld32('R1', 'P4', 0x14); a.add('R0', 'R0', 'R1')
     a.mov('P3', 'R0')
     a.ld32('R1', 'P3', 8); a.cmp('R1', '==', 0); a.if_cc('f2_text')
-    a.mov('P2', 'R1'); a.ldb('R0', 'P2', 0); a.li('R2', -0xaa); a.add('R0', 'R0', 'R2')
+    a.mov('P2', 'R1'); a.ldb('R0', 'P2', 0); a.li('R2', -0x56); a.add('R0', 'R0', 'R2')
     a.li('R2', 0xff); a.and_('R0', 'R0', 'R2'); a.cmp('R0', '<=u', 4); a.if_cc('f2_pretext', neg=True)
     a.li('R6', 30); a.jump_s('f2_text')            # arrow marker: 30 px
     a.label('f2_pretext')

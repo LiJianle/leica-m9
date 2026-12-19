@@ -282,6 +282,23 @@ def apply_mod(fw, mod, base_dir):
     return log
 
 
+def check_l1_targets(old, new):
+    """Refuse a BF547 change that overwrites the start of a function the L1 code calls.
+
+    The L1 code (JPEG codec, interrupt handlers) runs from 0xffa00000; its calls into SDRAM only show
+    with that base address, and its paths never run in the emulator, so "dead" stock code can still be
+    live. Step 86 put menu code over jpeg_dma_methods 0x84e04 this way: garbage on screen after every shot.
+    """
+    if "BF547" not in old or old["BF547"] == new.get("BF547"):
+        return []
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import deadcode
+    o, n = old["BF547"], new["BF547"]
+    bad = sorted({t for f, t in deadcode.l1_refs(o)
+                  if o[t - BF547_BASE: t - BF547_BASE + 4] != n[t - BF547_BASE: t - BF547_BASE + 4]})
+    return [f"BF547 code at {t:#x} is called from the L1 code (JPEG / interrupts) and was overwritten" for t in bad]
+
+
 # ----------------------------------------------------------------------------- CLI
 def sha256(b):
     return hashlib.sha256(b).hexdigest()
@@ -350,6 +367,10 @@ FLASH_PARTITIONS = {"FPGA": 0x40000, "BF561": 0x80000, "GUI": 0x500000, "LUTS": 
 # (0x4bed8 sets it up, 0x4bd8c / 0x4be1c copy, each rounded up to 32 bytes). The copy is size-checked,
 # but a lump that does not fit is silently left out, so treat overflow as an error.
 GUI_RAM_BUFFER = 0x400000
+# The buffer is 0x141c700..0x181c700. Since step 45 the grain / date effect (tools/filmfx.py) keeps its tiles and
+# planes in the unused end from 0x175b000, so FONT1+FONT2+TRANS must stop before that (watched in the emulator at
+# step 45: the loader wrote up to 0x17567a0 with 3383488 bytes).
+GUI_RAM_BASE, GUI_RAM_FILMFX = 0x141c700, 0x175b000
 GUI_RAM_LUMPS = ("GUI/FONT1", "GUI/FONT2", "GUI/TRANS")
 
 
@@ -366,7 +387,43 @@ def check_limits(fw):
     lines.append(f"RAM    {used:8d} / {GUI_RAM_BUFFER:8d} bytes for FONT1+FONT2+TRANS ({used * 100 // GUI_RAM_BUFFER}%)")
     if used > GUI_RAM_BUFFER:
         errors.append(f"FONT1+FONT2+TRANS need {used} bytes, the boot-time RAM buffer holds {GUI_RAM_BUFFER}")
+    room = GUI_RAM_FILMFX - GUI_RAM_BASE
+    lines.append(f"RAM    {used:8d} / {room:8d} bytes before the grain / date buffer 0x175b000 ({room - used} left)")
+    if used > room:
+        errors.append(f"FONT1+FONT2+TRANS need {used} bytes and would run into the grain / date buffer at 0x175b000 "
+                      f"(room {room}); free text or font space first")
     return lines, errors
+
+
+NEVER_CHANGE = ("BODY", "FPGA", "LUTS/CCD")          # metering / shutter program, FPGA, CCD data
+LUTS_FILE = "LUTS/PROCESS/LUTS"
+LUTS_OPEN = ((0x20c, 0x310), (0x3bc, 0x3e0), (0x694, 0x6c8),    # noise reduction tables (docs/jpeg-noise.md)
+             (0x4, 0x8), (0x30, 0x34),                            # hdr[1], hdr[12]: pointers, checked below
+             (0xcf8, 0xacf8))                                     # stock place of the 20 tone tables
+LUTS_TONE, LUTS_WEIGHT, LUTS_WEIGHT_LEN, LUTS_ARCHIVE_MAX = 0xcf8, 0x648a4, 15932, 0x400000
+
+
+def check_protected(old, new):
+    """old / new = {path: data}. Errors for data the camera needs unchanged. Build 45 put tone tables over the
+    weight table: the right half of every picture, DNG included, was noise (docs/m9-plus.md, step 46)."""
+    errors = [f"{p} differs from stock; it must never change" for p in sorted(set(old) | set(new))
+              if any(p == n or p.startswith(n + "/") for n in NEVER_CHANGE) and old.get(p) != new.get(p)]
+    a, b = old[LUTS_FILE], new[LUTS_FILE]
+    if a == b:
+        return errors
+    if len(b) < len(a):
+        return errors + [f"{LUTS_FILE} is shorter than stock"]
+    tone, weight = struct.unpack_from("<I", b, 4)[0], struct.unpack_from("<I", b, 0x30)[0]
+    if b[weight:weight + LUTS_WEIGHT_LEN] != a[LUTS_WEIGHT:LUTS_WEIGHT + LUTS_WEIGHT_LEN]:
+        errors.append(f"{LUTS_FILE}: the weight table at hdr[12] = {weight:#x} is damaged (right half of every picture)")
+    if tone + 20 * 2048 > len(b):
+        errors.append(f"{LUTS_FILE}: the tone tables at hdr[1] = {tone:#x} run past the end of the file")
+    free = LUTS_OPEN + (((LUTS_WEIGHT, len(a)),) if weight != LUTS_WEIGHT else ())
+    bad = [i for i in range(len(a)) if a[i] != b[i] and not any(lo <= i < hi for lo, hi in free)]
+    if bad:
+        errors.append(f"{LUTS_FILE}: {len(bad)} bytes changed outside the known areas, first at {bad[0]:#x}; find every "
+                      f"reader in BF547 AND BF561 before adding an area to LUTS_OPEN")
+    return errors
 
 
 def cmd_build(a):
@@ -413,6 +470,11 @@ def cmd_build(a):
     lines, errors = check_limits(back)
     for line in lines:
         print("size  ", line)
+    size = len(build_wad(find(back.tree, "LUTS/PROCESS").children))
+    if size > LUTS_ARCHIVE_MAX:
+        errors.append(f"LUTS/PROCESS is {size} bytes, the RAM buffer holds {LUTS_ARCHIVE_MAX}")
+    errors += check_protected(old, new)
+    errors += check_l1_targets(old, new)
     if errors:
         raise SystemExit("refusing to write: " + "; ".join(errors))
 

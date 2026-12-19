@@ -28,3 +28,5 @@ docs/tone-curve-variants.png
 # local tooling
 .claude/
 .DS_Store
+mods/m9-plus/FONT*-aa
+mods/m9-plus/FONT*-t[0-9]*

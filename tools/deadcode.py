@@ -6,7 +6,11 @@ A function counts as dead when ALL of these hold:
   2. no 32-bit word anywhere in the image (any 2-byte alignment) holds an address inside it
      (method tables, function pointers, constructor lists);
   3. no Px/Rx immediate pair (the disassembler's "P2=0x..." annotations) builds an address inside it;
-  4. the emulator never executed a single instruction inside it (coverage bitmap, emu/work/*/cover.bin).
+  4. the emulator never executed a single instruction inside it (coverage bitmap, emu/work/*/cover.bin);
+  5. no CALL / JUMP.L and no Px/Rx constant in the L1 code (file 0x20008..0x2733c, copied to 0xffa00000 at boot) reaches it.
+     L1 calls wrap around 32 bits into SDRAM and only show with the right base address; the JPEG codec lives there and
+     its paths never run in the emulator (no shooting). Missing this check put step 86's code over jpeg_dma_methods
+     0x84e04, which the L1 JPEG code calls on every shot (garbage on the screen after each shot).
 Function boundaries: every direct CALL target, every named function in docs/bf547-names, every
 pointer target, and every instruction after an RTS / JUMP that nothing jumps into.
 
@@ -18,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIS = os.path.join(ROOT, 'work', 'BF547.dis')
 BIN = os.path.join(ROOT, 'work', 'unpacked', 'BF547')
 BASE, END = 0x20000, 0x1056a8          # image in DDR; .bss starts at END
+L1_SRC, L1_END, L1_DST = 0x20008, 0x2733c, 0xffa00000   # L1 instruction code: file range and where it runs
 CODE_LO, CODE_HI = 0x2c0c0, 0xe3000      # SDRAM code (below: L1 copy source + our gap; above: data)
 COV_DDR = 0x200000 >> 1
 
@@ -45,6 +50,31 @@ def load_dis():
     for i, a in enumerate(addrs[:-1]):
         ins[a] = (addrs[i + 1] - a, ins[a][1])
     return ins
+
+
+def l1_refs(img):
+    """(L1 address, SDRAM target) for every long CALL / JUMP.L and every R/P constant pair in the L1 code"""
+    out = []
+    for i in range(L1_SRC - BASE, L1_END - BASE - 3, 2):
+        h = struct.unpack_from('<H', img, i)[0]
+        if h >> 8 in (0xe2, 0xe3):
+            off = ((h & 0xff) << 16) | struct.unpack_from('<H', img, i + 2)[0]
+            if off & 0x800000:
+                off -= 1 << 24
+            pc = L1_DST + i - (L1_SRC - BASE)
+            out.append((pc, (pc + 2 * off) & 0xffffffff))
+    half = {}                                 # register -> (high, low) halves seen so far
+    for i in range(L1_SRC - BASE, L1_END - BASE - 3, 2):
+        h = struct.unpack_from('<H', img, i)[0]
+        if h >> 8 == 0xe1:
+            v = struct.unpack_from('<H', img, i + 2)[0]
+            reg = h & 0x3f; hi = (h >> 6) & 1
+            hv, lv = half.get(reg, (None, None))
+            half[reg] = (v, lv) if hi else (hv, v)
+            hv, lv = half[reg]
+            if hv is not None and lv is not None:
+                out.append((L1_DST + i - (L1_SRC - BASE), (hv << 16) | lv))
+    return [(f, t) for f, t in out if CODE_LO <= t < CODE_HI]
 
 
 def coverage():
@@ -134,6 +164,8 @@ def main():
             inbound.setdefault(func_of(t), set()).add(f'ref {f:#x}')
     for p in ptrs:
         inbound.setdefault(func_of(p), set()).add('ptr')
+    for f, t in l1_refs(img):
+        inbound.setdefault(func_of(t), set()).add(f'L1 {f:#x}')
 
     dead = []
     for i, s in enumerate(starts[:-1]):

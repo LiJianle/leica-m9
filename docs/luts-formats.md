@@ -205,7 +205,7 @@ It then does the following [verified]:
 | 0x24 | u32 | 1 | 22 | hdr[9]: ISO block stride in words | BF547 check [verified] |
 | 0x28 | u32 | 1 | 0xac | hdr[10]: offset of the ISO section | BF547 [verified]; the BF561 uses the constant 0xac |
 | 0x2c | u32 | 1 | 0x17d2c | hdr[11]: offset of the dual-output row table | BF561 -> L2+0x884 [verified] |
-| 0x30 | u32 | 1 | 0x648a4 | hdr[12]: offset of the weight table | no reader found |
+| 0x30 | u32 | 1 | 0x648a4 | hdr[12]: offset of the weight table | BF547 `0x62598`: copies 0x4000 bytes from here for every dual-output table set [verified; the BF561 does not read it] |
 | 0x34 | u8 | 24 | 0xcc | padding | - |
 | 0x4c | u32 | 5 | 0, 2048, 2, 5, 5 | -> L2+0x7b4..0x7c4. +0x7b8 = LUT stride [verified]. +0x7c4 = matrices per group [verified]. +0x7bc = row of the mono matrix [verified use]. | `SetLutL3`, `SetMatrixL3` |
 | 0x60 | u32 | 3 | 1, 128, 64 | -> L2+0x1e4: unknown | [verified copy] |
@@ -292,8 +292,8 @@ The selections in `Set` (bf0 `0xfeb16904 / 0xfeb1d1b4`) are [verified]:
 | 0xacf8 (hdr[4]) | s16[2050] | 13 | Sharpening (edge-gain) tables, one per ISO, values -1024..1025 | `LoadAndModifySharpnessDa` via L2+0x664 [verified] |
 | 0x17d2c (hdr[11]) | u16[3516] | 1 | Sensor row -> dual-output pattern index (0..299) | `CorrectionDualOutput` (bf0 `0xfeb10004 / 0xff612efc`) via L2+0x884 [verified pointer]; use [inferred] |
 | 0x198a4 | u8[300][1024] | 1 | 0/1 patterns, 44957 ones | Pointer derived from L2+0x884 (+0x888) [inferred] |
-| 0x648a4 (hdr[12]) | u32[8] + u32[8] | 1 | (5, 512, 256, 128, 64, 32, 0, 0) and (1, 2, 4, 5, 6, 7, 8, 0) | no reader found |
-| 0x648e4 | u32[4] | 991 | Records in blocks of 512/256/128/64/32. That makes 992 records, but the file ends 4 bytes into the last one (12 bytes at 0x686d4). | no reader found [verified absence of hdr[12] use] |
+| 0x648a4 (hdr[12]) | u32[8] + u32[8] | 1 | (5, 512, 256, 128, 64, 32, 0, 0) and (1, 2, 4, 5, 6, 7, 8, 0). The records really start at 0x648e0 (u32[15] header) | BF547 `0x62598` [verified] |
+| 0x648e4 | u32[4] | 991 | Records in blocks of 512/256/128/64/32. Counted from 0x648e0 the 992 records end exactly at the file end. Cubic B-spline weights (Q10, each record sums to 1021..1023) for the **dual-output correction table of the right half of the CCD** (FPGA register 0x0f), evaluated at `0x61ca8` together with the factory data DULOUTP. **Never overwrite**: build 45 did and the right half of every picture was noise. Check: `tools/dualouttest.py` | BF547 `0x62598` / `0x62184` [verified] |
 
 Selection formulas [verified code; the meaning of the inputs is inferred]:
 - `SetLutL3`: L2+0x7a4 = base + hdr[1] + 2048 * (10*L2[0x7a0] + 5*L2[0x78c] + L2[0x790]).
