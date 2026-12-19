@@ -1,11 +1,12 @@
 # Leica M9 Pro Max
 
-<p align="center"><img src="docs/readme/hero.png" alt="Pro Max 的 INFO 页、菜单和白平衡偏移面板" width="100%"></p>
+<p align="center"><img src="docs/readme/hero.png" alt="Pro Max 的 INFO 页、画质设置和胶片模拟" width="100%"></p>
 
 基于徕卡官方 M9 固件 **1.216** 的非官方增强版：
 
-- **界面**：新的菜单、INFO 页、对话框和回放界面；INFO 页下面三格可以自选，能直接改 ISO、白平衡等。
-- **图像**：自动白平衡细调、白平衡偏移、暗部高光细节、高感降噪、JPEG 高画质、坏点屏蔽。
+- **图像**：动态范围优化（含高光重建）、AWB 增强、白平衡偏移、高 ISO 降噪、高质量 JPG、坏点屏蔽。
+- **胶片模拟**：5207、800T（高光红晕）、颗粒效果、日期水印。
+- **界面**：新的菜单、INFO 页、对话框和回放界面；INFO 页下面三格可以自选，能直接改值。
 - **其他**：回放快速预览；镜头表加了新镜头。
 
 > [!WARNING]
@@ -13,48 +14,60 @@
 
 ## 下载与安装
 
-**[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-2_012.UPD)**（点击直接下载 `M9-2_012.UPD`，v1.2；历史版本见 [Releases](https://github.com/LiJianle/leica-m9/releases)）
+**[⬇ 下载最新版](https://github.com/LiJianle/leica-m9/releases/latest/download/M9-2_013.UPD)**（点击直接下载 `M9-2_013.UPD`，v1.3；历史版本见 [Releases](https://github.com/LiJianle/leica-m9/releases)）
 
 0. 先看 MENU →「固件」是不是 1.216，不是的话先刷一次[原厂 1.216](#风险与恢复)。
-1. 把 `M9-2_012.UPD` 放到 SD 卡根目录，**文件名不要改**，卡上只放这一个 `.UPD`。
-2. 电池充满，插卡开机，提示更新到 2.012 时选「是」。
+1. 把 `M9-2_013.UPD` 放到 SD 卡根目录，**文件名不要改**，卡上只放这一个 `.UPD`。
+2. 电池充满，插卡开机，提示更新到 2.013 时选「是」。
 3. 等大约 3 分钟，完成后关机再开。**更新时不要关机、不要取卡。**
-4. 刷完删掉卡上的 `M9-2_012.UPD`。
+4. 刷完删掉卡上的 `M9-2_013.UPD`。
 
 - 作者只在 M9 上验证过；有用户在 M9-P 和 M-E 上刷成功过。M9 Monochrom 没测试过，不建议刷。M Monochrom、M（Typ 240）等后来的机型**不能刷**。
-- 文件名里的 2.012 只是 Pro Max 的版本号（2.0xx = Pro Max 1.x），刷完 MENU →「固件」仍显示 1.216。
+- 文件名里的 2.013 只是 Pro Max 的版本号（2.0xx = Pro Max 1.x），刷完 MENU →「固件」仍显示 1.216。
 - **刷回原厂**：同样的步骤，换成[原厂 1.216](#风险与恢复)。
 
 ## 功能
 
 ### 图像
 
-开关都在 MENU 最下面，关机后会记住，关掉就和原厂一样。除了坏点屏蔽，都跟着**用户个人设定**走。
+开关在 MENU 最下面的「画质设置」和「胶片模拟」里，关机后会记住，关掉就和原厂一样。除了坏点屏蔽，都跟着**用户个人设定**走。
 
 | 功能 | 作用 | 生效条件 |
 |---|---|---|
-| **自动白平衡细调** | 在原厂自动白平衡的基础上，再用画面里的中性灰修正一次 | 白平衡 = 自动 |
-| **暗部高光细节** | JPEG 暗部稍微提亮，高光柔和过渡、不容易过曝；「开启 2x」暗部提亮更多 | 反差 = 标准；只影响 JPEG |
+| **动态范围优化** | 标准 / 增强两档，按画面自动调：大光比画面暗部多提，低反差画面几乎不动；高光重建多保留约 0.5 EV | 反差 = 标准；只影响 JPG |
+| **AWB 增强** | 在原厂自动白平衡的基础上，再用画面里的中性灰修正一次 | 白平衡 = 自动 |
 | **白平衡偏移** | 冷 / 暖、绿 / 品红各 ±9 格 | 所有白平衡模式 |
-| **高感降噪** | ISO 400 起去掉彩色噪点，保留亮度颗粒 | 锐度 = 标准；只影响 JPEG |
-| **JPEG 高画质** | 精细 JPEG 质量 97 → 99，文件约大 1.5 倍，可拍张数相应变少 | JPG 精细；只影响 JPEG |
-| **坏点屏蔽** | 在相机里检测坏点，之后拍的照片（DNG 和 JPEG）自动修掉。见[怎么用](#坏点屏蔽怎么用) | 开启，并且卡上有坏点表 |
+| **高 ISO 降噪** | ISO 400 起去掉彩色噪点，保留亮度颗粒 | 锐度 = 标准；只影响 JPG |
+| **高质量 JPG** | 精细 JPG 质量 97 → 99，文件约大 1.5 倍，可拍张数相应变少 | JPG 精细；只影响 JPG |
+| **坏点屏蔽** | 在相机里检测坏点，之后拍的照片（DNG 和 JPG）自动修掉。见[怎么用](#坏点屏蔽怎么用) | 开启，并且卡上有坏点表 |
 
-### INFO 页自定义
+### 胶片模拟
 
-下面三格默认是 SD 卡 / 快门速度 / 镜头，可以换成 ISO、白平衡、曝光补偿、压缩格式、分辨率、镜头、快门速度、SD 卡中的任意三个。
+只影响 JPG，DNG 不变。
 
-- **选内容**：MENU 最下面「INFO 页自定义」。左右选格，上下换项目，SET 保存。
+| 功能 | 选项 |
+|---|---|
+| **胶片风格** | 关闭 / 5207（日光型电影卷，干净通透）/ 800T（灯光型，亮光周围带红晕） |
+| **颗粒效果** | 关闭 / 弱 / 中 / 强 |
+| **日期水印** | 关闭 / 年月日 / 年月 / 月日 / 月日时 |
+
+### INFO 页布局
+
+下面三格默认是 SD 卡 / 快门速度 / 镜头，可以从 13 项里选：ISO、白平衡、曝光补偿、压缩格式、分辨率、镜头、快门速度、SD 卡、胶片风格、颗粒效果、日期水印、动态范围优化、AWB 增强。
+
+- **选内容**：MENU →「INFO 页布局」。左右选格，上下换项目，SET 保存。
 - **直接改值**：在 INFO 页按方向键选中一格，上下键或拨轮改值，SET 退出。快门速度和 SD 卡只能看。
 
-<p align="center"><img src="docs/readme/infocells.png" alt="在 INFO 页上直接改 ISO 和白平衡" width="100%"></p>
-<p align="center"><sub>左：改 ISO　右：改白平衡</sub></p>
+<p align="center"><img src="docs/readme/infocells.png" alt="在 INFO 页上直接改胶片风格和白平衡" width="100%"></p>
+<p align="center"><sub>左：改胶片风格　右：改白平衡</sub></p>
 <p align="center"><img src="docs/readme/infocells2.png" alt="选择三格内容的设置页和自选后的 INFO 页" width="100%"></p>
-<p align="center"><sub>左：选三格内容　右：换成压缩格式 / 分辨率 / 镜头后的 INFO 页</sub></p>
+<p align="center"><sub>左：选三格内容　右：换成胶片风格 / 白平衡 / 曝光补偿后的 INFO 页</sub></p>
 
 ### 其他
 
 - **回放快速预览**：回放 DNG 时先显示内嵌的预览图，不用等整张 RAW 读完。
+- **SET 页曝光补偿**：光标移到这一行就显示标尺，左右键直接调，自动保存。
+- **右键进入**：MENU 和 SET 页里按 → 和 SET 一样，能进子页、打开选项。
 - **镜头表**：加了 5 支 M9 之后推出的镜头。
 
   | 镜头 | 识别方式 | 镜头校正 |
@@ -70,7 +83,7 @@
 **每组左边是原厂 1.216，右边是 Pro Max。** 截图来自模拟器，和相机屏幕一致，放大了 2 倍。
 
 <p align="center"><img src="docs/readme/vs_info.png" alt="INFO 页：原厂和 Pro Max" width="100%"></p>
-<p align="center"><sub>INFO 页。原厂不认识新的 APO-Summicron 35 f/2，显示「无编码」</sub></p>
+<p align="center"><sub>INFO 页</sub></p>
 <p align="center"><img src="docs/readme/vs_menu.png" alt="菜单：原厂和 Pro Max" width="100%"></p>
 <p align="center"><sub>菜单</sub></p>
 <p align="center"><img src="docs/readme/vs_pop.png" alt="选项弹窗：原厂和 Pro Max" width="100%"></p>
@@ -95,29 +108,30 @@
 
 ### 菜单
 
-<p align="center"><img src="docs/readme/menu.png" alt="菜单第一页和最下面的新设置" width="100%"></p>
-<p align="center"><sub>左：菜单第一页　右：最下面是新加的设置</sub></p>
+<p align="center"><img src="docs/readme/menu.png" alt="菜单最下面的新设置和关于页" width="100%"></p>
+<p align="center"><sub>左：菜单最下面是新加的设置　右：在「固件」上按 → 打开关于页</sub></p>
 <p align="center"><img src="docs/readme/inline.png" alt="行内切换和选项面板" width="100%"></p>
-<p align="center"><sub>左：两个选项在行内左右切换　右：选项多的设置在面板里选</sub></p>
-<p align="center"><img src="docs/readme/more.png" alt="日期设置和删除菜单" width="100%"></p>
-<p align="center"><sub>左：日期设置　右：回放时按删除键</sub></p>
+<p align="center"><sub>左：选项少的设置在行内左右切换　右：选项多的设置在面板里选</sub></p>
+<p align="center"><img src="docs/readme/more.png" alt="SET 页曝光补偿标尺和个人设定改名页" width="100%"></p>
+<p align="center"><sub>左：SET 页曝光补偿，左右直接调　右：保存个人设定时改名</sub></p>
 
 ### 白平衡偏移
 
-<p align="center"><img src="docs/readme/wb.png" alt="白平衡偏移面板" width="100%"></p>
+<p align="center"><img src="docs/readme/wb.png" alt="白平衡偏移面板" width="49%"></p>
 <p align="center"><sub>红点是正在选的位置，白框是已保存的位置。冷 / 暖、绿 / 品红各 ±9 格</sub></p>
 
 ### 坏点屏蔽
 
 <p align="center"><img src="docs/readme/pixmap.png" alt="坏点屏蔽选项和提示页" width="100%"></p>
-<p align="center"><img src="docs/readme/pixmap2.png" alt="正在检测和检测结果" width="100%"></p>
 
-### 回放信息页 · 镜头
+### 回放 · 镜头
 
 <p align="center"><img src="docs/readme/playinfo.png" alt="回放信息页" width="49%"></p>
 <p align="center"><sub>回放信息页：直方图、曝光和文件信息、拍摄信息</sub></p>
-<p align="center"><img src="docs/readme/lens.png" alt="自动识别新镜头和手动镜头列表" width="100%"></p>
-<p align="center"><sub>左：自动识别出 APO-Summicron 35 f/2　右：手动列表最后是新加的 5 支镜头</sub></p>
+<p align="center"><img src="docs/readme/playmenu.png" alt="回放时的保护和删除菜单" width="100%"></p>
+<p align="center"><sub>左：回放时按 SET 保护　右：按删除键</sub></p>
+<p align="center"><img src="docs/readme/lens.png" alt="手动镜头列表" width="49%"></p>
+<p align="center"><sub>手动列表最后是新加的 5 支镜头</sub></p>
 
 ## 坏点屏蔽怎么用
 
@@ -149,10 +163,10 @@
 ## 常见问题
 
 **DNG 会被改吗？**
-RAW 数据不变，只有坏点屏蔽修掉的点，以及白平衡细调 / 偏移改了 DNG 里记录的白平衡（软件里随时能改）。其他功能只影响 JPEG。
+RAW 数据不变，只有坏点屏蔽修掉的点，以及 AWB 增强 / 白平衡偏移改了 DNG 里记录的白平衡（软件里随时能改）。其他功能只影响 JPG。
 
 **拍照会变慢吗？**
-高感降噪和 JPEG 高画质会让 JPEG 慢一点，只拍 DNG 没有区别。
+高 ISO 降噪、高质量 JPG 和胶片模拟会让 JPG 慢一点，只拍 DNG 没有区别。
 
 ## 开发
 
@@ -162,11 +176,12 @@ RAW 数据不变，只有坏点屏蔽修掉的点，以及白平衡细调 / 偏�
 
 ```bash
 python3 tools/mkdata.py      # 从原厂固件生成改过的数据表（色调表、镜头表、空坏点表）
-python3 tools/m9fw.py build mods/m9-plus/mod-menu41.json -o build/M9-2_012.UPD
+python3 tools/m9fw.py build mods/m9-plus/mod-menu87.json -o build/M9-2_013.UPD
 ```
 
 ## 许可
 
 - 本仓库的代码和文档采用 MIT 许可，见 [LICENSE](LICENSE)。
 - Releases 里的升级文件包含修改过的徕卡固件。徕卡固件的版权归 Leica Camera AG 所有，这些文件只供 M9 机主自用。
+- 界面字体：思源黑体（Source Han Sans）和 Liberation Sans，都采用 SIL OFL 1.1 许可。
 - Leica 和 M9 是 Leica Camera AG 的商标。本项目和徕卡公司没有任何关系。
