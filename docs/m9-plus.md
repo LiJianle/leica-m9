@@ -1357,3 +1357,15 @@ JPG 的 EXIF 里，反差和饱和度记的仍是菜单里的值，开仿色时�
   - 存着的设置当下标：胶片风格读回后先把去掉的 5207+ / STV / 500T 换掉，再限在 0–5；颗粒 0–3、日期 0–4、白平衡偏移 −9..9，超出读成 0；动态范围档位算出来总在 0–4；INFO 布局三项都要小于 13（三处检查在第 87 版里都是 13）且互不相同，否则用默认。
   - 没卡、空卡：模拟器里原厂和第 87 版按同样的键走一遍（INFO、回放、右键、SET、MENU），表现一样；没卡时可拍是「---」、卡条全空。PIXMAP.BIN 读的时候查格式、点数 ≤ 4096、文件大小、每个点在传感器内。
   - 连拍：胶片风格按每张照片自己记录里的字节选表，红晕写在这张照片自己的预览槽，动态范围档位随这张照片发给图像芯片；颗粒和日期在这张照片开始编码时读一次菜单值。
+
+## 第 88 步（2026-12-20）：JPEG 与 DNG 写入标准 EXIF 镜头信息
+
+- 改动：两处 hook（`exif_fill_jpeg_tags` 0x658f4、`dng_write_exif_tags` 0x67bdc）在写完 0xA420 后改调 `exif_add_lens`；它先原样写 0xA420，再按 MakerNote 0x3405 的镜头编码查 63 支镜头（原厂 58 + 第 22 步 5 支），命中时写 0xA433 `Leica` 和 0xA434 现代徕卡型号（无 `Leica ` 前缀）；未识别镜头（0x00–0x03 等）不写新标签。因常规死代码空隙不足，拆成入口 `exif_add_lens` 与格式化子函数 `fmt_lens`（`LINK 0` 保存 RETS，内部 `CALL` 不会破坏返回地址）。工具：[tools/exiflens.py](../tools/exiflens.py)。
+- 地址与占用：`exif_add_lens` 在 0x38e04（126/180 字节，原 `cardstate_ctor_dup`）；`fmt_lens` 在 0x8b7c0（144/184 字节，原 `tiff_read_type8_b/c`）；四段只读表在 0x904d8（150）、0xcca78（142）、0xa8340（120）、0xd40d4（72），共 484 字节；两处 4 字节 CALL 替换。8 段补丁合计覆盖 762 字节，与 mod-menu87 零重叠。六个区间均来自 `tools/deadcode.py` 的具名死代码区（含 L1 0x20008–0x2733c 引用检查），并在完整开机 + INFO/MENU 流程中用 `M9_WATCH` 监视，读写命中均为 0。
+- 选址教训：初版曾用 0x8375c（`shell_tty_thread`），冷启动在 0xd432a 双重故障。反汇编与 `M9_TRACE_PCS` 证实 0x343d8 会调 `shell_thread_ctor` 0x83714 并真正启动 `shell_tty_thread` 0x83758（入口指针在 vtable 0xfe7fc）；`deadcode.py` 被名称表里重复的 0x8375a 边界骗过，把 0x8375a–0x83864 误判为死代码。0x8375c 因此弃用。
+- 静态审计：`codecheck.py mods/m9-plus/mod-menu88.json` → `56 functions entered from stock code, 213 entries in all, 7 + 6 known exceptions` / `all OK`，退出码 0；没有新增例外，也没有扩大 `LUTS_OPEN`。`exiflens.py` 把编码字节改为零扩展读取（0x00010118 仍识别为 0x18）。
+- 模拟器测试：[tools/exiflenstest.py](../tools/exiflenstest.py) 用真实 `exif_add_lens` + `fmt_lens` + `ifd_add_ascii` 跑 63 支镜头 + 5 个未知编码（136 组必测 JPG/DNG），另加 1 个高位编码用例（共 138 组）；`all OK`：tag 升序、0xA420、0x920A、MakerNote 0x3405、0xA433/0xA434、R4–R7/P3–P5/SP 哨兵、未知编码与 mod-menu87 基线逐字节一致，exiftool 零告警。
+- UI 冷启动 A/B 冒烟：`build/baseline87` 生成 `t87`，第 88 步生成 `t88`；挂 35/1.4 ASPH.（`c076`，2800 ms），按键 `menu@3200`、`info@4800`，截图 4200/5800 ms（先开 MENU 再按 INFO；若先 INFO 再按 MENU，第 87 步基线也会回到黑屏）。首次开机 t88 先从 `prom.bin` 同步 `ccddata` 到闪存（多花约 20M 指令），同步后重跑与 t87 的按键指令数完全一致（MENU @51149190、INFO @65082470）；两张截图非黑像素比例 86.49% / 90.33%，与 t87 逐字节完全相同，INFO 显示镜头 `35 f/1.4`。
+- 数据准备：`mkdata.py` 修正 `LUTS-t46` 落盘时机（look800 导入时读取），13 项 EXPECT 全部 `ok`；`LUTS-t82` / `FONT1-t68` / `FONT2-t68` 从 v1.3 发布固件提取，基线重建与 v1.3 逐字节一致。
+- 打包：`mods/m9-plus/mod-menu88.json` → `build/M9-2_014.UPD`（9,550,160 字节，sha256 `c3c97d231171ae1441d50c50bca3a68d319c8aca052a0834bfabe446a6aabebd`）。与第 87 步基线 diff 只有 BF547 变化；BF547 实际字节差异 728（8 段补丁覆盖 762 字节，其中 34 字节新值恰好等于原值）。
+- 安全说明：**模拟器已完成冷启动及 INFO / MENU UI A/B 冒烟（与第 87 步基线逐字节一致，35 f/1.4 镜头正常识别）以及 136 组（另加高位编码 2 组）JPG/DNG EXIF 端到端与基线逐字节对比测试；拍照尚未在真机上实测**。打包前 `m9fw.py verify` / `jpegencodetest.py --quick` / `awbtest.py 50` 均通过。

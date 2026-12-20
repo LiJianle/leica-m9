@@ -92,6 +92,7 @@
 | 85 | [keyage85.py](keyage85.py)、[isocenter85.py](isocenter85.py) | 快速按上下不再丢键（上下键在队列里等 2 秒内都处理）；回放顶栏 ISO 居中 |
 | 86 | [infowheel86.py](infowheel86.py)、[profright86.py](profright86.py)、[protstyle86.py](protstyle86.py)、[pnstyle86.py](pnstyle86.py) | INFO 卡片选中时当前值不动；右对齐不算末尾空格；回放保护菜单、个人设定改名页换成我们的样式 |
 | 87 | [protstyle86.py](protstyle86.py)（改了放代码的位置）、[deadcode.py](deadcode.py)、[m9fw.py](m9fw.py)、[codecheck.py](codecheck.py) | 修复第 86 步拍完照花屏：保护菜单代码挪出 JPEG 编码要用的 0x84e04；找空位和打包时都检查 L1 代码里的调用；codecheck.py 静态检查我们加的代码：寄存器保存、出入栈配平 |
+| 88 | [exiflens.py](exiflens.py)、[exiflenstest.py](exiflenstest.py) | JPEG / DNG 写入标准 EXIF 镜头制造商（0xA433 Leica）与镜头型号（0xA434，无 Leica 前缀）；模拟器测试 136 组（另加高位编码 2 组）EXIF 序列化并做基线逐字节对比 |
 
 ## 模拟器里的单元测试
 
