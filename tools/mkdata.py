@@ -89,6 +89,8 @@ def main():
         import filmlook
         import lookfix
         out['LUTS-t46'] = filmlook.make_luts(out['LUTS-t44'])
+        # look800 reads LUTS-t46 at import time (look800.STOCK_TABS); write it before that import
+        open(os.path.join(OUT, 'LUTS-t46'), 'wb').write(out['LUTS-t46'])
         out['LUTS-t49'] = lookfix.make_luts(out['LUTS-t46'])
         import tone50
         out['LUTS-t50'] = tone50.make_luts(out['LUTS-t49'])
