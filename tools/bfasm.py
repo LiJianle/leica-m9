@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """Tiny Blackfin assembler for BF547 patches (no Blackfin `as` is available on this machine).
 
@@ -13,7 +14,7 @@ import re
 import subprocess
 import tempfile
 
-OBJDUMP = '/opt/homebrew/opt/binutils/bin/objdump'
+OBJDUMP = os.environ.get('OBJDUMP', '/opt/homebrew/opt/binutils/bin/objdump')
 
 def regnum(r):
     if r in ('SP', 'FP'):

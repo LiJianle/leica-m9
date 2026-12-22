@@ -347,7 +347,7 @@ def apply(G, X, p, rb_parity=0, strip=512):
 
 # ============================================================================ simulator
 SIM_DEFAULT = os.path.join(ROOT, 'work', 'nrsim', 'build-sim', 'sim', 'bfin', 'run')
-OBJCOPY = '/opt/homebrew/opt/binutils/bin/objcopy'
+OBJCOPY = os.environ.get('OBJCOPY', '/opt/homebrew/opt/binutils/bin/objcopy')
 FIS = os.path.join(ROOT, 'emu/work/t3/fis.bin')
 PROM = os.path.join(ROOT, 'emu/work/t3/prom.bin')
 SIM_PATCH_OLD = """  insn_len = _interp_insn_bfin (cpu, pc);

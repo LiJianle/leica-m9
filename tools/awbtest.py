@@ -21,7 +21,7 @@ import awbpatch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.path.join(ROOT, 'emu/build-sim/sim/bfin/run')
-OBJCOPY = '/opt/homebrew/opt/binutils/bin/objcopy'
+OBJCOPY = os.environ.get('OBJCOPY', '/opt/homebrew/opt/binutils/bin/objcopy')
 BF547 = os.path.join(ROOT, 'work/unpacked/BF547')
 FIS = os.path.join(ROOT, 'emu/work/t3/fis.bin')
 PROM = os.path.join(ROOT, 'emu/work/t3/prom.bin')

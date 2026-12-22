@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """Static checks of the code a mod adds to BF547 (step 87 audit, 2026-12-19).
 
@@ -13,7 +14,7 @@ import collections, json, os, re, struct, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from pixopts import built_image
-OBJDUMP = '/opt/homebrew/opt/binutils/bin/objdump'
+OBJDUMP = os.environ.get('OBJDUMP', '/opt/homebrew/opt/binutils/bin/objdump')
 OK = {
     0x2db8c: 'lt_fix (step 49): inline hook in the thumbnail pixel loop, R0-R7 / P2 are free there (tools/lookfix.py ch_thumb)',
     0x50b64: 'lens table code: the code after its RTS is a separate function reached by JUMP',
@@ -21,6 +22,7 @@ OK = {
     0x477a0: 'ev_draw (step 67): inline in pop_draw (push R7:4/P5:3, LINK 0x28); leaves pop_draw itself (tools/setpage.py)',
     0xcb100: 'calls the stock function at 0x75280 past its replaced prologue (same push + R6.H)',
     0xcb8e4: 'calls the stock function at 0x755f8 past its replaced prologue (same push + LINK)',
+    0x229a2: 'dctfast92 fused entry: pushes R7:4 like stock transform 0x22998, falls into stock DCT tail which pops them',
     0xd665a: 'calls the stock function at 0x75584 past its replaced prologue (same push + LINK)',
 }
 # helpers that return results in callee-saved registers on purpose (the caller reads them after the call)
