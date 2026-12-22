@@ -93,6 +93,11 @@
 | 86 | [infowheel86.py](infowheel86.py)、[profright86.py](profright86.py)、[protstyle86.py](protstyle86.py)、[pnstyle86.py](pnstyle86.py) | INFO 卡片选中时当前值不动；右对齐不算末尾空格；回放保护菜单、个人设定改名页换成我们的样式 |
 | 87 | [protstyle86.py](protstyle86.py)（改了放代码的位置）、[deadcode.py](deadcode.py)、[m9fw.py](m9fw.py)、[codecheck.py](codecheck.py) | 修复第 86 步拍完照花屏：保护菜单代码挪出 JPEG 编码要用的 0x84e04；找空位和打包时都检查 L1 代码里的调用；codecheck.py 静态检查我们加的代码：寄存器保存、出入栈配平 |
 | 88 | [exiflens.py](exiflens.py)、[exiflenstest.py](exiflenstest.py) | JPEG / DNG 写入标准 EXIF 镜头制造商（0xA433 Leica）与镜头型号（0xA434，无 Leica 前缀）；模拟器测试 136 组（另加高位编码 2 组）EXIF 序列化并做基线逐字节对比 |
+| 89 | [halofast89.py](halofast89.py) | 红晕插值跳过：相等端点直接取值、无贡献绿色跳过混合（测试 speedtest.py / look800test.py） |
+| 90 | [pixfast90.py](pixfast90.py) | 颗粒并行、色彩查表 4x2 分组、中性色度块跳过变换量化 |
+| 91 | [jpegfast91.py](jpegfast91.py) | JPEG 量化分组找末项 |
+| 92 | [dctfast92.py](dctfast92.py)、[speedtest.py](speedtest.py) | 8 位展开与 DCT 第一遍行变换融合；speedtest 比较各步输出字节与模拟指令数 |
+| 93 | [hufffast93.py](hufffast93.py) | JPEG 霍夫曼 AC 熵编码加速（入口读 state、EOB 改走 writer） |
 
 ## 模拟器里的单元测试
 
