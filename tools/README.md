@@ -98,6 +98,7 @@
 | 91 | [jpegfast91.py](jpegfast91.py) | JPEG 量化分组找末项 |
 | 92 | [dctfast92.py](dctfast92.py)、[speedtest.py](speedtest.py) | 8 位展开与 DCT 第一遍行变换融合；speedtest 比较各步输出字节与模拟指令数 |
 | 93 | [hufffast93.py](hufffast93.py) | JPEG 霍夫曼 AC 熵编码加速（入口读 state、EOB 改走 writer） |
+| 94 | [menugroup94.py](menugroup94.py)、[menugrouptest.py](menugrouptest.py) | MENU 收纳成拍摄 / 滤镜 / 系统三组（11 / 6 / 17 行，原 34 行全保留） |
 
 ## 模拟器里的单元测试
 
