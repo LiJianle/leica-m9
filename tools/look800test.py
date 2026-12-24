@@ -144,6 +144,7 @@ def main():
     if '第 64 步' in mod['name']: import halo; halo.activate()
     else: l8.activate()
     if '第 81 步' in mod['name']: import look81; look81.activate()
+    if '第 94 步' in mod['name']: import haloadapt94; l8.model_map = haloadapt94.model_map94
     test_small(mod); bad = test_jpeg(mod, '--full' in sys.argv); print('all OK' if not bad else f'{bad} BAD'); return bad
 
 

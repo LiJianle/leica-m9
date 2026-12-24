@@ -98,6 +98,7 @@
 | 91 | [jpegfast91.py](jpegfast91.py) | JPEG 量化分组找末项 |
 | 92 | [dctfast92.py](dctfast92.py)、[speedtest.py](speedtest.py) | 8 位展开与 DCT 第一遍行变换融合；speedtest 比较各步输出字节与模拟指令数 |
 | 93 | [hufffast93.py](hufffast93.py) | JPEG 霍夫曼 AC 熵编码加速（入口读 state、EOB 改走 writer） |
+| 94 | [haloadapt94.py](haloadapt94.py)、[haloadapt94test.py](haloadapt94test.py) | 800T 红晕暗调自适应：全图暗调增益 + ±6 环形八点局部高反差门控，亮调与第 93 步逐字节一致 |
 
 ## 模拟器里的单元测试
 
