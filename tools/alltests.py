@@ -96,6 +96,7 @@ def main():
     if n >= 137: T += [(f'fix-{k}', ['expfix137test.py', mod, '--only', k, '--cover', f'{out}/fix.cover'], 0) for k in ('same', 'names')]
     if n >= 139: T += [(f'one-{k}', ['oneshot139test.py', mod, '--only', k, '--cover', f'{out}/one.cover'], 0) for k in ('hold', 'quick', 'stock', 's', 'lost', 'bracket', 'soft')]
     if n >= 140: T += [(f'pinfo-{k}', ['pinfofit140test.py', mod, '--only', k, '--cover', f'{out}/pinfo.cover'], 0) for k in 'abc']
+    if n >= 141: T += [(f'recall-{k}', ['recall141test.py', mod, '--only', k, '--cover', f'{out}/recall.cover'], 0) for k in ('again', 'power', 'choose', 'stored', 'back')]
     if n >= 119: T += [(f'menu-{k}', ['menu119test.py', mod, '--only', k, '--cover', f'{out}/menu.cover'], 0) for k in ('wheel', 'lang', 'keep', 'titles')]
     if a.only:
         none = [o for o in a.only if not any(t[0].startswith(o) for t in T)]

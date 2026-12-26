@@ -123,8 +123,13 @@ class Part:
             self.e.tap('menu')
         self.bad.append('MENU does not leave the menu')
 
-    def open_panel(self):
-        b = self.e.frame(); self.e.down('key_x'); return self.e.settle(b)
+    def open_panel(self, first=True):
+        """hold DELETE; first: go to the first function (from build 141 on the panel opens where it was left)"""
+        b = self.e.frame(); self.e.down('key_x'); f = self.e.settle(b)
+        if first and self.e.recall:
+            on, at = self.e.peek(self.e.recall - 16, self.e.recall)
+            for _ in range(at if on else 0): f = self.e.tap('left')
+        return f
 
     def quick(self, key='set'):
         """MENU -> 快捷操作 (row 3 from the end) -> its first row"""

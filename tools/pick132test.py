@@ -6,7 +6,8 @@ every part.
            closed by the half-press and opened again
   choose   up to five: 4/5, 5/5, then the others are dim and SET does nothing on them; down to one, which cannot be taken out
   panel    what is chosen is in the panel, in the order of the page: five, four (dots); panel2  three, two (the other one at one side), one (nothing beside it)
-  use      the panel starts with the first function every time, on the dark screen and on INFO; left / right go round
+  use      left / right go round, a value, on the dark screen and on INFO; opened again: the first function (builds 132 - 140; from 141 on uitest.open_panel
+           goes there, what the panel really opens with is tested by recall141test)
   names    every name stands in the middle of its box (visible width and height, at most 1.5 px beside it), in English and Chinese, and the red dot is clear of it;
            every large value of the panel at most 2 px beside the middle
   none, old, three, six, empty, new   stored settings: no such record / one of build 128 or older (panel off, choices of C and 自拍档 stay, the functions are

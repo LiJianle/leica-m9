@@ -148,6 +148,7 @@
 | 138 | [panelicon138.py](panelicon138.py) | DELETE 面板的标题前加图标，一起居中 |
 | 139 | [oneshot139.py](oneshot139.py) | C 档用个人设定时，按一下只拍一张；关闭 = 原厂连拍（测试 [oneshot139test.py](oneshot139test.py)） |
 | 140 | [pinfofit140.py](pinfofit140.py) | 回放信息页的文字不再缺最后一个词（测试 [pinfofit140test.py](pinfofit140test.py)） |
+| 141 | [recall141.py](recall141.py) | DELETE 面板重新打开时停在上次的功能，关机再开也记得（测试 [recall141test.py](recall141test.py)） |
 
 ## 整版测试
 

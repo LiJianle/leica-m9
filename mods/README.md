@@ -6,7 +6,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `m9-plus/mod-menu140.json` | **当前发布版**（v1.4 = 第 140 步） |
+| `m9-plus/mod-menu141.json` | **当前发布版**（v1.4 = 第 141 步） |
 | `m9-plus/mod-menu87.json` | v1.3 = 第 87 步 |
 | `m9-plus/mod-menu88.json` | v1.3 + EXIF 镜头型号（合并的 PR #4，RyanYuFish） |
 | `m9-plus/mod-menu89.json` … `mod-menu139.json`、`mod-menu88probe.json` | v1.3 到 v1.4 之间的每一步，对应 [docs/m9-plus.md](../docs/m9-plus.md) 第 89–139 步 |

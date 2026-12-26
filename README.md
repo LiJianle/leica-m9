@@ -59,7 +59,7 @@
 
 用法和 ISO 键一样：
 
-- **按住 DELETE** 弹出面板，左右键换参数，上下键或拨轮改值，马上生效；松手约 2 秒后消失。回放时 DELETE 还是删除。
+- **按住 DELETE** 弹出面板，左右键换参数，上下键或拨轮改值，马上生效；松手约 2 秒后消失，下次打开停在上次的参数。回放时 DELETE 还是删除。
 - **选功能**：MENU →「快捷操作」→「DELETE 快调面板」，12 项里最多选 5 项。面板也可以在这里关掉。
 
 <p align="center"><img src="docs/readme/panel.png" alt="DELETE 快调面板和它的设置页" width="100%"></p>
@@ -206,8 +206,8 @@ RAW 数据只有坏点屏蔽修掉的点会变。AWB 矫正、白平衡偏移和
 原厂固件不放在仓库里。自己生成：把徕卡的 1.216 放到 `firmware/stock/m9-1_216.upd`，再下载 v1.4 的 `M9-2_014.UPD`，然后运行：
 
 ```bash
-python3 tools/mkdata.py --from M9-2_014.UPD mods/m9-plus/mod-menu140.json   # 从发布的固件里取出改过的数据表和字体
-python3 tools/m9fw.py build mods/m9-plus/mod-menu140.json -o build/M9-2_014.UPD
+python3 tools/mkdata.py --from M9-2_014.UPD mods/m9-plus/mod-menu141.json   # 从发布的固件里取出改过的数据表和字体
+python3 tools/m9fw.py build mods/m9-plus/mod-menu141.json -o build/M9-2_014.UPD
 ```
 
 ## 许可

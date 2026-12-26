@@ -44,6 +44,8 @@ class Emu:
         self.three = b'SET: change\0' in b or b'Functions\0' in b                               # step 129: three functions in the DELETE panel, its page with three places
         self.pick = b'Functions\0' in b                              # step 132: its page is a switch and twelve functions, one to five of them in the panel
         self.two = b'Self-timer saved\n' in b                        # step 130: C 档 and 自拍档 have one row each, their lists begin 关闭, 使用当前配置
+        r = re.search(b'\x02\xe1\xff\x1f\x42\xe1\xff\0\x51\x54\x08\xe1(..)\x48\xe1(..)', b, re.S)      # recall141.ps_add, which has the address in it
+        self.recall = int.from_bytes(r[1] + r[2], 'little') if r else 0      # step 141: the DELETE panel opens where it was left; here is its position (its "on" 16 bytes before)
         if card and not os.path.exists(self.sd):
             subprocess.run([sys.executable, os.path.join(ROOT, 'emu', 'mksd.py'), self.sd], check=True, stdout=subprocess.DEVNULL)
 
@@ -151,6 +153,16 @@ class Emu:
         for _ in range(abs(n)):
             b = self.frame(); self.ctl(op='wheel', steps=1 if n > 0 else -1); f = self.settle(b, change, quiet)
         return f
+
+    def peek(self, *addrs):
+        """words of the running camera"""
+        get = lambda: re.findall(r'\[m9\] peek (?:0x)?([0-9a-f]+) = (?:0x)?([0-9a-f]+)', self.log()); n = len(get())
+        for x in addrs: self.ctl(op='peek', addr=f'{x:x}')
+        t = time.time()
+        while len(g := get()) < n + len(addrs):
+            if time.time() - t > 30: raise TestFail('peek does not answer')
+            time.sleep(.05)
+        return [int(v, 16) for _, v in g[n:n + len(addrs)]]
 
     def log(self): return open(os.path.join(self.d, 'sim.log'), errors='replace').read()
 
