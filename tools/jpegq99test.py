@@ -8,7 +8,7 @@ writes against the camera formula (tools/jpegq.py cam_table): on + 97 -> the q99
 import json, os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bfasm import Asm
-from awbtest import SIM, OBJCOPY, BF547, FIS, PROM
+from awbtest import SIM, OBJCOPY, FIS, PROM
 from pixopts import built_image
 import jpegq99
 

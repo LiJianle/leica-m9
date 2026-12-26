@@ -40,7 +40,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bfasm import Asm
 from infocells import call_target
-from pixopts import ROOT, built_image, put
+from pixopts import ROOT, built_image
 
 BASE = 0x20000
 REG = (0xc1b1c, 0xc1c6c)                 # cyg_thread_counted_sleep_timed (tools/deadcode.py: no caller; not used by steps 1-52)

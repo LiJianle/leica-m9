@@ -2,9 +2,12 @@
 """Run ser_hook / des_hook (tools/persist.py) in the GDB Blackfin simulator on the patched BF547 image,
 with the firmware's own TLV writer/reader (0x77284, 0x77298, 0x773bc, 0x77478, 0x7741c, 0x77300).
 
-    python3 tools/persisttest.py [mods/m9-plus/mod-menu10.json]
+    python3 tools/persisttest.py [mods/m9-plus/mod-menu10.json]      builds 10-12; PIXFIX=1 for 13, PIXDETECT=1 for 14
+
+History: the addresses come from the scripts of these steps, so later builds, whose code is somewhere else, cannot be tested.
+From build 32 on the settings go through the profiles; tools/ckeeptest.py tests them on the build itself.
 """
-import json, os, random, struct, subprocess, sys, tempfile
+import json, os, random, re, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bfasm import Asm
 from awbtest import SIM, OBJCOPY, BF547, FIS, PROM
@@ -28,6 +31,9 @@ def image(mod):
 
 def main():
     mod = sys.argv[1] if len(sys.argv) > 1 else 'mods/m9-plus/mod-menu10.json'
+    n = int((re.findall(r'mod-menu(\d+)', mod) or ['0'])[0]); need = {13: 'PIXFIX', 14: 'PIXDETECT'}.get(n)
+    if n and not 10 <= n <= 14: raise SystemExit(f'{mod}: only builds 10-14; use tools/ckeeptest.py')
+    if need and os.environ.get(need) != '1': raise SystemExit(f'{mod}: needs {need}=1')
     img = image(mod)
     # labels from the build
     import hotpatch
@@ -123,6 +129,7 @@ def main():
             if bad < 6:
                 print('MISMATCH', c, 'got', got, f'r0 {r0:#x} r7 {r7:#x} r4 {r4:#x} validate {val:#x} p2 {p2:#x} len {ln:#x} cnt {cnt} entry {e_tag:#x} {e_val:#x} want {want_val:#x} term {term:#x}')
     print(f'{len(cases)} cases, {bad} mismatches' + (f' (with 像素映射 bit 4: {sum(pixes)} on)' if pixmode else ''))
+    return bad
 
 
 
@@ -173,4 +180,4 @@ if __name__ == '__main__':
         sw = tuple(int(x) for x in sys.argv[4].split(','))
         print('record length', hex(make_record(sys.argv[2], sys.argv[3], sw)))
     else:
-        main()
+        sys.exit(1 if main() else 0)

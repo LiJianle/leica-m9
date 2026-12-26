@@ -98,11 +98,11 @@ def components(m9fw, path):
     return out
 
 
-def factory_data(m9fw):
+def factory_data(m9fw, hw="00"):
     """Stand-in factory data, serial number records only (see the module comment): the misc
-    partition and the sensor board's serial flash image."""
+    partition and the sensor board's serial flash image. hw: the hardware ID, two digits."""
     def rec(name, serial):
-        return m9fw.Node(name, data=serial.encode().ljust(14, b"\0")[:14] + b"00")
+        return m9fw.Node(name, data=serial.encode().ljust(14, b"\0")[:14] + hw.encode())
     misc = m9fw.build_wad([rec("CTRLBNR", "EMU-CTRL"), rec("CAMNR", "EMU-CAMERA")])
     prom = bytearray(b"\xff" * PROM_SIZE)
     wad = m9fw.build_wad([rec("CCDBNR", "EMU-CCDBOARD"), rec("CCDNR", "EMU-CCD")])

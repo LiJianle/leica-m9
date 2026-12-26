@@ -7,7 +7,7 @@ geometry by hand (blocks per line) and got it wrong, so nothing here is filled i
 Stand-ins (nothing else): the image chip's 16-line strips come from a picture in memory, the two DMA wait functions
 copy with the CPU, the file writer appends to memory, locks and the text output do nothing.
 
-    python3 tools/jpegencodetest.py mods/m9-plus/mod-menu47.json [photo.jpg] [--full] [--save DIR]
+    python3 tools/jpegencodetest.py mods/m9-plus/mod-menu47.json [photo.jpg] [--full] [--save DIR] [--part k/n]
 """
 import io
 import json
@@ -108,7 +108,14 @@ def encode(b, mset, Y, Cb, Cr, look=0, grain=0, date=0, q=95, mono=0, extra=()):
     return b'\xff\xd8' + d[OUT:end], rc              # the start marker and EXIF come from another function
 
 
+def part(av):
+    """take '--part k/n' (k from 0) out of the arguments: this run does every n-th case, starting with the k-th"""
+    if '--part' not in av: return 0, 1
+    i = av.index('--part'); k, n = map(int, av[i + 1].split('/')); del av[i:i + 2]; assert 0 <= k < n; return k, n
+
+
 def main():
+    k_, n_ = part(sys.argv)
     av = [x for x in sys.argv[1:] if not x.startswith('--')]; full = '--full' in sys.argv
     save = av.pop() if '--save' in sys.argv else None
     b = built_image(json.load(open(av[0])))
@@ -124,7 +131,7 @@ def main():
     def dec(j): i = Image.open(io.BytesIO(j)); assert i.size == (W, H), i.size; return np.asarray(i.convert('RGB')).astype(int)
     base, _ = encode(b, grain_addr, Y, Cb, Cr); B = dec(base); print('both off:', len(base), 'bytes')
     e = np.abs(B - np.asarray(im).astype(int)).mean(); print(f'  against the picture: mean error {e:.2f}'); bad += e > 4
-    for g, dt, mono in ((0, 1, 0), (0, 2, 0), (0, 3, 0), (0, 4, 0), (2, 0, 0), (3, 1, 0), (0, 1, 1))[:2 if '--quick' in sys.argv else 9]:
+    for g, dt, mono in ((0, 1, 0), (0, 2, 0), (0, 3, 0), (0, 4, 0), (2, 0, 0), (3, 1, 0), (0, 1, 1))[:2 if '--quick' in sys.argv else 9][k_::n_]:
         if full and (g, dt) not in ((0, 1), (3, 1)): continue
         j, _ = encode(b, grain_addr, Y, Cb, Cr, grain=g, date=dt, mono=mono); D = dec(j)
         if save: open(os.path.join(save, f'g{g}d{dt}m{mono}.jpg'), 'wb').write(j)

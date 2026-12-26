@@ -69,6 +69,7 @@ def main():
                 bad += 1
                 print('MISMATCH', i, {k: v for k, v in c.items() if k != 'G'}, [hex(x) for x in got], [hex(x) for x in want])
     print(f'{len(cases)} cases, {bad} mismatches; table codes seen {sorted(set(lv))}')
+    return bad
 
 
 def run_with_kd(case, code, kd, luts, fw, tmp):
@@ -118,4 +119,4 @@ def _run(case, code, kd, luts, fw, tmp):
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(1 if main() else 0)

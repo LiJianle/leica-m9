@@ -58,14 +58,15 @@ in this dump).
 | 06 | `06` | id,status | **restart into the bootloader** (firmware update) **[verified]** |
 | 07 | `07` | id,status,6 bytes | read 6-byte block **[verified]** |
 | 08 | `08` | id,status,4 bytes | read 4-byte block **[verified]** |
-| 10 | `10` | id,status | one-byte command (camera state helper) **[verified]** |
-| 12 | `12` | id,status | reset / re-sync (camera resets cached status when busy) **[verified]** |
+| 10 | `10` | id,status | start the exposure: the main program's answer to `90 03` once the sensor is ready **[verified]** |
+| 12 | `12` | id,status | release request (`body_cmd12` 0x3f9c0 → controller 0xcab80 → 0xc7bb6): the same way as the release button with all its refusals; the controller then sends `90 01`, `90 03` and later `90 00`. Stock uses: USB tethering (0x5d96c), the debug command `relb` (0x793cc), shot sequences (0x35ad2, 0x358e4); m9-plus step 122: 检测坏点 **[verified-from-code]** |
 | 13 | `13, n` | id,status | **camera state**: n=00 at start, 05 at shutdown **[verified]** |
 | 18 | `18, arg` | id,status | command with one arg byte **[verified]** |
 | 19 | `19, <table>` | id,status | **send a start-up table** (several sent at power-on) **[verified]** |
 | 23 | `23, idx, lo, hi` | id,status | **write parameter `idx`** (16-bit value) **[verified]** |
 | 28 | `28, lo, hi, <=32 bytes` | id,status | **write non-volatile memory** at 16-bit address (whole 0x000-0x8ff written at shutdown) **[verified]**; BODY rejects >32 bytes at once (`"EEPROM-Writes cannot exceed 32 Bytes"`, 0xc7282) |
 | 29 | `29, lo, hi, n` | id,status,n bytes | **read non-volatile memory** (0x000-0xbff read at start) **[verified]** |
+| 32 | `32 lo hi 00 00 n` | id,status,n bytes | read the controller's memory (its handler 0xca2c6). Used by m9-plus: port P0 0x3e0 (bit 1 low = S, bit 2 low = C, bit 0 low = self-timer), the shutter speed dial 0x3d2e (0 A, 1 a speed, 2 B) and its Tv 0x1dbe (16 bit, 1/256 EV, 1/30 = 0x500); 0xc7416 writes both on every change of the dial from the table at 0xc0176 **[verified-from-code]** |
 | 33 | `33` | id,status,27 bytes | **version / info block** + exposure data; decoded by BF547 `body_cmd33_read_info` **[verified]** |
 
 **[inferred]** The 27-byte info block (cmd 33) is where the BF547 reads the controller

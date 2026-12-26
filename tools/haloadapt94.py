@@ -23,7 +23,7 @@ hs_end 把 lamp 粗图（320x214，三通道最小值）喂进源表之前先看
 adapt() 是与固件逐位一致的整数模型，model_map94() = 第 64 步 model_map(adapt(raw))。
 验证：tools/haloadapt94test.py（模拟器暗调/亮调/均匀场 + 模型对照）。
 
-    python3 tools/haloadapt94.py mods/m9-plus/mod-menu93.json mods/m9-plus/mod-menu94.json
+    python3 tools/haloadapt94.py mods/m9-plus/mod-pr5-93.json mods/m9-plus/mod-pr7-94.json
 """
 import json
 import os

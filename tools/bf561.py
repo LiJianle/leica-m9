@@ -17,7 +17,7 @@ then u32 address and u32 size.
 import os, re, struct, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'work', 'unpacked', 'BF561')
+SRC = os.environ.get('BF561_SRC') or os.path.join(ROOT, 'work', 'unpacked', 'BF561')
 OBJDUMP = os.environ.get('OBJDUMP', '/opt/homebrew/opt/binutils/bin/objdump')
 
 # Code-bearing memories of one BF561: core A and core B L1 instruction SRAM, shared L2, external SDRAM.

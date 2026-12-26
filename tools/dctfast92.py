@@ -5,7 +5,7 @@
 L1 映射旧入口保留。模拟：全尺寸相对 RC17 累计 -6.30%，输出逐字节一致，未真机验证。
 依赖第 90 步（中性色度区）与第 91 步后的镜像状态，须按步序运行。
 
-    python3 tools/dctfast92.py mods/m9-plus/mod-menu91.json mods/m9-plus/mod-menu92.json
+    python3 tools/dctfast92.py mods/m9-plus/mod-pr5-91.json mods/m9-plus/mod-pr5-92.json
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

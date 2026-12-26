@@ -1,7 +1,7 @@
 #!/bin/sh
 # Apply the M9 changes to GDB 16.3's Blackfin simulator source (idempotent: each change is
 # skipped when already present).
-#   emu/patch-sim.sh && make -C emu/build-sim all-sim
+#   emu/patch-sim.sh && make -C emu/build-sim all-sim CFLAGS="-O3 -flto -mcpu=native"
 set -e
 ROOT=$(cd "$(dirname "$0")" && pwd)
 python3 -I - "$ROOT/src/gdb-16.3/sim" "$ROOT/m9hle.c" "$ROOT/dv-m9.c" <<'EOF'
@@ -97,10 +97,6 @@ PATCHES = [
      "    hw_abort (me, \"DMA config (striding) %#x not supported (x_modify: %d)\",\n"
      "\t      dma->config, dma->x_modify);\n",
      "  /* M9: any x_modify is handled by bfin_dma_m9_mem.  */\n"),
-    ("bfin/dv-bfin_dma.c", "why: dma stride chunk",
-     "  if (dma->x_modify < 0)\n    /* XXX: This sucks performance wise.  */\n    nr_bytes = dma->ele_size;\n"
-     "  else\n    nr_bytes = min (sizeof (buf), dma->curr_x_count * dma->ele_size);\n",
-     "  nr_bytes = min (sizeof (buf), dma->curr_x_count * dma->ele_size);\n"),
     ("bfin/dv-bfin_dma.c", "why: dma stride to mem",
      "      ret = sim_write (hw_system (me), dma->curr_addr, buf, ret);\n",
      "      ret = bfin_dma_m9_mem (me, dma, buf, ret, 1);\n"),
@@ -122,6 +118,28 @@ PATCHES = [
      "      /* M9: the element size is the one of the config word just loaded from the descriptor.  */\n"
      "      dma->ele_size = (dma->config & WDSIZE) == WDSIZE_32 ? 4 : (dma->config & WDSIZE) == WDSIZE_16 ? 2 : 1;\n"
      "    }\n\n  dma->curr_desc_ptr"),
+    # Descriptor arrays (DMAFLOW_ARRAY): the next descriptor follows the one just read. The stock model went on at
+    # NEXT_DESC_PTR, which arrays do not use, so every second descriptor came from a wrong address (the DNG writer 0x39668).
+    ("bfin/dv-bfin_dma.c", "why: dma array flow",
+     "  bu16 _flows[9], *flows = _flows;\n\n  HW_TRACE ((me, \"dma starting up %#x\", dma->config));\n",
+     "  bu16 _flows[9], *flows = _flows;\n"
+     "  int m9_array = (dma->config & DMAFLOW) == DMAFLOW_ARRAY, m9_size = ndsize * 2;   /* M9: before the descriptor changes them */\n\n"
+     "  HW_TRACE ((me, \"dma starting up %#x\", dma->config));\n"),
+    ("bfin/dv-bfin_dma.c", "why: dma array next",
+     "  dma->curr_desc_ptr = dma->next_desc_ptr;\n",
+     "  dma->curr_desc_ptr = m9_array ? dma->curr_desc_ptr + m9_size : dma->next_desc_ptr;      /* M9: arrays are read in sequence */\n"),
+    # Memory-to-memory copies whose two sides are cut differently (JPEG encoder 0x209a4: rows of a strip -> one block in L1):
+    # a chunk must end at the peer's row. The stock model read on past it and the source side never finished.
+    ("bfin/dv-bfin_dma.c", "why: dma peer row read",
+     "  ret = bfin_dma_m9_mem (me, dma, dest, nr_bytes, 0);\n",
+     "  if (nr_bytes > dma->curr_x_count * dma->ele_size)      /* M9: not past the end of this side's row */\n"
+     "    nr_bytes = dma->curr_x_count * dma->ele_size;\n"
+     "  ret = bfin_dma_m9_mem (me, dma, dest, nr_bytes, 0);\n"),
+    ("bfin/dv-bfin_dma.c", "why: dma peer row write",
+     "  ret = bfin_dma_m9_mem (me, dma, (bu8 *) (uintptr_t) source, nr_bytes, 1);\n",
+     "  if (nr_bytes > dma->curr_x_count * dma->ele_size)      /* M9: not past the end of this side's row */\n"
+     "    nr_bytes = dma->curr_x_count * dma->ele_size;\n"
+     "  ret = bfin_dma_m9_mem (me, dma, (bu8 *) (uintptr_t) source, nr_bytes, 1);\n"),
 
     # 8. SPI: the stock model is a stub (no devices, DMA never completes). Every transfer now
     #    goes through m9_spi_xfer() in m9hle.c, which models what sits on each bus (by default
@@ -360,6 +378,41 @@ PATCHES = [
      "    }\n"
      "  bfin_pint_m9_update (me, pint);\n"
      "}\n"),
+
+    #     The pins are wired to the unit by ASSIGN: keep the level of every port pin, so that the lanes
+    #     show the port they are switched to (they kept the old port's levels, and the first change of a
+    #     pin could be lost: opening the bottom plate, PA15, was not noticed; 2026-12-23).
+    ("bfin/dv-bfin_pint.c", "why: pint m9 levels field",
+     "  /* Order after here is important -- matches hardware MMR layout.  */\n  bu32 mask_set;\n",
+     "  /* M9: raw levels of all the port pins wired to the unit, one word per port.  */\n  bu32 level[8];\n\n"
+     "  /* Order after here is important -- matches hardware MMR layout.  */\n  bu32 mask_set;\n"),
+    ("bfin/dv-bfin_pint.c", "why: pint m9 levels",
+     "static unsigned\nbfin_pint_io_write_buffer (",
+     "/* M9: ASSIGN is written: the lanes take the levels of their new ports.  */\n"
+     "static void\n"
+     "bfin_pint_m9_assign (struct bfin_pint *pint, bu32 assign)\n"
+     "{\n"
+     "  int lane;\n"
+     "\n"
+     "  for (lane = 0; lane < 4; ++lane)\n"
+     "    {\n"
+     "      bu32 bmap = (assign >> (8 * lane)) & 0xff;\n"
+     "      if (bmap < 8)\n"
+     "\tpint->pins = (pint->pins & ~(0xffu << (8 * lane)))\n"
+     "\t\t     | ((pint->level[bmap] >> (8 * (lane & 1))) & 0xff) << (8 * lane);\n"
+     "    }\n"
+     "}\n"
+     "\n"
+     "static unsigned\nbfin_pint_io_write_buffer ("),
+    ("bfin/dv-bfin_pint.c", "why: pint m9 levels assign",
+     "  HW_TRACE_WRITE ();\n",
+     "  HW_TRACE_WRITE ();\n\n  if (mmr_off == mmr_offset(assign))\n    bfin_pint_m9_assign (pint, value);\n"),
+    ("bfin/dv-bfin_pint.c", "why: pint m9 levels event",
+     "\t\t      int source_port, int level)\n{\n",
+     "\t\t      int source_port, int level)\n{\n"
+     "  bu32 *m9_port = &((struct bfin_pint *) hw_data (me))->level[(my_port >> 8) & 7];\n"
+     "  *m9_port = level ? *m9_port | 1u << (my_port & 15) : *m9_port & ~(1u << (my_port & 15));\n"
+     "\n"),
 
     # 14. BF54x SIC: interrupts of the second and third SIC banks were recorded in bank 0.
     ("bfin/dv-bfin_sic.c", "why: sic 54x banks",

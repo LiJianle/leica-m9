@@ -364,7 +364,7 @@ CODE_SECTIONS = ("BF547", "BF561/bf0", "BF561/bf1", "BODY", "FPGA")
 #   FPGA 0x20320000 | BF561 0x20360000 | GUI 0x203e0000 | LUTS 0x208e0000 | ... | BODY 0x20ea0000
 FLASH_PARTITIONS = {"FPGA": 0x40000, "BF561": 0x80000, "GUI": 0x500000, "LUTS": 0x500000, "BODY": 0x40000}
 # At boot FONT1, FONT2 and TRANS are copied out of flash into a 4 MB RAM buffer at 0x0141c700
-# (0x4bed8 sets it up, 0x4bd8c / 0x4be1c copy, each rounded up to 32 bytes). The copy is size-checked,
+# (0x4bf4c sets it up, 0x4bd8c / 0x4be1c copy, each rounded up to 32 bytes). The copy is size-checked,
 # but a lump that does not fit is silently left out, so treat overflow as an error.
 GUI_RAM_BUFFER = 0x400000
 # The buffer is 0x141c700..0x181c700. Since step 45 the grain / date effect (tools/filmfx.py) keeps its tiles and

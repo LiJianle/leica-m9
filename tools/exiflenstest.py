@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Step 88 simulator test: EXIF LensMake/LensModel for JPEG and DNG.
+"""Simulator test of the EXIF LensMake/LensModel code for JPEG and DNG (public step 88 = local step 94).
 
 Runs the firmware's real exif_add_lens + ifd_add_ascii in the GDB Blackfin
 simulator, one lens code per run (interrupts masked).  The resulting IFD writer
 area is inspected for LensMake/LensModel, baseline byte equality for unknown
 lenses, and Blackfin C ABI preservation.
 
-    python3 tools/exiflenstest.py mods/m9-plus/mod-menu88.json
+    python3 tools/exiflenstest.py mods/m9-plus/mod-menu114.json
+
+The entry point is the function that the build's own exif_fill_jpeg_tags calls (0x658f4), so every build can be tested.
 """
-import json, os, struct, subprocess, sys, tempfile
+import json, os, shutil, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bfasm import Asm
 from awbtest import SIM, OBJCOPY, FIS, PROM
 from pixopts import built_image
 import m9tiff
 import exiflens
+from infocells import call_target
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LO, HI = 0x20000, 0x200000
-HARN, WBASE, INFO, UID, RES, DONE = 0xe0000, 0xe1000, 0xe2000, 0xe3000, 0xe5000, 0xe6800
-STACK = 0xfe000
-ENTRY = exiflens.B_CODE[0]
+HARN, WBASE, INFO, UID, RES, DONE = 0x180000, 0x181000, 0x182000, 0x183000, 0x185000, 0x186800      # behind the program
+STACK = 0x19e000
+ADD_ASCII, CALL_SITES = 0x8c584, (0x658f4, 0x67bdc)      # ifd_add_ascii; where the JPEG and the DNG writer call the new code
 UID_STR = b'0123456789abcdef0123456789abcdef\0'
 SAVED = ('R4', 'R5', 'R6', 'R7', 'P3', 'P4', 'FP')
 MARK = {r: 0x5a5a0000 + 0x111 * (i + 1) for i, r in enumerate(SAVED)}
@@ -41,7 +44,7 @@ def maker_note(code):
     return bytes(b)
 
 
-def harness(new):
+def harness(entry):
     a = Asm(HARN)
     a.li('R0', 0xffff); a.data(b'\x30\x00')
     a.li('P0', STACK); a.mov('SP', 'P0'); a.add7('SP', -0x20)
@@ -54,7 +57,7 @@ def harness(new):
     for r in SAVED:
         a.li(r, MARK[r])
     a.li('R0', WBASE); a.li('R1', 0xa420); a.li('R2', UID); a.li('P5', INFO)
-    a.call(ENTRY if new else 0x8c584)
+    a.call(entry)
     a.li('P0', RES); a.st32('P0', 0, 'R0')
     for i, r in enumerate(('R4', 'R5', 'R6', 'R7')):
         a.st32('P0', 4 + 4 * i, r)
@@ -68,12 +71,11 @@ def harness(new):
     return a.assemble()
 
 
-def simulate(mod, new, code):
-    raw = built_image(json.load(open(mod)))
+def simulate(raw, entry, code):
     img = bytearray(HI - LO); img[:len(raw)] = raw
     img[UID - LO:UID - LO + len(UID_STR)] = UID_STR
     struct.pack_into('<I', img, INFO - LO + 0x104, code & 0xffffffff)
-    h = harness(new); img[HARN - LO:HARN - LO + len(h)] = h
+    h = harness(entry); img[HARN - LO:HARN - LO + len(h)] = h
     with tempfile.TemporaryDirectory() as tmp:
         rawf, elf, dump = (os.path.join(tmp, f) for f in ('img.bin', 'img.elf', 'ddr.bin'))
         open(rawf, 'wb').write(img)
@@ -137,11 +139,12 @@ def main():
     cs = cases()
     if os.environ.get('EXIFLENSTEST_N'):
         cs = cs[:int(os.environ['EXIFLENSTEST_N'])]
-    base = os.path.join(ROOT, 'mods/m9-plus/mod-menu87.json')
-    bad = []
+    raw = built_image(json.load(open(mod))); entry = {call_target(raw, s) for s in CALL_SITES}
+    assert len(entry) == 1 and entry != {ADD_ASCII}, f'{mod}: no lens code'
+    entry = entry.pop(); bad = []
     for i, (code, model) in enumerate(cs):
-        dn = simulate(mod, True, code)
-        do = simulate(base, False, code)
+        dn = simulate(raw, entry, code)
+        do = simulate(raw, ADD_ASCII, code)
         if struct.unpack_from('<I', dn, DONE)[0] != 0x600d or struct.unpack_from('<I', do, DONE)[0] != 0x600d:
             bad.append(f'{i}: harness did not finish'); continue
         w = dn[WBASE:WBASE + 0x400]
@@ -188,10 +191,13 @@ def main():
         bio = io.BytesIO(); Image.new('RGB', (2, 2), 'white').save(bio, 'JPEG'); jb = bio.getvalue()
         open(jp, 'wb').write(jb[:2] + b'\xff\xe1' + struct.pack('>H', 8 + len(sample)) + b'Exif\0\0' + sample + jb[2:])
         open(dp, 'wb').write(sample)
-        r = subprocess.run(['exiftool', '-validate', '-warning', '-error', '-a', jp, dp], capture_output=True, text=True)
-        msgs = [ln for ln in (r.stdout + r.stderr).splitlines() if 'Error' in ln or 'Warning' in ln]
-        if msgs:
-            bad.append('exiftool: ' + '; '.join(msgs[:4]))
+        if shutil.which('exiftool'):
+            r = subprocess.run(['exiftool', '-validate', '-warning', '-error', '-a', jp, dp], capture_output=True, text=True)
+            msgs = [ln for ln in (r.stdout + r.stderr).splitlines() if 'Error' in ln or 'Warning' in ln]
+            if msgs:
+                bad.append('exiftool: ' + '; '.join(msgs[:4]))
+        else:
+            print('exiftool is not installed: its extra check of the sample files is left out')
     print(f'{len(cs)} codes x 2 formats = {len(cs) * 2} ExifIFDs; {len(cs)} ABI cases')
     for x in bad[:12]: print('PROBLEM', x)
     print('all OK' if not bad else f'{len(bad)} problems')

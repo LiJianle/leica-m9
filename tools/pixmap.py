@@ -16,7 +16,7 @@ neighbours by more than T = 24 + v/4 (14-bit units, v = the neighbour max or min
 A pixel counts as a defect when it is flagged in >= 20 % of the photos where its neighbourhood was
 usable (not clipped) and in at least 8 photos.
 """
-import glob, json, os, sys
+import json, os, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

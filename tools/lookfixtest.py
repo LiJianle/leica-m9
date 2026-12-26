@@ -6,7 +6,7 @@ tools/lookfix.py model_jpeg (+ date, grain) with the correction off.
 Cases: every look, both colour spaces, monochrome, no look, an unknown byte, the menu changed after the shot, date + grain
 on top. Pictures: noise over all colours (every table node), and a photo if one is given.
 
-    python3 tools/lookfixtest.py [mod.json] [photo.jpg]
+    python3 tools/lookfixtest.py [mod.json] [photo.jpg] [--part k/n]     # --part: only every n-th case (tools/alltests.py)
 """
 import json
 import os
@@ -17,7 +17,6 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import filmfx as fx
-import filmlook as fl
 import jpegencodetest as je
 import lookfix as lf
 from pixopts import ROOT, built_image
@@ -41,7 +40,7 @@ def noise(h, w, seed):
 
 
 def main():
-    av = sys.argv[1:]; d = os.path.join(ROOT, 'mods', 'm9-plus')
+    av = sys.argv[1:]; k, n_ = je.part(av); d = os.path.join(ROOT, 'mods', 'm9-plus')
     m = json.load(open(av[0] if av else os.path.join(d, 'mod-menu49.json'))); b = built_image(m); mset = je.fm_set(b)
     luts = open(os.path.join(d, m['replace']['LUTS/PROCESS/LUTS']), 'rb').read(); bad = 0
     if '第 62 步' in m['name']:
@@ -59,7 +58,7 @@ def main():
         n_off = count()
         cases = [(lk, cs, 0, 0, 0, None) for lk in range(1, lf.NLOOK + 1) for cs in (0, 1)] + [
             (0, 0, 0, 0, 0, (2, 2)), (0, 0, 0, 0, 0, (40, 2)), (0, 0, 0, 0, 1, (2, 5)), (0, 0, 0, 0, 0, (60, 40)), (0, 0, 0, 0, 0, (60, -3)), (5, 0, 2, 1, 0, None), (1, 1, 3, 4, 0, None)]
-        for lk, cs, g, dt, mono, raw in cases if nm == 'noise' else cases[:1] + cases[8:9]:
+        for lk, cs, g, dt, mono, raw in (cases if nm == 'noise' else cases[:1] + cases[8:9])[k::n_]:
             con, sat = raw or (lf.con_byte(lk, cs, 7), lf.sat_byte(lk, cs)); tab = lf.fix_table(lk - 1) if lk else None
             menu = (lk + 2) % 6                                       # the menu shows another look by now
             j, _ = je.encode(b, mset, *P, look=menu, grain=g, date=dt, mono=mono, extra=setup(luts, con, sat, cs)); n = count()

@@ -114,7 +114,8 @@ def main():
     if td != [(0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 1)]:
         bad += 1; print('TDISP', td)
     print(f'{len(tone_cases)} tone cases, {len(sets)} pack cases, 6 option values: {bad} mismatches')
+    return bad
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(1 if main() else 0)

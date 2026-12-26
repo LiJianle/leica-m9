@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bf561
 import hlrec
 from bfasm import Asm
-from pixopts import ROOT, built_image, put
+from pixopts import built_image, put
 
 BASE = 0x20000
 LUTS_IN, LUTS_OUT = 'LUTS-t77', 'LUTS-t78'

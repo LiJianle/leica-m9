@@ -7,7 +7,7 @@
 暗调灯点另和第 93 步比，量出自适应多出了多少红晕。
 其他滤镜和 DNG 与第 93 步逐字节一致、且不取红晕内存。
 
-    python3 tools/haloadapt94test.py [mod-menu94.json] [mod-menu93.json]
+    python3 tools/haloadapt94test.py [mod-pr7-94.json] [mod-pr5-93.json]
 """
 import json
 import os
@@ -63,7 +63,7 @@ def check(name, mod94, raw):
 def main():
     av = [x for x in sys.argv[1:] if x[0] != '-']
     load = lambda i, d: json.load(open(av[i] if len(av) > i else os.path.join(ROOT, 'mods', 'm9-plus', d)))
-    mod94, mod93 = load(0, 'mod-menu94.json'), load(1, 'mod-menu93.json')
+    mod94, mod93 = load(0, 'mod-pr7-94.json'), load(1, 'mod-pr5-93.json')
     assert '第 94 步' in mod94['name']
 
     dark = scene(20, [(40, 60, 2, 80), (100, 160, 2, 100), (160, 260, 3, 140),

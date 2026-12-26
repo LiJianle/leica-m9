@@ -158,7 +158,7 @@ async function frames() {
         for (let i = 0, j = 0; i < b.length; i += 3, j += 4) { d[j] = b[i]; d[j + 1] = b[i + 2]; d[j + 2] = b[i + 1]; d[j + 3] = 255; }
         ctx.putImageData(img, 0, 0);
       }
-    } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+    } catch (e) { seq = -1; await new Promise(r => setTimeout(r, 1000)); }      // the server may come back and count from 0
   }
 }
 
@@ -193,7 +193,7 @@ async function sounds() {
       const r = await (await fetch('/sound?after=' + n)).json();
       for (const [, t, f, loud] of r.ev) beep(t, f, loud);
       n = r.n;
-    } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+    } catch (e) { n = -1; await new Promise(r => setTimeout(r, 1000)); }
   }
 }
 $('#sound').addEventListener('change', e => { if (e.target.checked) audioUnlock(); else silence(); });
@@ -231,7 +231,7 @@ sh.addEventListener('pointerup', () => release('full', false));
 sh.addEventListener('pointercancel', () => release('full', false));
 const hb = $('#halfBtn');
 hb.addEventListener('pointerdown', e => { e.preventDefault(); hb.setPointerCapture(e.pointerId); hb.classList.add('down'); release('half', true); });
-hb.addEventListener('pointerup', () => { hb.classList.remove('down'); release('half', false); });
+for (const n of ['pointerup', 'pointercancel']) hb.addEventListener(n, () => { hb.classList.remove('down'); release('half', false); });
 document.querySelectorAll('#switch button').forEach(b => b.addEventListener('click', () => post({ op: 'switch', pos: b.dataset.pos }).then(poll)));
 document.querySelectorAll('#timer button').forEach(b => b.addEventListener('click', () => post({ op: 'timer', secs: +b.dataset.s }).then(poll)));
 function setDial(i) { if (!setup) return; i = Math.max(0, Math.min(setup.dial.length - 1, i)); post({ op: 'dial', pos: i }).then(poll); }
@@ -265,7 +265,7 @@ document.addEventListener('keyup', e => {
   if (e.key === ' ') release('full', false);
   else if (e.key === 'h' || e.key === 'H') release('half', false);
 });
-window.addEventListener('blur', () => { for (const k of [...held]) key(k, false); });
+window.addEventListener('blur', () => { for (const k of [...held]) key(k, false); if (st && st.full) release('full', false); else if (st && st.half) release('half', false); });
 
 // ---- state -------------------------------------------------------------------------------
 const powerText = { off: '关机', booting: '启动中…', on: '开机', stopping: '正在关机…' };

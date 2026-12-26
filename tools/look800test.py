@@ -43,7 +43,7 @@ def field(seed, lamps=40):
     return v
 
 
-def thumb(mod, raw, look, jpg, heap=HEAP, tone=1):
+def thumb(mod, raw, look, jpg, heap=HEAP, tone=1, extra=(), iso=0, cs=2):                       # cs 2: not a colour space of the camera (0 / 1); takes the tone table of PULL 80
     luts = open(os.path.join(ROOT, 'mods', 'm9-plus', mod['replace']['LUTS/PROCESS/LUTS']), 'rb').read(); h1, h2 = struct.unpack_from('<II', luts, 4)
     b = built_image(mod); img = bytearray(tt.HI - tt.LO); img[:len(b)] = b; put = lambda x, v: img.__setitem__(slice(x - tt.LO, x - tt.LO + len(v)), v)
     site = call_target(built_image(json.load(open(os.path.join(ROOT, 'mods', 'm9-plus', 'mod-menu47.json')))), 0x370a6); w = struct.unpack_from('<4H', b, site - tt.LO)
@@ -55,7 +55,7 @@ def thumb(mod, raw, look, jpg, heap=HEAP, tone=1):
     a = Asm(tt.HARN); a.li('P0', tt.STACK); a.mov('SP', 'P0'); a.mov('FP', 'P0'); a.add7('SP', -0x40)
     a.li('P0', 0xe2fb8); a.li('R0', tt.OBJ); a.st32('P0', 0, 'R0'); a.li('P0', SET); a.li('R0', look); a.st32('P0', 0, 'R0')
     a.li('P4', tt.REC)
-    for v, off in ((2, 0x440), (2, 0x44c), (2, 0x448), (0, 0x40), (1, 0xc) if not jpg else (1, 0xc), (SLOT, 0x35c)): a.li('R0', v); a.st32('P4', off, 'R0')
+    for v, off in ((2, 0x440), (2, 0x44c), (cs, 0x448), (iso, 0x40), (1, 0xc) if not jpg else (1, 0xc), (SLOT, 0x35c)): a.li('R0', v); a.st32('P4', off, 'R0')
     a.li('R0', jpg); a.st32('P4', 0xc, 'R0')
     for rep in (0, 1):                                              # two shots: the second must not take more memory
         a.li('R0', tt.REC); a.li('R1', tt.PARAM); a.call(0x37070); a.li('R0', SLOT); a.li('P4', tt.REC); a.st32('P4', 0x35c, 'R0')
@@ -80,6 +80,7 @@ def thumb(mod, raw, look, jpg, heap=HEAP, tone=1):
     put(tt.TBL, luts); put(tt.OBJ + 0x5d7d, b'\1'); put(tt.OBJ + 0x5f2c, b''.join(struct.pack('<I', tt.TBL + h1 + 2048 * i) for i in range(20)))
     put(tt.OBJ + 0x5da0, b''.join(struct.pack('<9i', *struct.unpack_from('<9h', luts, h2 + 36 * i)) for i in range(11)))
     put(tt.TP + 0x4200, struct.pack('<I', tt.REC)); put(tt.TP + 0x4208, struct.pack('<I', tt.BUF)); put(tt.BUF + 0x2580, b'\x40' * (tt.W * 3)); put(0x27e00, struct.pack('<I', tone))
+    for x, v in extra: put(x, v)                               # tools/local104test.py: metering grid
     with tempfile.TemporaryDirectory() as tmp:
         f = lambda n: os.path.join(tmp, n); open(f('i'), 'wb').write(img); open(f('r'), 'wb').write(raw.astype('<u2').tobytes() * 2); open(f('x'), 'wb').write(b'\xa5' * l8.SLOTLEN * 3)
         sec = ['--add-section', f'.raws={f("r")}', '--set-section-flags', '.raws=alloc,load,contents', '--change-section-address', f'.raws={RAWS:#x}', '--add-section', f'.slot={f("x")}', '--set-section-flags', '.slot=alloc,load,contents', '--change-section-address', f'.slot={base - l8.SLOTLEN:#x}']
@@ -118,6 +119,7 @@ def test_jpeg(mod, full):
     def pre(v): a = Asm(l8.PREVIEW); a.li('R0', v); a.rts(); return (l8.PREVIEW, a.assemble())
     sizes = [(5216, 64), (3840, 320), (2592, 320), (1728, 1152), (1280, 848)] + ([(5216, 3472)] if full else [])
     if '--only' in sys.argv: sizes = sizes[-1:]
+    if '--size' in sys.argv: w = int(sys.argv[sys.argv.index('--size') + 1]); sizes = [x for x in sizes if x[0] == w]
     for W, H in sizes:
         P = lt.noise(H, W, W)
         if H > 2000: P = tuple(((p.astype(int) - 128) // 8 + 128 + np.arange(H)[:, None] * 60 // H).astype(np.uint8) for p in P)      # less noise: the file must stay below the picture in memory
@@ -140,12 +142,13 @@ def test_jpeg(mod, full):
 
 
 def main():
-    av = [x for x in sys.argv[1:] if x[0] != '-']; mod = json.load(open(av[0] if av else os.path.join(ROOT, 'mods', 'm9-plus', 'mod-menu62.json')))
+    av = [x for x in sys.argv[1:] if x.endswith('.json')]; mod = json.load(open(av[0] if av else os.path.join(ROOT, 'mods', 'm9-plus', 'mod-menu62.json')))
     if '第 64 步' in mod['name']: import halo; halo.activate()
     else: l8.activate()
     if '第 81 步' in mod['name']: import look81; look81.activate()
-    if '第 94 步' in mod['name']: import haloadapt94; l8.model_map = haloadapt94.model_map94
-    test_small(mod); bad = test_jpeg(mod, '--full' in sys.argv); print('all OK' if not bad else f'{bad} BAD'); return bad
+    if '800T 红晕暗调自适应' in mod['name']: import haloadapt94; l8.model_map = haloadapt94.model_map94      # PR #7
+    if '--jpeg' not in sys.argv: test_small(mod)            # the small picture is compared with build 61: only for builds up to 70
+    bad = test_jpeg(mod, '--full' in sys.argv); print('all OK' if not bad else f'{bad} BAD'); return bad
 
 
 if __name__ == '__main__':

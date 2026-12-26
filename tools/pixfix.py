@@ -421,7 +421,7 @@ def check_glyphs(fw_dir):
 
 
 def build_mod(base_mod, out_mod, fw_dir):
-    import hotpatch, infopatch, menupatch, wbshift, nrmod
+    import hotpatch, infopatch, wbshift, nrmod
     img = open(os.path.join(fw_dir, 'BF547'), 'rb').read()
     hotpatch.check_glyphs(fw_dir); wbshift.check_glyphs(fw_dir); nrmod.check_glyphs(fw_dir); check_glyphs(fw_dir)
     a, org, out, n = hotpatch.patches(img, fw_dir, sys.modules[__name__])

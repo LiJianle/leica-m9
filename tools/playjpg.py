@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import infocells as ic
 from bfasm import Asm
 from infocells import call_target, word
-from pixopts import ROOT, built_image, put
+from pixopts import built_image, put
 
 BASE = 0x20000
 REG = (0xa70cc, 0xa7228)

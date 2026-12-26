@@ -10,6 +10,9 @@
 
    Environment variables:
      M9_MAX_INSNS=n     stop after n instructions (and dump memory, see M9_DUMP)
+     M9_STOP_AT_HALT=1  with M9_MAX_INSNS: also stop as soon as the program is in "halt: jump halt"
+                        (the unit tests end that way; without this they spin up to the limit)
+     M9_FAST_DIV=1      compute the firmware's __udivsi3 directly (updates check their file faster)
      M9_PC_SAMPLE=n     print the PC every n instructions
      M9_DUMP=path       on stop, write the 64 MB of DDR to path
      M9_QUIET_SLOTS=1   do not log stub calls (console output is always printed)
@@ -22,6 +25,7 @@
      M9_GPIO=A15=1,...  fixed input pin levels (see m9_gpio_read)
      M9_KEYS=menu@3000  press buttons at simulated times in ms (see m9_keys)
      M9_SHOTS=2000,...  save the UI framebuffer at simulated times in ms (see m9_shot)
+     M9_FB=a M9_OFF_PC=a  where the program keeps its screen and where it switches off (hex)
      M9_SD=card.img     put an SD card in the slot: a raw disk image (emu/mksd.py makes one)
      M9_SD_LOG=1        print the SD card commands and data transfers
      M9_MCU_LOG=1       print the commands sent to the top-cover controller (SPI0)
@@ -35,6 +39,7 @@
      M9_KEY_LOG=1       print pin interrupt and port state with key presses and screenshots
      M9_LIVE_IN/OUT=fd  interactive mode for emu/live.py (see m9_tick)
      M9_PCLOG=from:n    print the pc (and IPEND) of n instructions starting at instruction from
+     M9_SCENE=photo.dng pressing the release takes this picture (see m9cap.c)
      M9_COVER=path      record which instruction addresses ran (see m9_cov_save); tools/cover.py reads it  */
 
 #include <stdio.h>
@@ -47,7 +52,12 @@
 #include "devices.h"                     /* hw_port_event */
 
 static void m9_live_send (char type, const void *p, unsigned n);
+static void m9_fg_exposed (SIM_DESC sd);        /* the controller's part after an exposure, see m9_fg_release */
+static int m9_fg_busy;                         /* it is taking a picture for the finger of the live command h */
+static void m9_cap_init (SIM_CPU *cpu);         /* m9cap.c */
+static void m9_cap_quit (void);
 static int m9_power_off;
+static bu32 m9_fb_addr = 0x9fe400, m9_off_pc = 0x72b02;      /* firmware 1.216 of the M9; M9_FB, M9_OFF_PC (hex) for another program: emu/run.sh */
 static double m9_power_off_at;
 
 #define M9_VV_TABLE   0x03ffff00u  /* RedBoot call table, 64 slots */
@@ -66,7 +76,9 @@ static void m9_trace_init (void);
 static void m9_watch_init (void);
 static void m9_fis_load (void);
 static unsigned long long m9_insns, m9_max, m9_sample;
-static int m9_quiet, m9_msg_log;
+static int m9_quiet, m9_msg_log, m9_stop_halt, m9_fast_div;
+#define M9_UDIV_CODE 0xe0a36900u     /* first word of __udivsi3 at 0xb4a4c */
+static bu32 m9_last_pc = 1;
 static unsigned long long m9_pclog_from, m9_pclog_n;
 static SIM_DESC m9_sd;
 static void m9_events_init (SIM_CPU *cpu);
@@ -130,6 +142,10 @@ m9_init (SIM_CPU *cpu)
   m9_inited = 1;
   m9_sd = CPU_STATE (cpu);
   cec_m9_redboot_handoff (cpu);
+  m9_fast_div = getenv ("M9_FAST_DIV") != NULL;
+  if ((s = getenv ("M9_FB"))) m9_fb_addr = strtoul (s, NULL, 16);
+  if ((s = getenv ("M9_OFF_PC"))) m9_off_pc = strtoul (s, NULL, 16);
+  m9_stop_halt = getenv ("M9_STOP_AT_HALT") != NULL;
   m9_max = (s = getenv ("M9_MAX_INSNS")) ? strtoull (s, NULL, 0) : 0;
   m9_sample = (s = getenv ("M9_PC_SAMPLE")) ? strtoull (s, NULL, 0) : 0;
   m9_quiet = getenv ("M9_QUIET_SLOTS") != NULL;
@@ -137,6 +153,8 @@ m9_init (SIM_CPU *cpu)
   m9_watch_init ();
   m9_fis_load ();
   m9_msg_log = getenv ("M9_MSG_LOG") != NULL;
+  m9_cap_init (cpu);
+  atexit (m9_cap_quit);
   m9_events_init (cpu);
   if ((s = getenv ("M9_PCLOG")))
     sscanf (s, "%llu:%llu", &m9_pclog_from, &m9_pclog_n);
@@ -288,8 +306,8 @@ m9_trace_hit (SIM_CPU *cpu, bu32 pc)
 {
   bu32 fp = FPREG, i;
 
-  fprintf (stderr, "[m9] reached %08x after %llu insns; R0-R3 %08x %08x %08x %08x RETS %08x\n",
-           pc, m9_insns, DREG (0), DREG (1), DREG (2), DREG (3), RETSREG);
+  fprintf (stderr, "[m9] reached %08x after %llu insns; R0-R3 %08x %08x %08x %08x RETS %08x SP %08x\n",
+           pc, m9_insns, DREG (0), DREG (1), DREG (2), DREG (3), RETSREG, SPREG);
   if (DREG (1) < M9_DDR_SIZE && !(DREG (1) & 3))
     fprintf (stderr, "[m9]   [R1]: %08x %08x %08x %08x %08x %08x\n", m9_peek32 (cpu, DREG (1)),
              m9_peek32 (cpu, DREG (1) + 4), m9_peek32 (cpu, DREG (1) + 8), m9_peek32 (cpu, DREG (1) + 12),
@@ -478,6 +496,8 @@ m9_fis_op (SIM_CPU *cpu)
   m9_return (cpu, r);
 }
 
+#include "m9cap.c"                        /* M9_SCENE: taking pictures */
+
 /* returns 1 when the instruction at pc was handled here */
 static int
 m9_hle (SIM_CPU *cpu, bu32 pc)
@@ -496,13 +516,28 @@ m9_hle (SIM_CPU *cpu, bu32 pc)
   if (m9_pclog_n && m9_insns >= m9_pclog_from && m9_insns < m9_pclog_from + m9_pclog_n)
     fprintf (stderr, "[m9] pc %08x  IPEND %04x  R0 %08x P0 %08x  @%llu\n", pc,
              m9_peek32 (cpu, 0xffe02108) & 0xffff, DREG (0), PREG (0), m9_insns);
-  if (m9_max && m9_insns >= m9_max)
+  if (m9_max && (m9_insns >= m9_max || (m9_stop_halt && pc == m9_last_pc && GET_WORD (pc) == 0x2000)))
     {
       m9_dump (cpu);
       sim_engine_halt (CPU_STATE (cpu), cpu, NULL, pc, sim_exited, 0);
     }
 
-  if (pc == 0x72b02 && !m9_power_off)   /* releases the power-hold line PB2 (see m9_tick) */
+  m9_last_pc = pc;
+
+  /* M9_FAST_DIV=1 (tools/upgradetest.py): answer the firmware's own unsigned division __udivsi3 (R0 / R1) here.
+     The check of an update file spends 4/5 of its time in it.  __umodsi3 (0xb4a6c) calls it and takes the
+     remainder from R3.  Divisors 0 and above 0x7fffffff run the real code.  */
+  if (pc == 0xb4a4c && m9_fast_div && DREG (1) && DREG (1) < 0x80000000u && m9_peek32 (cpu, pc) == M9_UDIV_CODE)
+    {
+      SET_DREG (3, DREG (0) % DREG (1));
+      m9_return (cpu, DREG (0) / DREG (1));
+      return 1;
+    }
+
+  if (m9_cap_scene && pc >= 0x3b538 && pc <= 0xafffa && m9_cap_hle (cpu, pc))
+    return 1;
+
+  if (pc == m9_off_pc && !m9_power_off)   /* releases the power-hold line PB2 (see m9_tick) */
     m9_power_off = 1;
 
   if (m9_ntrace_pcs)
@@ -695,6 +730,13 @@ m9_mcu_dump (const char *what, const unsigned char *b, int n)
                                                              shutdown)
      29 lo hi n              -> [id, status, n bytes]        read it (0x000-0xbff, at start; 0x3f048)
      33                      -> [id, status, 27 bytes]       version/info block (0x3eebc)
+     12                      -> [id, status]                 release request, see m9_mcu_release
+     32 lo hi lo2 hi2 n      -> [id, status, n bytes]        read the controller's memory at the 32-bit
+                                                             address (its handler 0xca2c6); m9-plus step 96
+                                                             reads port P0 (0x3e0): bit 1 low = S, bit 2 low = C,
+                                                             bit 0 low = self-timer (controller 0xca46a). Here
+                                                             port P0 answers (live command "b") and the shutter
+                                                             speed dial ("d", see m9_mcu_peek), the rest is 0
      06                      -> [id, status]                 restart into the bootloader (firmware
                                                              update; see m9_boot_reply)
    Ids 0x80 and up are the camera's replies to the controller's own messages: no answer.
@@ -703,7 +745,11 @@ m9_mcu_dump (const char *what, const unsigned char *b, int n)
 #define M9_NVRAM_SIZE 0x1000
 static unsigned char m9_mcu_mem[0x10000];
 static unsigned short m9_mcu_par[256];
+static unsigned char m9_mcu_p0 = 0xfd;        /* controller port P0: main switch at S (bit 1 low) */
+static int m9_mcu_dial = 0, m9_mcu_tv = 0;    /* its shutter speed dial: 0 A, 1 a speed, 2 B; Tv in 1/256 EV (1/30 = 0x500) */
+static int m9_mcu_norel;                      /* live command "x 1": it refuses command 12, as with a low battery */
 static int m9_nvram_fd = -2;
+static unsigned m9_nvram_writes;              /* number of blocks stored so far (see m9_tick) */
 
 static void
 m9_nvram_open (void)
@@ -870,6 +916,133 @@ m9_boot_reply (const unsigned char *c, unsigned n)
     }
 }
 
+/* Command 12 = release request (controller 0xcab80 -> 0xc7bb6): the same way as the release button, so the camera gets the
+   messages of a normal picture; "half press let go" follows because nobody holds the button.  */
+static void
+m9_mcu_release (SIM_DESC sd, void *data)
+{
+  static const unsigned char s[] = { 1, 3, 0 };
+  int k = (int) (intptr_t) data;
+  unsigned char m[4] = { 0x90, s[k], 0, 0 };
+  m9_mcu_post (m, sizeof m);
+  if (k < 2)
+    sim_events_schedule (sd, m9_ms_to_time (k ? 200 : 30), m9_mcu_release, (void *) (intptr_t) (k + 1));
+}
+
+/* Live command "h <0|1|2>": a finger on the release as the controller's own program sees it (0 off, 1 half, 2 down; with soft
+   release, parameter 0x0f bit 8, the half press takes the picture), for the
+   question who takes the next picture (step 139). The program (work/body/body.lst): a press down, or a half press, is told with
+   90 01 and letting go with 90 00 (0xc799e, flag 0x1d96 bit 0); a release (0xc7bb6) is refused while the word 0x1dcc is not 0,
+   otherwise it opens the shutter (90 03). After the exposure (message 91) the controller winds the shutter and locks itself (0x1dcc
+   bit 0x200, 0xc7ab2). Command 13 state 0 (0xcaec1) takes the lock off and, with the switch at C and the release still down, takes
+   the next picture (0xcae56); states 1-6 take it off too but block with bits of their own; state 8 locks. The end of the winding
+   (0xc9780) also starts the next picture at C, if nothing is locked. The buttons of the page (op "release") keep their simple model.  */
+#define M9_MCU_WIND 300                        /* ms, a guess: the real time is not known */
+static int m9_fg, m9_fg_told, m9_fg_shots, m9_fg_drop;
+static unsigned m9_fg_lock;                    /* the word 0x1dcc */
+
+static void
+m9_fg_msg (int code)
+{
+  unsigned char m[4] = { 0x90, code, 0, 0 };
+  if (m9_fg_drop && !code)                     /* live command "h 9": the next "let go" gets lost */
+    {
+      m9_fg_drop = 0;
+      fprintf (stderr, "[m9] finger: \"let go\" lost\n");
+      return;
+    }
+  m9_mcu_post (m, sizeof m);
+}
+
+static void
+m9_fg_release (const char *why)
+{
+  if (m9_fg_lock || m9_fg_busy)
+    {
+      fprintf (stderr, "[m9] finger: release refused (%s, lock %x, busy %d)\n", why, m9_fg_lock, m9_fg_busy);
+      return;
+    }
+  if (!m9_fg_told)
+    m9_fg_msg (1);
+  m9_fg_told = m9_fg_busy = 1;
+  fprintf (stderr, "[m9] finger: picture %d (%s)\n", ++m9_fg_shots, why);
+  m9_fg_msg (3);
+}
+
+static int m9_fg_down (int v) { return v == 2 || (v == 1 && m9_mcu_par[0x0f] >> 8 & 1); }
+static int m9_fg_again (void) { return m9_fg_down (m9_fg) && !(m9_mcu_p0 & 4); }
+
+static void
+m9_fg_wound (SIM_DESC sd, void *data)
+{
+  if (m9_fg_again ())
+    m9_fg_release ("wound, still pressed at C");
+}
+
+static void
+m9_fg_set (int v)
+{
+  int was = m9_fg;
+  if (v == 9)
+    {
+      m9_fg_drop = 1;
+      return;
+    }
+  m9_fg = v;
+  if (v && !m9_fg_told)
+    {
+      m9_fg_told = 1;
+      m9_fg_msg (1);
+    }
+  if (m9_fg_down (v) && !m9_fg_down (was))
+    m9_fg_release ("pressed");
+  if (!v && m9_fg_told)
+    {
+      m9_fg_told = 0;
+      m9_fg_msg (0);
+    }
+}
+
+/* the exposure has been reported (message 91) */
+static void
+m9_fg_exposed (SIM_DESC sd)
+{
+  if (!m9_fg_busy)
+    return;
+  m9_fg_busy = 0;
+  m9_fg_lock |= 0x200;
+  sim_events_schedule (sd, m9_ms_to_time (M9_MCU_WIND), m9_fg_wound, NULL);
+}
+
+/* command 13: the camera's state */
+static void
+m9_fg_state (int n)
+{
+  static const unsigned short set[] = { 0, 1, 0, 8, 4, 2, 0 }, keep[] = { 0xfdf0, 0xfdf1, 0xfdf0, 0xfdf8, 0xfdf4, 0xfdf2, 0xfdf0 };
+  unsigned was = m9_fg_lock;
+  if (n == 8)
+    m9_fg_lock |= 0x200;
+  else if (n <= 6)
+    m9_fg_lock = (m9_fg_lock | set[n]) & keep[n];
+  if (n == 7 && m9_fg_busy)                    /* "expose now" (0xcaf00 -> 0xc7d44); m9_cap_command33 leaves it to us */
+    m9_cap_open ();
+  if ((n == 0 || n == 6) && (was & 0x20e) && m9_fg_again ())
+    m9_fg_release ("camera ready, still pressed at C");
+}
+
+/* what command 32 finds in the controller's memory: port P0, the dial (0x3d2e, 0x1dbe) and the release (0x1d95, 0x1d96, 0x1d99) */
+static unsigned char
+m9_mcu_peek (unsigned a)
+{
+  if (a == 0x1d95)
+    return m9_fg == 2 ? 6 : m9_fg ? 4 : 0;
+  if (a == 0x1d96)
+    return m9_fg_told;
+  if (a == 0x1d99)
+    return (m9_mcu_par[0x0f] >> 8 & 1) << 6 | (m9_mcu_par[0x0f] & 1) << 5;
+  return a == 0x3e0 ? m9_mcu_p0 : a == 0x3d2e ? m9_mcu_dial : a == 0x1dbe ? m9_mcu_tv & 0xff : a == 0x1dbf ? m9_mcu_tv >> 8 & 0xff : 0;
+}
+
 static void
 m9_mcu_command (void)
 {
@@ -897,6 +1070,8 @@ m9_mcu_command (void)
         m9_mcu.resp[2 + i] = m9_mcu_mem[(a + i) & 0xffff];
       m9_mcu.resp_len = 2 + i;
     }
+  else if (id == 0x13 && m9_mcu.len >= 2)
+    m9_fg_state (m9_mcu.cmd[1]);
   else if (id == 0x23 && m9_mcu.len >= 4)
     m9_mcu_par[m9_mcu.cmd[1]] = m9_mcu.cmd[2] | m9_mcu.cmd[3] << 8;
   else if (id == 0x28 && m9_mcu.len >= 3)
@@ -905,14 +1080,33 @@ m9_mcu_command (void)
       if (a + n <= M9_NVRAM_SIZE)
         {
           memcpy (m9_mcu_mem + a, m9_mcu.cmd + 3, n);
+          m9_nvram_writes++;
           if (m9_nvram_fd >= 0 && pwrite (m9_nvram_fd, m9_mcu.cmd + 3, n, a) != (ssize_t) n)
             fprintf (stderr, "[m9] M9_NVRAM: write failed\n");
         }
     }
+  else if (id == 0x32 && m9_mcu.len >= 6)
+    {
+      unsigned a = m9_mcu.cmd[1] | m9_mcu.cmd[2] << 8 | m9_mcu.cmd[3] << 16 | (unsigned) m9_mcu.cmd[4] << 24;
+      unsigned n = m9_mcu.cmd[5], i;
+      for (i = 0; i < n && i < 250; i++)
+        m9_mcu.resp[2 + i] = m9_mcu_peek (a + i);
+      m9_mcu.resp_len = 2 + i;
+    }
+  else if (id == 0x12)
+    {
+      if (m9_mcu_norel || (m9_mcu_p0 & 6) == 6)
+        fprintf (stderr, "[m9] controller: release request refused\n");
+      else if (m9_sd)
+        sim_events_schedule (m9_sd, m9_ms_to_time (30), m9_mcu_release, NULL);
+    }
   else if (id == 0x33)
     {
       memset (m9_mcu.resp + 2, 0, 27);
+      /* byte 0xe: the main switch as 0xca46a reports it: 1 S, 3 C, 2 self-timer, 4 off */
+      m9_mcu.resp[0xe] = !(m9_mcu_p0 & 2) ? 1 : !(m9_mcu_p0 & 4) ? 3 : !(m9_mcu_p0 & 1) ? 2 : 4;
       m9_mcu.resp_len = 29;
+      m9_cap_command33 ();
     }
   else if (id == 0x06)
     {
@@ -1901,14 +2095,13 @@ m9_events_init (SIM_CPU *cpu)
 static void
 m9_shot (SIM_DESC sd, unsigned ms)
 {
-  const char *dir = getenv ("M9_SHOT_DIR"), *fb = getenv ("M9_FB");
-  bu32 addr = fb ? strtoul (fb, NULL, 16) : 0x9fe400u;
+  const char *dir = getenv ("M9_SHOT_DIR");
   static unsigned char buf[320 * 240 * 3];
   char path[512];
   FILE *f;
 
   snprintf (path, sizeof path, "%s/shot_%05u.rgb", dir ? dir : "emu/work/shots", ms);
-  sim_read (sd, addr, buf, sizeof buf);
+  sim_read (sd, m9_fb_addr, buf, sizeof buf);
   if ((f = fopen (path, "wb")))
     {
       fwrite (buf, 1, sizeof buf, f);
@@ -1996,6 +2189,9 @@ m9_event_fire (SIM_DESC sd, void *data)
          m <hex>           the top-cover controller sends a message, e.g. "m c30a0001"
          p <port><bit> 0|1 set an input pin, e.g. "p A15 0" (bottom plate off)
          c 0|1             take the SD card out / put it back
+         b <hex>           the top-cover controller's port P0 (main switch lines, see command 32)
+         h <0|1|2|9>       a finger on the release: off, half, down (see m9_fg_release); 9: the next "let go" gets lost
+         r <hex>           print the 32-bit word at that address (debugging)
          s <x>             run at x times real time from now on (0: as fast as possible)
          f                 send the framebuffer again
          q                 stop
@@ -2094,6 +2290,22 @@ m9_live_command (SIM_DESC sd, char *l)
       m9_pin_set (7, 2, !a);                      /* PH2 card detect, low when in */
       m9_gpio_refresh_all ();
     }
+  else if (l[0] == 'b' && l[1] == ' ')
+    m9_mcu_p0 = strtoul (l + 2, NULL, 16);
+  else if (sscanf (l, "d %d %d", &a, &b) == 2)
+    {
+      m9_mcu_dial = a;
+      m9_mcu_tv = b;
+    }
+  else if (sscanf (l, "x %d", &a) == 1)
+    m9_mcu_norel = a;
+  else if (sscanf (l, "h %d", &a) == 1)
+    m9_fg_set (a);
+  else if (l[0] == 'r' && l[1] == ' ')
+    {
+      bu32 a = strtoul (l + 2, NULL, 16);
+      fprintf (stderr, "[m9] peek %08x = %08x\n", a, m9_peek32 (STATE_CPU (sd, 0), a));
+    }
   else if (l[0] == 's' && l[1] == ' ')
     {
       m9_live_speed = atof (l + 2);
@@ -2120,7 +2332,9 @@ m9_tick (SIM_DESC sd, void *data)
   /* The program releases the power-hold line PB2 (0x72b02) and THEN runs power_final_halt
      (0x73060), which stores the settings to the body controller with one 32-byte message per
      changed block.  On the camera the supply stays up long enough for that; here the program
-     keeps running for M9_POWEROFF_MS simulated ms (default 1500) after the release.  */
+     keeps running for M9_POWEROFF_MS simulated ms (default 1500) after the release, and then
+     until no block has come for 500 ms (10 s at most): a new camera stores every block, about
+     70 of them, which takes longer than 1500 ms.  */
   if (m9_power_off == 1)
     {
       const char *g = getenv ("M9_POWEROFF_MS");
@@ -2128,6 +2342,20 @@ m9_tick (SIM_DESC sd, void *data)
       m9_power_off = 2;
       fprintf (stderr, "[m9] %.0f ms: the program released PB2; running until %.0f ms for the shutdown save  @%llu insns\n",
                now, m9_power_off_at, m9_insns);
+    }
+  if (m9_power_off == 2)
+    {
+      static unsigned seen;
+      static double last, start;
+      if (!start)
+        start = now;
+      if (m9_nvram_writes != seen)
+        {
+          seen = m9_nvram_writes;
+          last = now;
+        }
+      if (last && now < last + 500 && m9_power_off_at < last + 500 && now < start + 10000)
+        m9_power_off_at = last + 500;
     }
   if (m9_power_off == 2 && now >= m9_power_off_at)
     {
@@ -2139,7 +2367,7 @@ m9_tick (SIM_DESC sd, void *data)
   if (m9_live_out >= 0 && now >= m9_live_next_frame)
     {
       static unsigned char fb[sizeof m9_live_fb];
-      sim_read (sd, 0x9fe400, fb, sizeof fb);
+      sim_read (sd, m9_fb_addr, fb, sizeof fb);
       if (!m9_live_fb_sent || memcmp (fb, m9_live_fb, sizeof fb))
         {
           memcpy (m9_live_fb, fb, sizeof fb);
@@ -2147,6 +2375,10 @@ m9_tick (SIM_DESC sd, void *data)
           m9_live_fb_sent = 1;
         }
       m9_live_next_frame = now + 40;
+      {
+        char t[24];                                  /* simulated time, for tests (tools/emudrive.py) */
+        m9_live_send ('N', t, snprintf (t, sizeof t, "%.0f", now));
+      }
     }
 
   if (m9_live_in >= 0)

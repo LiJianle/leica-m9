@@ -11,7 +11,7 @@ AC 系数循环合并读表与计算、32 位输出时减少寄存器保存，�
 模拟验证（128x96 合成图，相对第 92 步）：colour 957628→940024、neutral
 804799→795656、grain2 10409381→10279730 指令，输出逐字节一致。未真机验证。
 
-    python3 tools/hufffast93.py mods/m9-plus/mod-menu92.json mods/m9-plus/mod-menu93.json
+    python3 tools/hufffast93.py mods/m9-plus/mod-pr5-92.json mods/m9-plus/mod-pr5-93.json
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

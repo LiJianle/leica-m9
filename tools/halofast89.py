@@ -5,7 +5,7 @@
 补丁为等长原地替换：已有 patch 内部用 pixopts.put（校验旧字节），其余追加 patch（orig 为原厂字节）。
 汇编源码见文件末尾 ASM 注释（gas 语法，字节已汇编并逐字节核对）。
 
-    python3 tools/halofast89.py mods/m9-plus/mod-menu88.json mods/m9-plus/mod-menu89.json
+    python3 tools/halofast89.py mods/m9-plus/mod-menu88.json mods/m9-plus/mod-pr5-89.json
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

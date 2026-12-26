@@ -76,8 +76,8 @@ def main():
     ap.add_argument("--size-mb", type=int, default=4096)
     ap.add_argument("--label", default="M9EMU")
     a = ap.parse_args()
-    if a.size_mb < 64:
-        sys.exit("size must be at least 64 MB")
+    if a.size_mb < 2100:                # below 65525 clusters of 32 KiB it is not FAT32 any more, and an SDHC card is over 2 GB
+        sys.exit("size must be at least 2100 MB")
     if os.path.exists(a.image):
         sys.exit(f"{a.image} exists; remove it first or pick another name")
     n = fat32_image(a.image, a.size_mb, a.label)

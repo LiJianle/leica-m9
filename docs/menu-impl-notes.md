@@ -273,6 +273,8 @@ so Debug/Asm Setup/Registerlist stay stock.
 
 ## 7. Free space
 
+State of 2026-12-10; these ranges are in use by m9-plus now, ask `python3 tools/freespace.py MOD.json` for what is left.
+
 | range | size | status |
 |---|---|---|
 | **0x282e8–0x2c0c0** | **15 832 B (0x3dd8)** | rest of the zero gap after the m9-plus code 0x27340–0x282e8 (INFO draw, MENU switch hooks, AWB, relocated menu table at 0x27e40, which the firmware writes at run time) [V: `infopatch.py` prints 0x27340..0x282e8; no other mod.json patch lands in the gap] |

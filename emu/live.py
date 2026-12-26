@@ -3,10 +3,14 @@
 page with the camera's buttons, thumbwheel, main switch, shutter speed dial, shutter release, lens,
 battery, bottom plate and SD card.
 
-    python3 emu/live.py [--port 8770] [--sd emu/work/sd.img] [--speed 1]
+    python3 emu/live.py [--port 8770] [--sd emu/work/sd.img] [--speed 1] [--state emu/work/live]
 
 then open http://127.0.0.1:8770/ . The page and this server only talk to each other on this
 computer (127.0.0.1).
+
+A second emulator needs its own --state folder and --port; its flash (flash.bin) and card (sd.img) are then in that folder too,
+unless M9_FLASH / --sd say otherwise. Two emulators on one flash are refused. M9_SCENE=photo.dng: the shutter takes pictures of
+that scene (emu/capture.py).
 
 The simulator (emu/run.sh) runs in live mode (see m9_tick in emu/m9hle.c): it reads one command
 per line from a pipe and writes the framebuffer and its talk with the top-cover controller to
@@ -27,11 +31,12 @@ Files kept between runs in emu/work/live/: nvram.bin (the controller's memory, w
 keeps its settings), rtc.txt (the clock offset if the date is set in the menu), sim.log.
 """
 import argparse
+import fcntl
 import json
+import math
 import os
 import signal
 import subprocess
-import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,9 +50,11 @@ STATE_DIR = os.path.join(ROOT, "emu", "work", "live")
 def set_state_dir(path):
     global STATE_DIR
     STATE_DIR = os.path.abspath(path)
-# the program the emulator runs: emu/run.sh copies it out of the flash "app" partition
-FW = os.path.join(os.path.dirname(os.path.abspath(
-    os.environ.get("M9_FLASH", os.path.join(ROOT, "emu", "work", "flash.bin")))), "app.bin")
+def flash_path():
+    """the flash image this emulator works on (emu/run.sh: M9_FLASH, or the default one)"""
+    return os.path.abspath(os.environ.get("M9_FLASH") or os.path.join(ROOT, "emu", "work", "flash.bin"))
+
+
 FW_STOCK = os.path.join(ROOT, "work", "unpacked", "BF547")
 W, H = 320, 240
 
@@ -63,10 +70,11 @@ SWITCH = ["OFF", "S", "C", "T"]          # T: self-timer
 
 
 def lenses():
-    """The lens table of firmware 1.216 (64-byte entries at 0xe4180): code, name, full name."""
+    """The lens table (64-byte entries at 0xe4180): code, name, full name."""
     out = [{"code": 0, "name": "Uncoded", "full": "no 6-bit code"}]
     tab = b""
-    for path in (FW, FW_STOCK):
+    # the program the emulator runs: emu/run.sh copies it out of the flash "app" partition
+    for path in (os.path.join(os.path.dirname(flash_path()), "app.bin"), FW_STOCK):
         try:
             with open(path, "rb") as f:
                 f.seek(0xE4180 - 0x20000)
@@ -118,9 +126,10 @@ class Camera:
         self.gen = 0                     # cancels pending self-timer / continuous steps
         self.key_t = {}                  # when each held button went down
         self.state_sent = False          # the controls' state went to the camera after power-on
-        self.log = []
+        self.log = []; self.asks = 0                       # asks: how often the switch port was read (tools/uitest.py cmode)
         self.lens_list = lenses()
         self.panel = None                # LCD panel [brightness, contrast] registers
+        self.sim_ms = 0                  # the simulator's clock (starts at 0 with every switching on)
         self.sound = []                  # beeper changes [n, simulated ms, Hz or 0, loud]
         self.sound_n = 0
 
@@ -128,7 +137,7 @@ class Camera:
     def note(self, text):
         with self.lock:
             self.log.append(time.strftime("%H:%M:%S ") + text)
-            del self.log[:-80]
+            del self.log[:-80]; self.asks += '32 e0 03' in text
 
     def start(self):
         with self.lock:
@@ -155,12 +164,14 @@ class Camera:
             log.flush()
             self.proc = subprocess.Popen(["sh", os.path.join(ROOT, "emu", "run.sh")], env=env,
                                          stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                         pass_fds=(cmd_r, out_w), cwd=ROOT)
+                                         pass_fds=(cmd_r, out_w), cwd=ROOT,
+                                         start_new_session=True)     # Ctrl-C is for this server: it switches the camera off properly
             log.close()
             os.close(cmd_r)
             os.close(out_w)
             self.cmd_w = os.fdopen(cmd_w, "w", buffering=1)
             self.power = "booting"
+            self.sim_ms = 0
             self.state_sent = False
             self.half = self.full = False
             self.countdown = 0
@@ -189,6 +200,8 @@ class Camera:
                     self.cond.notify_all()
             elif kind == b"C":
                 self.on_command(data, proc)
+            elif kind == b"N":
+                self.sim_ms = int(data)
             elif kind == b"T" and data == b"off":
                 self.note("the camera switched itself off")
             elif kind == b"P":
@@ -245,12 +258,16 @@ class Camera:
             if not self.proc or (proc is not None and proc is not self.proc) or self.state_sent:
                 return
             self.state_sent = True
+            self.send_switch()
             self.message(bytes((0xC1, self.battery)), f"battery {self.battery}%")
             self.message(bytes((0xC0, self.lens_list[self.lens]["code"])), "lens " + self.lens_list[self.lens]["name"])
             self.send_dial()
 
     def send_dial(self):
+        """message c3 for the display, and what the camera finds when it reads the dial in the controller's memory (command 32, step 122)"""
         label, v, unit = DIAL[self.dial]
+        tv = 0 if not v else round(2 * math.log2(v if unit == 3 else 1 / v)) * 128
+        self.send(f"d {dict(A=0, B=2).get(label, 1)} {tv & 0xffff}")
         if label == "A":
             ml, mv, mu = METERED[self.metered]
             self.message(speed_bytes(mv, mu, 0), "A " + ml)
@@ -272,11 +289,11 @@ class Camera:
             return
         except subprocess.TimeoutExpired:
             pass
-        # After a release the capture task waits for a picture that never comes (no sensor) and
-        # does not answer the shutdown, so the power manager retries every 2 s for about two
+        # After a release without a scene (M9_SCENE) the capture task waits for a picture that never
+        # comes and does not answer the shutdown, so the power manager retries every 2 s for about two
         # minutes before it switches off anyway. Run the simulator flat out until then, so the
         # camera still saves its settings.
-        self.note("the camera is waiting for its capture task (no sensor here): fast-forwarding the shutdown")
+        self.note("the camera is waiting for its capture task (a release without a scene): fast-forwarding the shutdown")
         self.send("s 0")
         try:
             proc.wait(wait)
@@ -298,11 +315,18 @@ class Camera:
         t.daemon = True
         t.start()
 
+    def send_switch(self):
+        """the controller's port P0 lines of the main switch (read by the camera with command 32, step 96): bit 1 low = S,
+        bit 2 low = C, bit 0 low = self-timer. Until 2026-12-22 C and self-timer were the wrong way round here and in the
+        firmware's step 96, so every test passed and the C profile never came on in the real camera."""
+        self.send("b %02x" % {"S": 0xfd, "C": 0xfb, "T": 0xfe}.get(self.switch, 0xff))
+
     def set_switch(self, pos):
         if pos not in SWITCH:
             return
         old, self.switch = self.switch, pos
         self.note(f"main switch {old} → {pos}")
+        self.send_switch()
         if pos == "OFF":
             threading.Thread(target=self.stop, daemon=True).start()
         elif not self.proc:
@@ -379,8 +403,8 @@ class Camera:
             self.message(b"\x90\x08\x00\x00", "release let go")
             self.half = self.full = False
             self.message(b"\x90\x00\x00\x00", "half press let go")
-            # on the camera the countdown window goes when the picture is taken; nothing is
-            # taken here (no sensor), so close it the way a cancelled self-timer does
+            # on the camera the countdown window goes when the picture is taken; without a scene
+            # nothing is taken here, so close it the way a cancelled self-timer does
             self.message(b"\x90\x05", "close the countdown")
 
         self.after(1.0, tick, gen)
@@ -391,7 +415,7 @@ class Camera:
             if op == "key":
                 # the keypad driver scans some time after the pin interrupt: a click of a few
                 # milliseconds would be over before it looks, so hold every press >= 150 ms
-                name = str(c["name"])
+                name = "".join(ch for ch in str(c["name"]) if ch.isalnum() or ch == "_")[:16]
                 if c.get("down"):
                     self.key_t[name] = time.monotonic()
                     self.send(f"k {name} 1")
@@ -411,6 +435,10 @@ class Camera:
                 self.dial = max(0, min(len(DIAL) - 1, int(c["pos"])))
                 if self.proc:
                     self.send_dial()
+            elif op == "finger":            # the release as the controller's program treats it: 0 off, 1 half, 2 down, 9 the next "let go" gets lost
+                self.send(f"h {int(c.get('level', 0))}")
+            elif op == "norelease":         # the controller refuses the camera's release request, as with a low battery
+                self.send(f"x {int(bool(c.get('on')))}")
             elif op == "metered":
                 self.metered = max(0, min(len(METERED) - 1, int(c["pos"])))
                 if self.proc and DIAL[self.dial][0] == "A":
@@ -430,9 +458,13 @@ class Camera:
                 self.note("bottom plate " + ("on" if self.plate else "off"))
             elif op == "card":
                 if self.args.sd:
-                    self.card = bool(c.get("in"))
+                    self.card = bool(c["in"])
                     self.send(f"c {1 if self.card else 0}")
                     self.note("SD card " + ("in" if self.card else "out"))
+            elif op == "peek":         # debugging: the simulator prints the word at addr in sim.log
+                h = "".join(ch for ch in str(c.get("addr", "")) if ch in "0123456789abcdefABCDEF")[:8]
+                if h:
+                    self.send("r " + h)
             elif op == "timer":
                 self.timer_secs = 2 if int(c.get("secs", 12)) == 2 else 12
             elif op == "raw":
@@ -453,7 +485,8 @@ class Camera:
                     "lens": self.lens, "battery": self.battery, "plate": self.plate, "card": self.card,
                     "hasCard": bool(self.args.sd), "timer": self.timer_secs, "countdown": self.countdown,
                     "half": self.half, "full": self.full, "seq": self.seq, "panel": self.panel,
-                    "log": self.log[-40:]}
+                    "ms": self.sim_ms,
+                    "log": self.log[-40:], "asks": self.asks}
 
     def sounds(self, after):
         """Beeper changes after number `after` (waits up to 2 s); after < 0 gives the current number."""
@@ -509,6 +542,8 @@ def make_handler(cam):
         def do_POST(self):
             if urlparse(self.path).path != "/ctl":
                 return self.reply(404, b"not found", "text/plain")
+            if self.headers.get("Content-Type", "").split(";")[0] != "application/json":      # what another web site's form cannot send
+                return self.reply(415, b"application/json only", "text/plain")
             n = int(self.headers.get("Content-Length", "0"))
             try:
                 c = json.loads(self.rfile.read(n) or b"{}")
@@ -521,15 +556,30 @@ def make_handler(cam):
 
 
 def main():
+    signal.signal(signal.SIGINT, signal.default_int_handler)      # a shell's background jobs ignore Ctrl-C otherwise
     ap = argparse.ArgumentParser(description="interactive M9 emulator in the browser")
     ap.add_argument("--port", type=int, default=8770)
-    ap.add_argument("--sd", default=os.path.join(ROOT, "emu", "work", "sd.img"),
-                    help="SD card image (emu/mksd.py makes one); '' for no card")
+    ap.add_argument("--sd", help="SD card image (emu/mksd.py makes one; default emu/work/sd.img, or sd.img in --state); '' for no card")
     ap.add_argument("--speed", type=float, default=1.0, help="simulated seconds per real second")
     ap.add_argument("--state", default=STATE_DIR,
                     help="folder for nvram.bin, rtc.txt and sim.log (a second instance needs its own)")
     args = ap.parse_args()
     set_state_dir(args.state)
+    own = os.path.realpath(args.state) != os.path.realpath(os.path.join(ROOT, "emu", "work", "live"))       # a second emulator
+    if own:
+        os.environ.setdefault("M9_FLASH", os.path.join(STATE_DIR, "flash.bin"))
+    if args.sd is None:
+        args.sd = os.path.join(STATE_DIR if own else os.path.join(ROOT, "emu", "work"), "sd.img")
+    for k in ("M9_FLASH", "M9_SCENE"):       # the simulator runs in the project folder: paths from here would point elsewhere
+        if os.environ.get(k):
+            os.environ[k] = os.path.abspath(os.environ[k])
+    args.sd = args.sd and os.path.abspath(args.sd)
+    os.makedirs(os.path.dirname(flash_path()), exist_ok=True)
+    lock = open(flash_path() + ".lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)       # goes with this process
+    except OSError:
+        raise SystemExit(f"another emulator already uses {flash_path()}: give this one its own --state folder")
     if args.sd and not os.path.exists(args.sd):
         print(f"no SD card image {args.sd} (make one with: python3 emu/mksd.py {args.sd}); running without a card")
         args.sd = ""
@@ -542,6 +592,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        cam.switch = "OFF"             # else the reader thread takes this for "switched on again while shutting down" and starts the simulator once more
         if cam.proc:
             cam.stop(10)
 

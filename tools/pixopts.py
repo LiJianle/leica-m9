@@ -38,8 +38,13 @@ R1_SITE, R1_OLD, R1_NEW = 0xd323e, '完成: 新增 ', '完成: 共 '
 R2_SITE, R2_OLD = 0xd324e, ' 点, 共 '
 
 
+def stock_path(m):
+    """Leica's main program of the M9"""
+    return os.path.join(ROOT, 'work', 'unpacked', 'BF547')
+
+
 def built_image(m):
-    img = bytearray(open(os.path.join(ROOT, 'work', 'unpacked', 'BF547'), 'rb').read())
+    img = bytearray(open(stock_path(m), 'rb').read())
     for p in m['patches']:
         if p['file'] == 'BF547':
             a = int(p['addr'], 16) - BASE; b = bytes.fromhex(p['new']); img[a:a + len(b)] = b

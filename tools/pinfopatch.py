@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bfasm import Asm
 import infopatch
 import menupatch
-from infopatch import rgb, CANVAS, FONT1
+from infopatch import rgb, FONT1
 
 REGION = (0xd3676, 0xd3e14)
 

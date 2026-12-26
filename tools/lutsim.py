@@ -9,7 +9,7 @@ Camera path ("cam"): the .cube is quantised to u8 (33^3 x 3 = 108 KB) and applie
 integer-only tetrahedral interpolation (4 table reads, weights in 1/256). A float trilinear reference
 ("ref") is computed too, to show what the quantisation and the integer maths cost.
 
-  python3 tools/lutsim.py LUT.cube [--name M72]   -> work/refset/lut/<name>/ (full-size JPGs, previews,
+  python3 tools/lutsim.py LUT.cube [--name NAME]   -> work/refset/lut/<name>/ (full-size JPGs, previews,
                                                       index.html side-by-side page, stats.json)
   python3 tools/lutsim.py --compare               -> work/refset/lut/index.html: every simulated LUT side
                                                       by side for each photo, plus a grey ramp / colour table

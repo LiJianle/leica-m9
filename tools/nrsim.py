@@ -90,7 +90,6 @@ SIMULATOR
   `buildsim` builds a private copy of emu/build-sim with that fixed (emu/ itself is not touched).
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys

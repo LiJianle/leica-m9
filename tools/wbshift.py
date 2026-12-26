@@ -29,7 +29,6 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bfasm import Asm
 import infopatch
 import hotpatch
 import menupatch

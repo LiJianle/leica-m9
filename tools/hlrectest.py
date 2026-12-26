@@ -5,6 +5,8 @@
    several black levels, borders and block sizes, random 14-bit data with many values near clipping:
    the whole buffer must be byte-identical to what the stock function leaves, and R4-R7, P3-P5, SP, RETS survive.
 2. Green gain 0x4001: the buffer must equal the Python model (hlrec.quad) and nothing outside the block changes.
+The code for 1 and 2 is made fresh by tools/hlrec.py: builds 51-98 hold it; later builds are tied to it by tools/hlfast99test.py
+and tools/remjpg112test.py. The BF547 half (test_gain, test_thumb) runs on the build given in HL_MOD.
 
     python3 tools/hlrectest.py
 """
@@ -23,6 +25,7 @@ import bf561
 import hlrec
 from awbtest import SIM, OBJCOPY, FIS, PROM
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LO, HI = 0x20000, 0x100000
 FN, GAINS, BUF, CAP, STACK = 0x30000, 0x38000, 0x40000, 0xe4000, 0xfe000
 SAVED = (('R4', 0x44440001), ('R5', 0x55550002), ('R6', 0x66660003), ('R7', 0x77770004), ('P3', 0x33330005), ('P4', 0x44440006), ('P5', 0x55550007))
@@ -161,7 +164,7 @@ def test_gain():
     import json
     from pixopts import built_image
     from infocells import call_target
-    m = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'mods', 'm9-plus', 'mod-menu65.json')))
+    m = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'mods', 'm9-plus', f"mod-menu{os.environ.get('HL_MOD', '65')}.json")))
     b = built_image(m); hl_g = call_target(b, hlrec.G_SITE); REC = 0xe8000; n = 0
     with tempfile.TemporaryDirectory() as tmp:
         for gr, gg, gb, c in ((0x8ccc, 0x4000, 0x6000, 1), (0x8ccc, 0x4000, 0x6000, 2), (0x8ccc, 0x4000, 0x6000, 0), (0x8ccc, 0x4000, 0x6000, 20),

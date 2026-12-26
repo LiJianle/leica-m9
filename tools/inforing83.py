@@ -15,7 +15,6 @@ grey-card WB value still skipped (the first and last WB values are not it, so no
 """
 import json
 import os
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +22,7 @@ import infocells as ic
 import setpage
 from filmfx import FAsm
 from infocells import call_target
-from pixopts import ROOT, built_image, put
+from pixopts import built_image, put
 
 BASE = 0x20000
 STEP_NAME = '第 83 步：INFO 卡片调值到头就停，不再循环'

@@ -84,7 +84,7 @@ def has(path, c):
 
 def chars(mod_json):
     """every character of every text in the built firmware, and the usual Latin / Cyrillic / punctuation ranges"""
-    m = json.load(open(mod_json)); fw = m9fw.Firmware.load(os.path.join(ROOT, 'firmware', 'stock', 'm9-1_216.upd'))
+    m = json.load(open(mod_json)); fw = m9fw.Firmware.load(os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(mod_json)), m['base'])))
     m9fw.apply_mod(fw, m, os.path.dirname(os.path.abspath(mod_json)))
     _, langs = m9fw.parse_trans(m9fw.find(fw.tree, 'GUI/TRANS').data); s = set()
     for raw, pairs in langs:

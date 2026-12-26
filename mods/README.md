@@ -6,12 +6,16 @@
 
 | 文件 | 说明 |
 |---|---|
-| `m9-plus/mod-menu87.json` | **当前发布版**（v1.3 = 第 87 步） |
+| `m9-plus/mod-menu140.json` | **当前发布版**（v1.4 = 第 140 步） |
+| `m9-plus/mod-menu87.json` | v1.3 = 第 87 步 |
+| `m9-plus/mod-menu88.json` | v1.3 + EXIF 镜头型号（合并的 PR #4，RyanYuFish） |
+| `m9-plus/mod-menu89.json` … `mod-menu139.json`、`mod-menu88probe.json` | v1.3 到 v1.4 之间的每一步，对应 [docs/m9-plus.md](../docs/m9-plus.md) 第 89–139 步 |
+| `m9-plus/mod-pr5-89.json` … `mod-pr5-93.json`、`mod-pr7-94.json` | 合并的 PR #5（加速）和 PR #7（800T 红晕），作者 ZexinLiu725。原来叫 `mod-menu89–94.json`，和上面的步骤重号，所以改名；移植到第 110 步和第 124 步 |
 | `m9-plus/mod-menu41.json` | v1.2 = 第 41 步 |
-| `m9-plus/mod-menu1.json` … `mod-menu86.json` | 每一步的中间版本，对应 [docs/m9-plus.md](../docs/m9-plus.md) 里的第 N 步，生成脚本见 [tools/README.md](../tools/README.md)。第 45 版和第 86 版有严重问题，不要用 |
+| `m9-plus/mod-menu1.json` … `mod-menu86.json` | 每一步的中间版本，对应 [docs/m9-plus.md](../docs/m9-plus.md) 里的第 N 步，生成脚本见 [tools/README.md](../tools/README.md)。第 45 版（文件已删）和第 86 版有严重问题，不要用 |
 | `m9-plus/mod.json`、`mod-v2.json`、`mod-x1/2/3.json` | 早期测试版 v2 / v3（2026-12-10） |
 
-`LUTS-*`（第 42 步起用 `LUTS-t42`）、`LENS-*`、`GAINMAP-*` 是改过的徕卡数据表，不在仓库里，运行 `python3 tools/mkdata.py` 从原厂固件生成。
+`LUTS-*`、`LENS-*`、`GAINMAP-*` 是改过的徕卡数据表，`FONT*` 是改过的字库，都不在仓库里。第 64 步以前的数据表用 `python3 tools/mkdata.py` 从原厂固件生成；发布版要用的全部文件，用 `python3 tools/mkdata.py --from 发布的.UPD mod-menuN.json` 从发布的固件里取。
 
 ## 第一次上机测试用的小改版
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare JPEG encoder output bytes and simulator instruction counts between two mods.
 
-    python3 tools/speedtest.py mods/m9-plus/mod-menu88.json mods/m9-plus/mod-menu92.json
+    python3 tools/speedtest.py mods/m9-plus/mod-menu88.json mods/m9-plus/mod-pr5-92.json
 Synthetic 640x432 gradient, plus neutral-chroma and grain variants. Output must be
 byte-identical; counts are simulator instructions only (not wall time).
 """

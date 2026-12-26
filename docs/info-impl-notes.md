@@ -181,7 +181,7 @@ everything in 0x0–0x3fffff is executable [V for entry 0].
 that address. Appended bytes would be zeroed at boot and then used as variables. The flash partition
 would hold 0x180000 bytes, but the RAM layout would not; growing needs relinking.
 
-Candidates inside the image:
+Candidates inside the image (state of 2026-12-10; all of them are in use by m9-plus now, ask `python3 tools/freespace.py MOD.json` for what is left):
 
 | range | size | status |
 |---|---|---|

@@ -13,7 +13,7 @@ Also: registers, stack, shading and tone table untouched.
 
     python3 tools/thumbpairtest.py [mod.json]
 """
-import itertools, json, os, random, struct, subprocess, sys, tempfile
+import json, os, struct, subprocess, sys, tempfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bfasm import Asm
@@ -22,15 +22,16 @@ from pixopts import built_image, ROOT
 from infocells import call_target
 import filmlook as fl
 import lookfix as lf
-import profiles as P
 
 LO, HI, HARN = 0x20000, 0xa00000, 0x30000
 REC, TP, OBJ, BUF, PARAM, SETT, TBL, CAP, OUT, STACK = 0x400000, 0x410000, 0x420000, 0x430000, 0x438000, 0x439000, 0x500000, 0x4f1000, 0x600000, 0x4fe000
 KEEP = ['R4', 'R5', 'R6', 'R7', 'P3', 'P4', 'P5']; MARK = {r: 0x5a5a0000 + i for i, r in enumerate(KEEP)}
-W = 320; NB = 2 * W * 3
+W = 320; NB = 2 * W * 3; GRIDS, JOB = 0x5e0000, 0x4f0800
 
 
-def run(mod, cases, src, shade, luts, SET, tone=None):
+def run(mod, cases, src, shade, luts, SET, tone=None, rm=None):
+    """rm (tools/remjpg112test.py): dict(on, rm_on address, grids, gains): 二次测光 set to `on`; case number i uses record slot i % 7, grid
+    grids[case[6]], exposure compensation case[7]; at the end the settings go out as for a JPG job (the tail jump at 0x3a036)"""
     h1 = struct.unpack_from('<I', luts, 4)[0]
     img = bytearray(HI - LO); b = built_image(mod); img[:len(b)] = b
     put = lambda x, v: img.__setitem__(slice(x - LO, x - LO + len(v)), v)
@@ -48,6 +49,19 @@ def run(mod, cases, src, shade, luts, SET, tone=None):
         a.ld32('R0', 'P5', 4 * i); a.st32('P4', off, 'R0')
     a.li('R0', REC); a.li('R1', PARAM); a.call(0x37070)
     for r in KEEP: a.li(r, MARK[r])
+    if rm:
+        import remeter91 as RR
+        put(0x6d0a0, bytes.fromhex('1000')); put(0x37288, bytes.fromhex('00601000'))                       # sending; waiting for the gains: R0 = 0
+        put(rm['rm_on'], struct.pack('<I', rm['on']))
+        put(TP + 0x50e8, struct.pack('<H', 0x4000) * 1800)                                # lens shading of the metering cells: none
+        for i, g in enumerate(rm['grids']): put(GRIDS + 3600 * i, np.repeat(np.asarray(g, '<u2'), 3).tobytes())
+        a.li('P0', CAP); a.ld32('P5', 'P0', 0); a.ld32('R0', 'P0', 4); a.li('R1', 7); a.call(0xb4a4c)                # slot = cases left % 7
+        a.li('R1', 7); a.mul('R0', 'R1'); a.li('P0', CAP); a.ld32('R1', 'P0', 4); a.sub('R0', 'R1', 'R0'); a.li('P4', REC); a.st32('P4', 0x35c, 'R0')
+        a.li('R1', RR.GRID_STEP); a.mul('R0', 'R1'); a.ld32('R1', 'P5', 24); a.li('R2', 3600); a.mul('R1', 'R2'); a.sub('R1', 'R1', 'R0'); a.li('R2', GRIDS - RR.GRID_OFF); a.add('R1', 'R1', 'R2')
+        a.li('P0', RR.GRIDP); a.st32('P0', 0, 'R1')
+        a.ld32('R0', 'P5', 28); a.st32('P4', 0x3fc, 'R0'); a.li('R0', 0); a.stw('P4', 0x4c, 'R0'); a.li('R0', -500); a.st32('P4', 0x494, 'R0'); a.li('R0', 1000); a.st32('P4', 0x498, 'R0')
+        for off, g in zip((0x40c, 0x414, 0x41c), rm['gains']): a.li('R0', g); a.st32('P4', off, 'R0')
+        for r in KEEP: a.li(r, MARK[r])
     a.li('R0', TP); a.li('R1', 0); a.li('R2', 0); a.call(0xb0004)
     # two lines of raw values
     a.li('P0', BUF); a.li('P1', SETT); a.li('P2', NB // 2 * 2)
@@ -57,6 +71,10 @@ def run(mod, cases, src, shade, luts, SET, tone=None):
     for r in KEEP:
         a.mov('R0', r); a.li('R1', MARK[r]); a.cmp('R0', '==', 'R1'); a.if_cc('k' + r); a.li('P0', CAP); a.ld32('R1', 'P0', 12); a.add7('R1', 1); a.st32('P0', 12, 'R1'); a.label('k' + r)
     a.mov('R0', 'SP'); a.li('R1', STACK - 0x40); a.cmp('R0', '==', 'R1'); a.if_cc('ks'); a.li('P0', CAP); a.st32('P0', 16, 'R1'); a.label('ks')
+    if rm:                                                        # a JPG job's settings go out: Leica's fsf_job_fill_fileinfo 0x39f74, R1 = job (record, type 4 = JPG)
+        a.li('P4', JOB); a.li('R0', REC); a.st32('P4', 0, 'R0'); a.li('R0', 4); a.st32('P4', 4, 'R0')
+        a.li('R0', 0x11); a.li('R1', JOB); a.call(0x39f74)
+        a.li('P4', REC); a.ld32('R0', 'P4', 0x494); a.stb('P4', 0x12c + 0x26, 'R0'); a.lsr('R0', 8); a.stb('P4', 0x12c + 0x27, 'R0')   # numerator of the DNG's BaselineExposure, low 16 bits
     # out: 2 x 960 bytes picture, 40 bytes settings
     a.li('P0', CAP); a.ld32('P1', 'P0', 8)
     for base, n in ((BUF, W * 3 // 2), (BUF + 1920, W * 3 // 2), (REC + 0x12c, 20)):
@@ -71,7 +89,7 @@ def run(mod, cases, src, shade, luts, SET, tone=None):
     h2 = struct.unpack_from('<I', luts, 8)[0]
     put(OBJ + 0x5da0, b''.join(struct.pack('<9i', *struct.unpack_from('<9h', luts, h2 + 36 * i)) for i in range(11)))     # as ccdproc_load_luts does: first matrix of a pair
     put(TP + 0x4200, struct.pack('<I', REC)); put(TP + 0x4208, struct.pack('<I', BUF)); put(BUF + 0x2580, shade.tobytes()); put(SETT, src.astype('<u2').tobytes())
-    put(CASES, b''.join(struct.pack('<8i', *x, 0, 0) for x in cases))
+    put(CASES, b''.join(struct.pack('<8i', *(tuple(x) + (0, 0))[:8]) for x in cases))
     if tone is not None: put(0x27e00, struct.pack('<I', tone))                     # 暗部高光细节 (tools/autotone.py TONE)
     with tempfile.TemporaryDirectory() as tmp:
         raw, elf, dump = (os.path.join(tmp, f) for f in ('i.bin', 'i.elf', 'd.bin')); open(raw, 'wb').write(img)

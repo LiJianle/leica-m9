@@ -21,6 +21,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [safety-checklist.md](safety-checklist.md) | **改固件前先读**：检查清单、每版必跑的测试、出问题时怎么查 |
 | [m9-plus.md](m9-plus.md) | Pro Max 构建记录：每一步改了什么、怎么验证的 |
 | [releases/](releases/) | 各版本的发布说明 |
 | [firmware-audit.md](firmware-audit.md) | 固件逆向现状和改机评估 |
@@ -36,6 +37,8 @@
 | [mod-landing-points.md](mod-landing-points.md) | 图像管线的改机落点（3D LUT 方案，已放弃） |
 | [info-page-design.md](info-page-design.md)、[info-impl-notes.md](info-impl-notes.md)、[info-edit/](info-edit/README.md) | INFO 页设计和实现 |
 | [menu-restyle-plan.md](menu-restyle-plan.md)、[menu-impl-notes.md](menu-impl-notes.md) | 菜单改版设计和实现 |
+| [remeter-research.md](remeter-research.md) | 二次测光的调研 |
+| [delete-panel-notes.md](delete-panel-notes.md) | DELETE 快调面板的调查 |
 
 ## 常用命令
 
@@ -63,6 +66,7 @@ tools/bfdis.sh BF547 0x9e400 0x9e510                               # 看某段�
 ```
 
 - `text`：按语言改译文。语言代码为 `de fr it es jp zh zh_s ru`（`zh` 是繁体）。键是英文原文，可以在预览器的「界面文字」表里查。英文本身是 BF547 程序里的查表键，暂不支持修改。
+- `text_add`：格式同 `text`，用来加原厂翻译表里没有的英文键（新菜单项的译文）；键已经存在时拒绝打包。
 - `replace`：整段替换，路径见 `m9fw.py list`。JPEG 只能换成 JPEG。
 - `patches`：按字节打补丁。BF547 用内存地址（加载基址 0x20000），其他段用 `offset`。`orig` 和现有字节不一致时拒绝打包。
 - `base` 可以省略，改用命令行的 `--base`。
@@ -101,7 +105,7 @@ PWAD = "PWAD" | u32 条目数 | u32 目录偏移(=12)，目录项 = u32 偏移 |
 
 ### 大小上限
 
-升级时每个组件写进闪存里一块固定大小的分区（`0x77c68`–`0x77d18` 调用 `0x9e7c4`），分区首尾相连，超出就会写进下一块。开机时 `FONT1`、`FONT2`、`TRANS` 会复制进一块 4 MB 内存（`0x4bed8` 分配，`0x4bd8c` / `0x4be1c` 复制，各自按 32 字节对齐）。复制前会检查空间，放不下的那一块会被直接跳过。`build` 会打印各项占用，超限就拒绝输出。
+升级时每个组件写进闪存里一块固定大小的分区（`0x77c68`–`0x77d18` 调用 `0x9e7c4`），分区首尾相连，超出就会写进下一块。开机时 `FONT1`、`FONT2`、`TRANS` 会复制进一块 4 MB 内存（`0x4bf4c` 分配，`0x4bd8c` / `0x4be1c` 复制，各自按 32 字节对齐）。复制前会检查空间，放不下的那一块会被直接跳过。`build` 会打印各项占用，超限就拒绝输出。
 
 | 组件 | 闪存地址 | 上限 | 原厂 1.216 |
 |---|---|---|---|
@@ -110,7 +114,9 @@ PWAD = "PWAD" | u32 条目数 | u32 目录偏移(=12)，目录项 = u32 偏移 |
 | GUI | 0x203E0000 | 5 MB | 3,647,672 字节（剩约 1.5 MB） |
 | LUTS | 0x208E0000 | 5 MB | 4,228,656 字节 |
 | BODY | 0x20EA0000 | 256 KB | 143,418 字节 |
-| 内存：FONT1+FONT2+TRANS | 0x0141C700 | 4 MB | 3,378,400 字节（剩约 800 KB） |
+| 内存：FONT1+FONT2+TRANS | 0x0141C700 | 4 MB | 3,378,400 字节 |
+
+第 45 步起，这块内存从 `0x175b000` 往后给颗粒和日期印用，字体和译文实际只能用到 3,401,984 字节（第 87 步剩约 17 KB）。另外 `LUTS/PROCESS` 这一段最多 4 MiB。两条 `build` 都会检查。
 
 ### 菜单表
 
@@ -146,9 +152,19 @@ python3 emu/live.py
 - 提示音（按键音、音量预览等）在浏览器里播放：固件用定时器 0 输出方波，模拟器把频率和音量传给页面。浏览器要求先点一下页面才允许出声；面板上可以关掉。原厂默认音量是 Off，要在菜单 Acoustic signal 里打开。
 - 屏幕亮度（Monitor brightness）会改变页面上屏幕的明暗：固件把亮度和对比度写进液晶面板的寄存器，页面按这两个值相对「标准」档调亮或调暗。只是近似，真实面板的发光强度没有模拟。
 - SD 卡是 `emu/work/sd.img`，没有就先建一张：`python3 emu/mksd.py emu/work/sd.img`（4 GB，FAT32，稀疏文件，实际只占几 MB）。往卡里拷文件（比如升级文件）要在模拟器关机时挂载：`hdiutil attach -imagekey diskimage-class=CRawDiskImage emu/work/sd.img`，拷完在访达里推出。
-- 同时开第二个模拟器（各用各的闪存、设置和 SD 卡）：`M9_FLASH=emu/work/t2/flash.bin python3 emu/live.py --port 8771 --state emu/work/t2 --sd emu/work/t2/sd.img`。
+- 同时开第二个模拟器（各用各的闪存、设置和 SD 卡）：`python3 emu/live.py --port 8771 --state emu/work/t2`。闪存和 SD 卡默认就在 `--state` 这个文件夹里；两个模拟器用同一份闪存时，后开的那个会拒绝启动。
 
-做不到的：拍照。快门能按，相机也会进入拍摄流程，但传感器、FPGA 和图像处理器 BF561 都没有模拟，拍不出照片，也就没有回放图。按过快门以后关机会慢（相机在等那张照片，约 2 分钟后才放弃），`live.py` 会让模拟器全速跑完这段，大约十几秒。
+拍照：默认按快门拍不出照片，因为传感器、FPGA 和图像处理器 BF561 没有模拟，而且之后关机会慢（相机在等那张照片，约 2 分钟后才放弃）。给一张 DNG 当场景就能拍：
+
+```bash
+python3 tools/captest.py build/m9-plus-menu114/M9-1_216.UPD --shoot 场景.DNG --set jpg,remeter --ev=-2 --out 输出文件夹
+```
+
+- 环境变量 `M9_SCENE=场景.DNG` 打开这个功能（`emu/m9cap.c`、`emu/capture.py`）。相机固件自己走完读出、测光、白平衡、存 DNG 和 JPG、拍后回放；传感器数据、小预览图、测光格和 BF561 的输出由 `capture.py` 按 DNG 算出来。
+- BF561 由 `capture.py` 算到白平衡、高光重建、曝光、颜色矩阵和曲线；去马赛克用的是普通插值，**降噪和锐化没有做**。BF547 做的部分（仿色修正、颗粒、红晕、「增强」、日期、JPG 编码）跑的是固件自己的代码。
+- 「坏点屏蔽」开着的照片按固件交出来的坏点表修点（第 125 步起），所以存下来的 DNG 和相机一样是修过的。
+- 快门时间、测光和对焦不是真的，曝光值来自 DNG。
+- 手指按在快门上：live 命令 `h 2` 按到底、`h 1` 半按、`h 0` 松开（`h 9`：下一个「松手」的消息丢掉）。照顶盖控制器的程序做：每张拍完锁住，等主程序说可以拍，开关在 C 又还按着就接着拍（`tools/oneshot139test.py`）。
 
 ### 闪存和固件升级
 
@@ -190,10 +206,10 @@ sh emu/patch-sim.sh
 ```
 
 ```bash
-mkdir -p emu/build-sim && cd emu/build-sim && ../src/gdb-16.3/configure --target=bfin-elf --with-system-zlib --enable-sim-hardware --enable-sim-trace --disable-gdb --disable-gdbserver --disable-binutils --disable-ld --disable-gas --disable-gprof --disable-gold --disable-nls --disable-werror --enable-sim && make -j8 all-sim
+mkdir -p emu/build-sim && cd emu/build-sim && ../src/gdb-16.3/configure --target=bfin-elf --with-system-zlib --enable-sim-hardware --enable-sim-trace --disable-gdb --disable-gdbserver --disable-binutils --disable-ld --disable-gas --disable-gprof --disable-gold --disable-nls --disable-werror --enable-sim && make -j8 all-sim CFLAGS="-O3 -flto -mcpu=native"
 ```
 
-改了 `emu/m9hle.c` 或 `emu/dv-m9.c` 以后重新编译：`make -C emu/build-sim all-sim`。
+改了 `emu/m9hle.c` 或 `emu/dv-m9.c` 以后重新编译：`make -C emu/build-sim all-sim CFLAGS="-O3 -flto -mcpu=native"`（这几个编译选项让模拟器快一倍，界面测试靠它；不要漏）。
 
 ### 批处理运行
 
@@ -226,6 +242,10 @@ python3 emu/fb2png.py emu/work/shots/shot_04000.rgb shot.png --addr 0
 | `M9_DUMP=路径` | 停下时把 64 MB 内存存到文件 |
 | `M9_MCU_LOG=1` `M9_SD_LOG=1` `M9_SPI_LOG=1` `M9_MSG_LOG=1` `M9_KEY_LOG=1` | 打印顶盖控制器命令、SD 卡命令、SPI 传输、任务间消息、按键时的中断状态 |
 | `M9_TRACE_PCS=a,b` `M9_WATCH=lo-hi` `M9_PCLOG=from:n` `M9_PC_SAMPLE=n` | 调试：到达地址时打印调用链、监视内存读写、记录 PC |
+| `M9_SCENE=场景.DNG` | 按快门时用这张 DNG 当画面（见上面「拍照」） |
+| `M9_COVER=路径` | 停下时存下执行过哪些指令（`tools/covercheck.py`、`tools/deadcode.py` 用） |
+| `M9_SIM=路径` | 用另一个编译好的模拟器 |
+| `M9_OFF_PC=地址` / `M9_FB=地址` | 关机的地方、屏幕内存的位置（十六进制），不用管 |
 | `M9_QUIET_SLOTS=1` / `M9_QUIET_MMR=1` | 不打印 RedBoot 调用 / 未建模寄存器的首次访问 |
 
 ### 模拟了什么
@@ -240,7 +260,7 @@ python3 emu/fb2png.py emu/work/shots/shot_04000.rgb shot.png --addr 0
 | 液晶面板控制器 | SPI2，时钟极性 1 的 16 位字（高字节寄存器号，低字节数值，低位先发） | `m9hle.c`：记下亮度（寄存器 0）和对比度（寄存器 4），交互页面据此调屏幕明暗 |
 | 蜂鸣器 | 定时器 0 PWM 方波，PB8 切到定时器功能时出声，PE8 选音量 | `m9hle.c`：交互页面播放 |
 | 通用定时器 0–10 | `0xffc01600`、`0xffc00600`，组寄存器 `0xffc01680`、`0xffc00640` | `m9hle.c`：PWM 模式按周期产生中断（固件用它计时，比如每声提示音的长度） |
-| 底盖 | PA15（0 = 拆下） | |
+| 底盖 | PA15（0 = 拆下），PINT0 中断；开着机换卡后，合上底盖时固件重新读卡 | `m9hle.c`；开着机换卡要按这个顺序：开底盖、换卡、合底盖 |
 | 电源 | 程序用 PB2 自己维持供电，关机时在 `0x72b02` 放开 | 到这里模拟器就停下 |
 | 并行闪存（Intel 28F128P30T，16 MB） | 外部总线 bank 0，`0x20000000` | 模拟器自带的 CFI 设备，补上了缓冲写入（`0xE8`）和写回文件，按真实芯片分块（127×128 KB + 4×32 KB） |
 | 分区目录（RedBoot FIS） | RedBoot 调用表 `0x5c` | `m9hle.c`：读写 `fis.bin` |
@@ -273,6 +293,7 @@ python3 emu/fb2png.py emu/work/shots/shot_04000.rgb shot.png --addr 0
 - `emu/run.sh`：像 RedBoot 一样从闪存 `app` 分区取出主程序再运行，闪存用 Intel CFI 设备挂在 `0x20000000`，内存 64 MB。
 - `emu/mkflash.py`：从升级文件生成闪存、分区目录和出厂数据；`--check` 核对闪存和升级文件。
 - `emu/live.py` + `emu/live/index.html`：交互模拟器。
+- `emu/m9cap.c` + `emu/capture.py`：拿一张 DNG 当场景拍照，代替传感器、FPGA 和 BF561。
 - `emu/mksd.py`：做 SD 卡镜像。`emu/fb2png.py`：屏幕转 PNG。
 
 程序设置的内存保护表只允许在内存 0–8 MB 和闪存前 4 MB 执行代码，所以 RedBoot 服务的假入口放在闪存 `0x202ff000` 附近（真机上 RedBoot 就在这一段）。
@@ -308,7 +329,7 @@ python3 emu/fb2png.py emu/work/shots/shot_04000.rgb shot.png --addr 0
 下面的命令以 `first-test` 为例，用另一个版本就把路径换成 `build/zh-tw-typo/`：
 
 1. 电池充满。准备一张**只放原厂 `M9-1_216.UPD`** 的救援卡，另一张卡放改版。
-2. 改版卡：在相机里格式化，然后在 Mac 上拷到根目录。`-X` 不带扩展属性，`dot_clean` 清掉 macOS 生成的 `._` 文件：
+2. 改版卡：在相机里格式化，然后在 Mac 上拷到根目录。`-X` 不带扩展属性，再删掉 macOS 生成的 `._` 文件：
    ```bash
    cp -X build/first-test/M9-1_216.UPD "/Volumes/卡名/M9-1_216.UPD" && rm -f "/Volumes/卡名/._M9-1_216.UPD"
    ```

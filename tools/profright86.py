@@ -11,7 +11,6 @@ Dead code 0xc209c..0xc2180 (tools/deadcode.py).
 """
 import json
 import os
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

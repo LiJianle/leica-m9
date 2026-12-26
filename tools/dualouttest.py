@@ -82,6 +82,7 @@ CONFIGS = [[(64, 16), (32, 8), (16, 4)], [(64, 16), (32, 8), (32, 2)], [(128, 8)
 
 
 def main(files):
+    if not files: raise SystemExit('usage: python3 tools/dualouttest.py LUTS-file ...')
     fw = open(BF547, 'rb').read()
     stock = open(STOCK, 'rb').read()
     bad = 0

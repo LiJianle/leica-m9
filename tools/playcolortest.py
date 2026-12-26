@@ -6,17 +6,19 @@ colours, curves or looks: both are computed from the reference DNGs (work/refset
     preview   BF547 thumb_line_to_rgb: ONE matrix per picture + the tone table; with a look (step 48) the pair, like the JPG
     JPG       BF561 colour stage: a pair of matrices chosen per pixel + the tone table
     both      from step 49 on: the look's correction table (tools/lookfix.py), in RGB for the preview, in YCbCr for the JPG
-    DNG       playback render of a DNG: neutral; with 暗部高光细节 开启 2x always the middle curve
+    DNG       playback render of a DNG: neutral; with 动态范围优化 增强 always the middle curve
 
 Prints the mean colour difference (dE76, 16 x 16 px blocks) over all photos, the worst photo, and the worst of a set of warm /
 saturated colours (skin, lamp light, red, leaf ...): step 47 passed on photo means of 1.3 and was plainly wrong on the camera,
 because most reference photos are pale outdoor scenes. Looks: mean above 2 or a colour above 5 = fix it.
 This is a model; tools/thumbpairtest.py runs the real code.
 
-    python3 tools/playcolortest.py [LUTS file]
+    python3 tools/playcolortest.py [LUTS file | MOD.json]      without an argument: the newest mods/m9-plus/mod-menuNN.json
 """
 import glob
+import json
 import os
+import re
 import struct
 import sys
 
@@ -76,10 +78,16 @@ def stage(x, m0, m1, t):
 
 
 def main():
-    L = open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'mods', 'm9-plus', lf.LUTS_OUT), 'rb').read()
-    if len(sys.argv) > 1 and sys.argv[1].endswith('-t60'): import look500; look500.activate()
-    if len(sys.argv) > 1 and sys.argv[1].endswith(('-t62', '-t64')): import look800; look800.activate()
-    if len(sys.argv) > 1 and sys.argv[1].endswith('-t64'): import halo; halo.activate()
+    d = os.path.join(ROOT, 'mods', 'm9-plus'); num = lambda f: int((re.findall(r'mod-menu(\d+)\.json$', f) or [0])[0])
+    f = sys.argv[1] if len(sys.argv) > 1 else max(glob.glob(os.path.join(d, 'mod-menu*.json')), key=num)
+    if f.endswith('.json'): f = os.path.join(d, json.load(open(f))['replace']['LUTS/PROCESS/LUTS'])
+    L = open(f, 'rb').read(); t = int((re.findall(r'-t(\d+)$', f) or [0])[0]); print(os.path.relpath(f, ROOT))
+    if 64 < t < 81: raise SystemExit('builds 71-80 changed the looks one by one; their targets are not kept, test build 81 or later')
+    if t == 60: import look500; look500.activate()              # the tables of the looks as they were in that step
+    if t >= 62: import look800; look800.activate()
+    if t >= 64: import halo; halo.activate()
+    if t >= 81: import look81; look81.activate()
+    mid = 42 if t >= 75 else autotone.C_MID                      # playback of a DNG with 增强: always the middle level (tools/tone75.py)
     h1, h2 = struct.unpack_from('<II', L, 4)
     T = lambda i: np.frombuffer(L, np.uint8, 2048, h1 + 2048 * i)
     M = lambda i: np.array(struct.unpack_from('<18h', L, h2 + 36 * i)).reshape(2, 3, 3)
@@ -92,7 +100,7 @@ def main():
     cases.append(('shadow detail on', 'JPG', std[0], T(1), std, T(1)))
     for k in range(autotone.NLEV):
         c = autotone.ck(k); cases.append((f'shadow detail 2x, level {k}', 'JPG', std[0], T(c), std, T(c)))
-        if k in (0, 9): cases.append((f'shadow detail 2x, level {k}', 'DNG', std[0], T(c), std, T(autotone.C_MID)))
+        if k in (0, 9): cases.append((f'shadow detail 2x, level {k}', 'DNG', std[0], T(c), std, T(mid)))
     new = len(L) > 551104; LK = lf.LOOKS if new else fl.LOOKS; FIX = {}
     for i, l in enumerate(LK):
         c = fl.con_byte(i + 1, 0, 7); s = lf.sat_byte(i + 1, 0)

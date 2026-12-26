@@ -154,7 +154,8 @@ def main():
                 bad += 1
                 print('MISMATCH', i, {k: v for k, v in c.items() if k != 'G'}, [hex(x) for x in got], [hex(x) for x in want])
     print(f'{len(cases)} cases, {bad} mismatches; codes seen {sorted(set(ks))}')
+    return bad
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(1 if main() else 0)

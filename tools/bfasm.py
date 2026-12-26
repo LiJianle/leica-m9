@@ -1,4 +1,3 @@
-import os
 #!/usr/bin/env python3
 """Tiny Blackfin assembler for BF547 patches (no Blackfin `as` is available on this machine).
 
@@ -10,6 +9,7 @@ every instruction, so an encoding mistake can't slip through silently.
     a.label('f'); a.link(0x20); a.ld32('R0', 'P2', 8); a.call(0x88a58); a.unlink(); a.rts()
     code = a.assemble(); a.verify()
 """
+import os
 import re
 import subprocess
 import tempfile
@@ -302,6 +302,14 @@ class Asm:
         """CC = BITTST (d, n)"""
         _, nd = regnum(d)
         self._emit(2, lambda pc: [0x4900 | n << 3 | nd], f'CC = BITTST ({d}, 0x{n:x});')
+
+    def mov_cc(self, d):
+        """d = CC (0 / 1)"""
+        _, nd = regnum(d); self._emit(2, lambda pc: [0x0200 | nd], f'{d} = CC;')
+
+    def cc_mov(self, s):
+        """CC = s (not 0)"""
+        _, ns = regnum(s); self._emit(2, lambda pc: [0x0208 | ns], f'CC = {s};')
 
     # ------------------------------------------------------------------ compares
     _CMP = {'==': 0, '<': 1, '<=': 2, '<u': 3, '<=u': 4}

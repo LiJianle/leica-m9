@@ -109,8 +109,7 @@ def build(img, pimg):
     ut_action = B['ut_action']
     pix_on = find_pix_on(pimg, ut_action)
     assert struct.unpack_from('<I', pimg, pix_on - BASE)[0] in (0, 1)
-    prologue = pimg[ut_action - BASE:ut_action - BASE + 6]
-    assert prologue[:2] == bytes.fromhex('e305') or True   # checked by objdump below (push + link)
+    prologue = pimg[ut_action - BASE:ut_action - BASE + 6]     # push + link, checked by objdump below
     entry0 = img[MB_DEFS - BASE:MB_DEFS - BASE + DEF_SIZE]
     reset = img[MB_DEFS - BASE + 31 * DEF_SIZE:MB_DEFS - BASE + 32 * DEF_SIZE]
     assert struct.unpack_from('<I', reset, 0)[0] == 0x1f and struct.unpack_from('<I', reset, 4)[0] == 0

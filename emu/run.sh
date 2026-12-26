@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run the M9 main program (BF547) in GDB's Blackfin simulator.
 #   emu/run.sh [extra simulator options...]
-# Needs: emu/build-sim (see README) and firmware/stock/m9-1_216.upd (for emu/mkflash.py).
+# Needs: emu/build-sim (see docs/DEVELOPMENT.md) and firmware/stock/m9-1_216.upd (for emu/mkflash.py).
 # Memory map used here (inferred from the firmware):
 #   0x00000000  64 MB DDR SDRAM (the app keeps RedBoot's call table at 0x03ffff00)
 #   0x20000000  16 MB parallel NOR flash (FIS partitions, see emu/mkflash.py)

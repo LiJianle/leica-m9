@@ -25,6 +25,7 @@ OBJCOPY = os.environ.get('OBJCOPY', '/opt/homebrew/opt/binutils/bin/objcopy')
 BF547 = os.path.join(ROOT, 'work/unpacked/BF547')
 FIS = os.path.join(ROOT, 'emu/work/t3/fis.bin')
 PROM = os.path.join(ROOT, 'emu/work/t3/prom.bin')
+os.environ.setdefault('M9_STOP_AT_HALT', '1')               # every test that uses SIM: stop at the final "halt: jump halt"
 LO, HI = 0x20000, 0x100000
 SB, CALIB, STOCKG, CAP, GRID, WORK, TUNING, STACK = 0xe0000, 0xe0100, 0xe0200, 0xe0300, 0xe1000, 0xe8000, 0xea000, 0xfe000
 SAVED = ['R4', 'R5', 'R6', 'R7', 'P3', 'P4', 'P5', 'FP']

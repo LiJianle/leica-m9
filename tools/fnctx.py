@@ -60,8 +60,6 @@ def main():
                       ('mmr=' + r[6] + ' ') if r[6] else '', ('"' + r[9] + '"') if r[9] else ''))
         return
     callers = {}
-    for a, r in F.items():
-        pass
     lines = open(DIS).read().splitlines()
     index = {}
     for i, l in enumerate(lines):

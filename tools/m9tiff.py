@@ -1,5 +1,5 @@
 """minimal TIFF/EXIF/DNG reader: tiff.ifds(buf, off) -> list of (ifd_name, {tag: value})"""
-import struct, sys
+import struct
 
 TYPES = {1: ('B', 1), 2: ('s', 1), 3: ('H', 2), 4: ('I', 4), 5: ('II', 8), 6: ('b', 1), 7: ('B', 1), 8: ('h', 2),
          9: ('i', 4), 10: ('ii', 8), 11: ('f', 4), 12: ('d', 8), 13: ('I', 4)}

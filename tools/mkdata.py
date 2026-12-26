@@ -20,12 +20,16 @@ They are modified copies of Leica's LUTS/PROCESS tables, so they are not in the 
 
 Usage (from the repository root, after putting Leica's 1.216 at firmware/stock/m9-1_216.upd):
 
-    python3 tools/mkdata.py
-    python3 tools/m9fw.py build mods/m9-plus/mod-menu40.json -o build/M9-1_216.UPD
+    python3 tools/mkdata.py                                                     the tables above, checked by their sha256: builds up to 64
+    python3 tools/mkdata.py --from M9-2_013.UPD mods/m9-plus/mod-menu87.json    the files a released build needs, taken out of that release
 
-Every output is checked against the sha256 of the file the released build was made from.
+Later tables and the fonts depend on files that are not in the repository, so a newer build is made with --from:
+
+    python3 tools/m9fw.py build mods/m9-plus/mod-menu87.json -o build/M9-2_013.UPD
 """
+import argparse
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -60,13 +64,27 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def from_release(upd, mod):
+    """copy every file `mod` replaces out of a finished firmware file"""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.check_call([sys.executable, os.path.join(TOOLS, 'm9fw.py'), 'unpack', upd, tmp], stdout=subprocess.DEVNULL)
+        for src, name in json.load(open(mod))['replace'].items():
+            data = open(os.path.join(tmp, src), 'rb').read(); dst = os.path.join(os.path.dirname(os.path.abspath(mod)), name)
+            if os.path.exists(dst) and open(dst, 'rb').read() != data: raise SystemExit(f'{dst} already exists and is different: is {upd} the release of {mod}?')
+            open(dst, 'wb').write(data); print(f'ok  {os.path.relpath(dst, ROOT)}  {len(data)} bytes')
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0]); ap.add_argument('--from', dest='release', metavar='UPD'); ap.add_argument('mod', nargs='?')
+    a = ap.parse_args()
+    if bool(a.release) != bool(a.mod): ap.error('--from needs a firmware file and a mod.json')
     if not os.path.exists(STOCK):
         raise SystemExit(f'put Leica\'s firmware 1.216 at {os.path.relpath(STOCK, ROOT)} first')
     if sha(open(STOCK, 'rb').read()) != STOCK_SHA:
         raise SystemExit(f'{STOCK} is not the stock 1.216 file (sha256 differs)')
     if not os.path.exists(os.path.join(UNPACKED, 'BF547')):
         subprocess.check_call([sys.executable, os.path.join(TOOLS, 'm9fw.py'), 'unpack', STOCK, UNPACKED])
+    if a.release: return from_release(a.release, a.mod)
 
     import lensadd
     import pixdetect

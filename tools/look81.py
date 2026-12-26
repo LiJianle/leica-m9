@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Step 81: 800T gets the colour of the owner's filter 500T (cube GHALF-500TV2 from a filter pack they own; the pack's name is not
-written anywhere) on the neutral DNG base (the owner, 2026-12-18, after a comparison page of three other 800T-type looks:
+"""Step 81: 800T gets the colour of the owner's filter 500T (from a filter pack they own; the names of
+the pack and of its files are not written anywhere) on the neutral DNG base (the owner, 2026-12-18, after a comparison page of three other 800T-type looks:
 「我选的是滤镜 500T」「改用滤镜 500T」). The name stays 800T and the red halo of steps 62/64 stays as it is (「我需要这个红晕」).
 (A first version of this step used Spectral Film LUT's Vision3 500T; that was not the owner's pick.)
 
@@ -80,7 +80,7 @@ def activate():
 
 
 def build(base_mod, out_mod):
-    from pixopts import ROOT, built_image, put
+    from pixopts import built_image, put
     m = json.load(open(base_mod)); img = built_image(m); d = os.path.dirname(os.path.abspath(out_mod))
     assert m['replace']['LUTS/PROCESS/LUTS'] == LUTS_IN and '第 62 步' in m['name']
     src = open(os.path.join(os.path.dirname(os.path.abspath(base_mod)), LUTS_IN), 'rb').read(); luts = make_luts(src)

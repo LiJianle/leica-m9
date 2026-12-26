@@ -11,6 +11,7 @@ A function counts as dead when ALL of these hold:
      L1 calls wrap around 32 bits into SDRAM and only show with the right base address; the JPEG codec lives there and
      its paths never run in the emulator (no shooting). Missing this check put step 86's code over jpeg_dma_methods
      0x84e04, which the L1 JPEG code calls on every shot (garbage on the screen after each shot).
+  6. it is not listed in LIVE below (code found to run although 1-5 do not see it).
 Function boundaries: every direct CALL target, every named function in docs/bf547-names, every
 pointer target, and every instruction after an RTS / JUMP that nothing jumps into.
 
@@ -107,6 +108,10 @@ def names():
     return out
 
 
+# Code that runs although nothing above sees it. The shell thread: 0x343d8 calls its constructor 0x83714 at boot, the entry
+# pointer is in vtable 0xfe7fc and the name tables disagree about its start; code put there = double fault at power-up (PR #4).
+LIVE = [(0x83758, 0x83864, 'shell_tty_thread')]
+
 # Spare space for m9-plus code, chosen from this tool's output (only named, well-understood dead code;
 # unnamed runs may be switch-case bodies reached through relative jump tables, so they are not used).
 SPARE = [
@@ -170,7 +175,7 @@ def main():
     dead = []
     for i, s in enumerate(starts[:-1]):
         e = starts[i + 1]
-        if s in inbound or ran(cov, s, e):
+        if s in inbound or ran(cov, s, e) or any(s < hi and e > lo for lo, hi, _ in LIVE):
             continue
         # padding / zero runs between functions count too, as long as nothing references them
         dead.append((s, e))

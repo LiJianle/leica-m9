@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the BF547 UI framebuffer in an emulator memory dump into a PNG.
 
-    python3 emu/fb2png.py emu/work/ddr.bin out.png [--addr 0x9fe400] [--order rgb]
+    python3 emu/fb2png.py emu/work/ddr.bin out.png [--addr 0x9fe400] [--order rbg]
 
 The dump is the 64 MB DDR image written by emu/run.sh with M9_DUMP=path. In firmware 1.216 the
 UI is drawn into a 320x240 buffer at 0x9fe400, 3 bytes per pixel (found by tracing the drawing

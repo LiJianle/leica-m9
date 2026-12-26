@@ -1,0 +1,69 @@
+# Branches that no test runs, checked by hand. Read by tools/covercheck.py.
+# build  address of the branch  reason
+100 0x2b2c8 data: MENU row table, not code
+100 0x2b30c data: MENU row table, not code
+100 0x98d68 data: qk_cfg / qk_n / qk_ord words, not code
+100 0x98d78 data: qk_ord words, not code
+100 0x89fd6 guard: qk_item with no item shown; the panel does not open then (ui-hide tests that)
+100 0x8a01a guard: qk_mv with no item shown, as above
+100 0x69c5e guard: no memory for the row table -> main list
+100 0x6a4b2 guard: no memory for the row table
+100 0x64426 guard: MENU list without rows
+100 0x6443c guard: selected row missing
+100 0xa9578 guard: selected row has no popup object
+100 0xa95b4 guard: popup open on the 快捷操作 row, which has none
+102 0x90754 data: RAMPS table of awb_day (0x90754-0x907a3), not code
+102 0x9075c data: RAMPS table, not code
+102 0x90764 data: RAMPS table, not code
+102 0x9076c data: RAMPS table, not code
+102 0x90770 data: RAMPS table, not code
+102 0x90774 data: RAMPS table, not code
+102 0x90780 data: RAMPS table, not code
+102 0x90784 data: RAMPS table, not code
+102 0x90790 data: RAMPS table, not code
+102 0x90794 data: RAMPS table, not code
+102 0x90798 data: RAMPS table, not code
+108 0x32c9c-0x32cfc data: RAMPS table of awb_day (step 107), not code
+109 0x32c9c-0x32cfc data: RAMPS table of awb_day (steps 107, 109), not code
+111 0x213fa constant-chroma branch: same bytes as the one at 0x21136, which runs (fused entry, step 110)
+111 0x21486 constant-chroma branch: same bytes as the one at 0x21136, which runs (fused entry, step 110)
+111 0x21500 constant-chroma branch: same bytes as the one at 0x21136, which runs (fused entry, step 110)
+111 0x215cc constant-chroma branch: same bytes as the one at 0x21136, which runs (fused entry, step 110)
+111 0x2127c-0x212ae Leica's old block loader, reached only through 0x22960, which nobody calls any more (step 110)
+111 0x2296c-0x22998 old DCT entry 0x22998, reached only from the wrapper 0x23d54: no caller and no pointer to it
+111 0x229be not an instruction: second half of an 8-byte instruction in the listing
+111 0x22ea2 not an instruction: second half of an 8-byte instruction in the listing
+111 0xd667c guard: main switch reported in no position
+111 0xa930e guard: no page is open (UIROOT 0)
+111 0x6a4a8 data: the text of the box, not code
+111 0x6a4ac data: the text of the box, not code
+111 0x4cd9a guard: no memory for the notice
+111 0x62aec guard: no memory for the page
+111 0x69444 guard: a box is open, Leica's handler takes the key
+111 0x6945a guard: no row under the cursor, Leica's handler takes the key
+111 0x69466 guard: no row under the cursor, Leica's handler takes the key
+115 0x2bf84 fill behind an unconditional jump: 0x2bf80 goes to sv_get, which returns to the caller
+118 0xc2f4c guard: the old 「保存」 entry, no row leads to it any more
+118 0xd4106 guard: no settings memory yet
+118 0xb9d38 guard: the controller did not take the seconds, tried again next time
+119 0xd31fe text, not code: 「Shoot 3 DNG / Then pick Done here」 of the pixel guide
+119 0xd3206 text, not code: as above
+119 0xd3212 text, not code: as above
+119 0x68170 guard: a key press that waited more than 2 s is dropped, step 85's rule
+121 0x2bd74 run by tools/nrall121test.py in the GDB simulator (every case with 高 ISO 降噪 on), which does not write a coverage file
+122 0xd31e4-0xd320e text, not code: 「Lens cap on, dial to 1/30 s / Ready: 3 shots by itself」 of the pixel guide
+122 0xd32ae text, not code: the result box of the pixel guide
+122 0xd32d0-0xd32de text, not code: as above
+122 0x89884 guard: the controller did not answer the question for the switch or the dial; then the camera takes no picture
+122 0xa8a00 guard: the request for a picture could not be sent to the controller; the box 「没有拍成」 appears
+123 0x4a420 guard: a file name of more than 47 characters; the camera's own have 27
+129 0x98d68 data: the word with the settings of 快捷操作 and the list of functions, not code
+129 0x98da0 guard: a place that holds a number above 11; pk_put and the default never write one
+129 0x5f776 guard: a function number above 11; the small menu has twelve lines
+129 0xd3fe4 guard: the stored word does not carry our mark; the settings stay as they are
+130 0xd1f08 text, not code: 「Timer」, the short English name of the self-timer position
+134 0x98d68 data: the word with the settings of 快捷操作 and the functions of the panel, not code
+134 0x97338 guard: the stored word does not carry our mark; the settings stay as they are (as 129 0xd3fe4)
+138 0x6e3c6 factory code put back byte for byte (0x6e3b8 on), the rest of a routine that nothing calls; not ours
+138 0x6e3dc factory code, as above
+140 0x5b0ec guard: a text wider than its card ends at the card's edge; none of the nine languages has one that long (one instruction, the machine code was read)
