@@ -67,3 +67,5 @@
 138 0x6e3c6 factory code put back byte for byte (0x6e3b8 on), the rest of a routine that nothing calls; not ours
 138 0x6e3dc factory code, as above
 140 0x5b0ec guard: a text wider than its card ends at the card's edge; none of the nine languages has one that long (one instruction, the machine code was read)
+142 0xe1bd0 the mailbox is full: runs in the part 'full' of mailbox142test.py (a build without the limit), which fails if it does not
+142 0xa9018 the switch moved while the camera is busy: runs in the part 'late' of mailbox142test.py (a build with a lower limit), which fails if it does not

@@ -11,6 +11,7 @@ Everything else in the chip's memory block stays as the factory code leaves it, 
 
     python3 tools/nrall121test.py MOD.json          build 119 and older ones fail
 """
+import shutil
 import json
 import os
 import struct
@@ -63,7 +64,7 @@ def run(seg, img, tab, case, tmp, k):
     if img is not None: put(HOOK, img[HOOK - LO:HOOK - LO + 0x44]); put(N.NR_ON, struct.pack('<I', nr)); put(REC + 0x444, bytes([s]))
     b = bytearray(0xa00); b[0x65c:0x660] = struct.pack('<I', s); b[8:12] = struct.pack('<I', res); b[0x78:0x7c] = struct.pack('<I', iso)
     b[0x4e4:0x518] = tab[0x47c:0x4b0]; b[0x274:0x378] = tab[0x20c:0x310]; b[0x378:0x47c] = tab[0x310:0x414]; b[0x674:0x778] = tab[0x5f8:0x6fc]; put(L2, bytes(b)); put(ARG, bytes(range(1, 255)) * 4)
-    t = os.path.join(tmp, str(k)); os.makedirs(t, exist_ok=True); H.HI = LO + len(d); l2, arg, cap = H.run(bytes(d), t, [(L2, 0xa00), (ARG, 0x400), (CAP, 4)]); assert cap == struct.pack('<I', 0x600d), (case, 'did not come back')
+    t = os.path.join(tmp, str(k)); os.makedirs(t, exist_ok=True); H.HI = LO + len(d); l2, arg, cap = H.run(bytes(d), t, [(L2, 0xa00), (ARG, 0x400), (CAP, 4)]); shutil.rmtree(t); assert cap == struct.pack('<I', 0x600d), (case, 'did not come back')
     return l2, arg
 
 

@@ -206,8 +206,8 @@ RAW 数据只有坏点屏蔽修掉的点会变。AWB 矫正、白平衡偏移和
 原厂固件不放在仓库里。自己生成：把徕卡的 1.216 放到 `firmware/stock/m9-1_216.upd`，再下载 v1.4 的 `M9-2_014.UPD`，然后运行：
 
 ```bash
-python3 tools/mkdata.py --from M9-2_014.UPD mods/m9-plus/mod-menu141.json   # 从发布的固件里取出改过的数据表和字体
-python3 tools/m9fw.py build mods/m9-plus/mod-menu141.json -o build/M9-2_014.UPD
+python3 tools/mkdata.py --from M9-2_014.UPD mods/m9-plus/mod-menu142.json   # 从发布的固件里取出改过的数据表和字体
+python3 tools/m9fw.py build mods/m9-plus/mod-menu142.json -o build/M9-2_014.UPD
 ```
 
 ## 许可

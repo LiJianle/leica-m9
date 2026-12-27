@@ -30,6 +30,7 @@ OK = {
 INLINE = {
     0x48ed0: 'au_rev (step 122): uses R0 and P2; P2 is loaded there anyway, R0 is set again at 0x48eda; its way out 0x48f72 (UNLINK, R0 = P4 ..) is the one of this very function',
     0x3df88: '0x50b8a, lens table (step 22): replaces the copy loop 0x3df88-0x3dfbe, writes what that loop wrote',
+    0x8195a: '0xe1b80, mq_post (step 142): the last instruction of timer_msg_on_expire, its frame is undone already; R0, R1 are the arguments, everything else is free as at an RTS',
     0x408b0: '0x5f770, ka (step 85): writes R0 and R3; both are set again before they are read at 0x4083e and 0x408b6',
     0x88f30: '0x8683c, aa_char (step 58): R0, R1, R2, P0 are free there; the drawing part pushes R7:4, P5:3',
 }
