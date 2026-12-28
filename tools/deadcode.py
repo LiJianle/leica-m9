@@ -11,6 +11,9 @@ A function counts as dead when ALL of these hold:
      L1 calls wrap around 32 bits into SDRAM and only show with the right base address; the JPEG codec lives there and
      its paths never run in the emulator (no shooting). Missing this check put step 86's code over jpeg_dma_methods
      0x84e04, which the L1 JPEG code calls on every shot (garbage on the screen after each shot).
+  7. code in use does not run on into it: a name table may put a "function" a few bytes after the real entry (0x57714, in 26
+     method tables, starts with a NOP; the table says 0x57716). Missing this check put a text of step 118 over it: the camera
+     froze whenever an arrow key was held for ~0.7 s (v1.4, found 2026-12-28).
   6. it is not listed in LIVE below (code found to run although 1-5 do not see it).
 Function boundaries: every direct CALL target, every named function in docs/bf547-names, every
 pointer target, and every instruction after an RTS / JUMP that nothing jumps into.
@@ -171,6 +174,15 @@ def main():
         inbound.setdefault(func_of(p), set()).add('ptr')
     for f, t in l1_refs(img):
         inbound.setdefault(func_of(t), set()).add(f'L1 {f:#x}')
+
+    live = lambda s, e: s in inbound or ran(cov, s, e) or any(s < hi and e > lo for lo, hi, _ in LIVE)
+    order = sorted(ins); on = False
+    for s, e in zip(starts, starts[1:]):               # check 7, front to back: the state of the piece before decides
+        if on and not live(s, e): inbound.setdefault(s, set()).add('runs on')
+        on = live(s, e)
+        if on:
+            i = bisect.bisect_left(order, e) - 1; t = ins[order[i]][1] if i >= 0 and order[i] >= s else ''
+            on = not re.match(r'(RTS|RTI|RTX|RTN|JUMP(\.[SLX])? )', t)      # after one of these nothing runs on
 
     dead = []
     for i, s in enumerate(starts[:-1]):

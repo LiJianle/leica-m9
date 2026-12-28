@@ -69,6 +69,15 @@ def l1_calls(b):
     return out
 
 
+def over_live(P, img):
+    """pieces said to lie in unused factory code (tools/freespace.py) that do not (tools/deadcode.py): allowed only when all of the factory function that is
+    left, right before the piece, is a jump of ours to somewhere else (step 143). A text of step 118 over a function in use froze v1.4"""
+    o = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'deadcode.py'), '--min', '2'], capture_output=True, text=True, check=True).stdout
+    runs = [(int(a, 16), int(b, 16)) for a, b in re.findall(r'^0x([0-9a-f]+)-0x([0-9a-f]+)', o, re.M)]
+    jump = lambda a: any(hi == a and hi - lo == 4 and img[lo - 0x20000 + 1] == 0xe2 for lo, hi, _ in P)
+    return [f'{lo:#x}: {n[:40]}: lies over factory code that is in use' for lo, hi, n in P if '没人调用' in n and not any(a <= lo and hi <= b for a, b in runs) and not jump(lo)]
+
+
 def main():
     m = json.load(open(sys.argv[1]))
     img = bytes(built_image(m)); st = open(stock_path(m), 'rb').read(); dis = listing(img)
@@ -99,7 +108,7 @@ def main():
         v = struct.unpack_from('<I', img, i)[0]
         if inr(v) and not inr(i + 0x20000) and v != struct.unpack_from('<I', st, i)[0]:
             calls.add(v); stock.add(v)
-    bad, inline, hooked = [], 0, []
+    bad, inline, hooked = over_live(P, img), 0, []
     names = {0xe3: 'CALL', 0xe2: 'JUMP.L'}
     sdis = listing(st)
     starts = {int(x, 16) for x in re.findall(r'\b(?:CALL|JUMP\.L)\s+0x0x([0-9a-f]+)', sdis)} | {struct.unpack_from('<I', st, i)[0] for i in range(0, len(st) - 3, 4)}

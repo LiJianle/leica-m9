@@ -98,6 +98,7 @@ def main():
     if n >= 140: T += [(f'pinfo-{k}', ['pinfofit140test.py', mod, '--only', k, '--cover', f'{out}/pinfo.cover'], 0) for k in 'abc']
     if n >= 141: T += [(f'recall-{k}', ['recall141test.py', mod, '--only', k, '--cover', f'{out}/recall.cover'], 0) for k in ('again', 'power', 'choose', 'stored', 'back')]
     if n >= 142: T += [(f'mail-{k}', ['mailbox142test.py', mod, '--only', k, '--cover', f'{out}/mail.cover'], 0) for k in ('panel', 'info', 'power', 'switch', 'late', 'full')]
+    if n >= 143: T += [(f'hold-{k}', ['hold143test.py', mod, '--only', k, '--cover', f'{out}/hold.cover'], 0) for k in ('dark', 'panel', 'panel2', 'info', 'menu', 'set', 'iso', 'play', 'quick', 'shot', 'shot2', 'shot3')]
     if n >= 119: T += [(f'menu-{k}', ['menu119test.py', mod, '--only', k, '--cover', f'{out}/menu.cover'], 0) for k in ('wheel', 'lang', 'keep', 'titles')]
     if a.only:
         none = [o for o in a.only if not any(t[0].startswith(o) for t in T)]

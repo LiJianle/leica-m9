@@ -54,6 +54,9 @@ python3 tools/alltests.py <版本号>
 
 - **转一格就生效的功能要快转着测。** 线程之间的信箱只放得下 63 条消息，切一次个人设定就要 17 条；塞满后会丢消息，最后死机（v1.4，第 142 步）。快转之后用 [mailbox142test.py](../tools/mailbox142test.py) 的办法查消息块有没有变少。
 
+- **按键要点按、也要长按。** 长按走的是原厂另一个函数；第 118 步把文字放在它上面，v1.4 长按方向键就死机（第 143 步）。每版都跑 [hold143test.py](../tools/hold143test.py)。
+- **放新代码的空间只用 [freespace.py](../tools/freespace.py) 给的，并过 [codecheck.py](../tools/codecheck.py)。** 名字表里的函数起点可能晚 2 字节，看着没人用不等于没人用。
+
 ## 打包前
 
 - `m9fw.py build` 自动拒绝：
