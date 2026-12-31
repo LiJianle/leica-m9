@@ -146,20 +146,21 @@ def parse_trans(t):
     return t[:8], langs
 
 
-def _pool_str(s):
+def _pool_str(s, align=4):
     b = s.encode("utf-8") + b"\0"
-    return b + b"\xfd" * (4 - len(b) % 4 if len(b) % 4 else 4)
+    return b + b"\xfd" * (align - len(b) % align if len(b) % align else align)
 
 
-def build_trans(header, langs):
+def build_trans(header, langs, align=4):
+    """align=4 matches stock; align=1 is the opt-in compact pool for mods with 8-language text_add."""
     out = bytearray(header + b"\0" * (64 * TRANS_SLOTS))
     for slot, (raw, pairs) in enumerate(langs):
         tab = len(out)
         pool = tab + 8 * len(pairs)
         table, data = bytearray(), bytearray()
         for src, dst in pairs:
-            a = len(data); data += _pool_str(src)
-            b = len(data); data += _pool_str(dst)
+            a = len(data); data += _pool_str(src, align)
+            b = len(data); data += _pool_str(dst, align)
             table += struct.pack("<II", a, b)
         out += table + data
         struct.pack_into("<52sIII", out, 8 + 64 * slot, raw, len(pairs), tab, pool)
@@ -251,7 +252,8 @@ def apply_mod(fw, mod, base_dir):
                 missing = sorted({ch for ch in new if ch != "\n" and not all(font_has(f, ord(ch)) for f in fonts)})
                 warn = f"  !! no glyph for {''.join(missing)!r} (will show blank)" if missing else ""
                 log.append(f"text_add [{code}] {src!r} -> {new!r}{warn}")
-        new_trans = build_trans(header, [(raw, by_code[lang_code(raw)]) for raw, _ in langs])
+        new_trans = build_trans(header, [(raw, by_code[lang_code(raw)]) for raw, _ in langs],
+                                align=mod.get("trans_pack", 4))
         log.append(f"GUI/TRANS {len(tn.data)} -> {len(new_trans)} bytes")
         tn.data = new_trans
 
@@ -314,11 +316,12 @@ def cmd_verify(a):
     # 2. TRANS round trip
     tn = find(fw.tree, "GUI/TRANS")
     h, langs = parse_trans(tn.data)
-    ok_trans = build_trans(h, langs) == tn.data
+    pad = next((n for n in (4, 1) if build_trans(h, langs, align=n) == tn.data), None)
+    ok_trans = pad is not None
     print(f"file      {a.upd}  sha256 {sha256(fw.enc)}")
     print(f"key       {len(fw.key)} bytes, sha256 {sha256(fw.key)[:16]}…")
     print(f"PWAD      rebuild identical: {ok_wad}")
-    print(f"TRANS     rebuild identical: {ok_trans}  ({len(langs)} languages)")
+    print(f"TRANS     rebuild identical: {ok_trans}  ({len(langs)} languages, pad={pad})")
     print(f".upd      rebuild identical: {ok_file}")
     ok_crc = checksum(fw.enc[:-8]) == fw.trailer_sum and crc32_raw(fw.enc) == 0
     print(f"checksum  trailer {fw.trailer_sum:#010x}; recomputed matches & camera CRC == 0: {ok_crc}")

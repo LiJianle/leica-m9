@@ -7,7 +7,7 @@
 - **图像**：动态范围优化（含高光重建）、曝光矫正、AWB 矫正、白平衡偏移、高 ISO 降噪、高质量 JPG、坏点屏蔽。
 - **操作**：按住 DELETE 直接调参数；C 档和自拍档可以当个人设定的快捷键。
 - **胶片模拟**：5207、800T（高光红晕）、颗粒效果、日期水印。
-- **界面**：新的菜单、INFO 页、对话框、回放界面和字体；INFO 页下面三格可以自选，能直接改值。
+- **界面**：新的菜单、INFO 页、对话框、回放界面和字体；INFO 页下面三格可以自选，能直接改值。所有新增界面文字支持八种相机语言（第 144 步），拉丁字体为全开源 F5.6 + Noto Sans / Noto Sans CJK（第 145 步）。
 - **其他**：回放快速预览；镜头表加了新镜头；镜头型号写进照片的 EXIF。
 
 > [!WARNING]
@@ -214,5 +214,5 @@ python3 tools/m9fw.py build mods/m9-plus/mod-menu143.json -o build/M9-2_014.UPD
 
 - 本仓库的代码和文档采用 MIT 许可，见 [LICENSE](LICENSE)。
 - Releases 里的升级文件包含修改过的徕卡固件。徕卡固件的版权归 Leica Camera AG 所有，这些文件只供 M9 机主自用。
-- 界面字体：中文是思源黑体（Source Han Sans），部分外文和符号是 Liberation Sans，都采用 SIL OFL 1.1 许可；英文和数字是 LG1052，版权归原作者所有。
+- 界面字体：第 145 步起，英文和数字是 F5.6（Sora Sagano / dot colon），重音字母、西里尔字母是 Noto Sans，日文假名和汉字是 Noto Sans CJK，全部采用 SIL OFL 1.1 许可；此前第 97–143 步的英文和数字使用 LG1052，版权归原作者所有。
 - Leica 和 M9 是 Leica Camera AG 的商标。本项目和徕卡公司没有任何关系。

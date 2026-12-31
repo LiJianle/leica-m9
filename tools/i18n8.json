@@ -1,0 +1,730 @@
+{
+ "\nCheck the lens cap, Retry": {
+  "de": "\nDeckel prüfen, erneut",
+  "fr": "\nVérifier bouchon, réessayer",
+  "it": "\nControlla tappo, riprova",
+  "es": "\nComprueba tapa, reintenta",
+  "jp": "\nキャップ確認・再試行",
+  "ru": "\nПроверьте крышку, повтор"
+ },
+ " pixels\nOnly new photos are fixed\nTable on card: PIXMAP.BIN": {
+  "de": " Pixel\nNur neue Fotos: Korrektur\nKarte: PIXMAP.BIN",
+  "fr": " pixels\nNouvelles photos corrigées\nCarte : PIXMAP.BIN",
+  "it": " pixel\nSolo nuove foto corrette\nScheda: PIXMAP.BIN",
+  "es": " píxeles\nSolo fotos nuevas corregidas\nTarjeta: PIXMAP.BIN",
+  "jp": " 点\n新規写真のみ補正\nカード: PIXMAP.BIN",
+  "ru": " пикс.\nТолько новые снимки\nКарта: PIXMAP.BIN"
+ },
+ " pts": {
+  "de": " Pkt.",
+  "fr": " pts",
+  "it": " pt",
+  "es": " pts",
+  "jp": " 点",
+  "ru": " шт."
+ },
+ "A ": {
+  "de": "A ",
+  "fr": "A ",
+  "it": "A ",
+  "es": "Ám ",
+  "jp": "琥珀",
+  "ru": "Ж "
+ },
+ "AWB+": {
+  "de": "AWB-Korr.",
+  "fr": "AWB corr.",
+  "it": "AWB corr.",
+  "es": "AWB corr.",
+  "jp": "AWB補正",
+  "ru": "AWB корр."
+ },
+ "About": {
+  "de": "Info",
+  "fr": "À propos",
+  "it": "Info",
+  "es": "Acerca de",
+  "jp": "バージョン情報",
+  "ru": "О камере"
+ },
+ "Author": {
+  "de": "Autor",
+  "fr": "Auteur",
+  "it": "Autore",
+  "es": "Autor",
+  "jp": "作者",
+  "ru": "Автор"
+ },
+ "B ": {
+  "de": "B ",
+  "fr": "B ",
+  "it": "B ",
+  "es": "Az ",
+  "jp": "青",
+  "ru": "С "
+ },
+ "Battery": {
+  "de": "Akku",
+  "fr": "Batterie",
+  "it": "Batteria",
+  "es": "Batería",
+  "jp": "電池",
+  "ru": "Батарея"
+ },
+ "C mode": {
+  "de": "C-Modus",
+  "fr": "Mode C",
+  "it": "Modalità C",
+  "es": "Modo C",
+  "jp": "Cモード",
+  "ru": "Режим C"
+ },
+ "C mode saved\nUsed when the switch is at C": {
+  "de": "C-Modus gespeichert\nGilt bei Stellung C",
+  "fr": "Mode C enregistré\nActif sur C",
+  "it": "Modalità C salvata\nAttiva su C",
+  "es": "Modo C guardado\nActivo en C",
+  "jp": "Cモードを保存\nCで適用",
+  "ru": "Режим C сохранён\nДействует на C"
+ },
+ "Cancel": {
+  "de": "Abbrechen",
+  "fr": "Annuler",
+  "it": "Annulla",
+  "es": "Cancelar",
+  "jp": "キャンセル",
+  "ru": "Отмена"
+ },
+ "Capture": {
+  "de": "Aufnahme",
+  "fr": "Prise de vue",
+  "it": "Scatto",
+  "es": "Captura",
+  "jp": "撮影",
+  "ru": "Съёмка"
+ },
+ "DELETE panel": {
+  "de": "DELETE-Panel",
+  "fr": "Panneau DELETE",
+  "it": "Pannello DELETE",
+  "es": "Panel DELETE",
+  "jp": "DELETEパネル",
+  "ru": "Панель DELETE"
+ },
+ "DNG+bas.": {
+  "de": "DNG+Basis",
+  "fr": "DNG+Base",
+  "it": "DNG+Base",
+  "es": "DNG+Bás.",
+  "jp": "DNG+標準",
+  "ru": "DNG+Баз."
+ },
+ "DNG+fine": {
+  "de": "DNG+Fein",
+  "fr": "DNG+Fin",
+  "it": "DNG+Fine",
+  "es": "DNG+Fino",
+  "jp": "DNG+高画質",
+  "ru": "DNG+Выс."
+ },
+ "DR": {
+  "de": "DR-Opt.",
+  "fr": "Opt. DR",
+  "it": "Ott. DR",
+  "es": "Opt. DR",
+  "jp": "DR最適",
+  "ru": "Опт. ДД"
+ },
+ "DR optimizer": {
+  "de": "DR-Optimierer",
+  "fr": "Optimiseur DR",
+  "it": "Ottimizzatore DR",
+  "es": "Optimizador DR",
+  "jp": "DR最適化",
+  "ru": "Оптимизация ДД"
+ },
+ "Date print": {
+  "de": "Datumsaufdruck",
+  "fr": "Date incrustée",
+  "it": "Stampa data",
+  "es": "Fecha impresa",
+  "jp": "日付写し込み",
+  "ru": "Дата на снимке"
+ },
+ "Detecting pixels\nPlease wait ~10 s": {
+  "de": "Pixel-Erkennung\nBitte ~10 s warten",
+  "fr": "Détection pixels\nPatientez ~10 s",
+  "it": "Rilevamento pixel\nAttendere ~10 s",
+  "es": "Detectando píxeles\nEspere ~10 s",
+  "jp": "ピクセル検出中\n約10秒お待ちを",
+  "ru": "Поиск пикселей\n~10 с"
+ },
+ "Done: ": {
+  "de": "Fertig: ",
+  "fr": "Terminé : ",
+  "it": "Fatto: ",
+  "es": "Hecho: ",
+  "jp": "完了: ",
+  "ru": "Готово: "
+ },
+ "Done: +": {
+  "de": "Fertig: +",
+  "fr": "Terminé : +",
+  "it": "Fatto: +",
+  "es": "Hecho: +",
+  "jp": "完了:+",
+  "ru": "Готово: +"
+ },
+ "EV": {
+  "de": "EV",
+  "fr": "EV",
+  "it": "EV",
+  "es": "EV",
+  "jp": "EV",
+  "ru": "EV"
+ },
+ "Enhanced": {
+  "de": "Verstärkt",
+  "fr": "Renforcé",
+  "it": "Potenziato",
+  "es": "Mejorado",
+  "jp": "強化",
+  "ru": "Усиленный"
+ },
+ "Enhanced AWB": {
+  "de": "AWB-Korrektur",
+  "fr": "AWB corrigé",
+  "it": "AWB corretto",
+  "es": "AWB corregido",
+  "jp": "AWB補正",
+  "ru": "AWB коррекция"
+ },
+ "Exp. fix": {
+  "de": "Bel.-Korr.",
+  "fr": "Corr. exp.",
+  "it": "Corr. esp.",
+  "es": "Corr. exp.",
+  "jp": "露出補正",
+  "ru": "Корр. эксп."
+ },
+ "Exposure fix": {
+  "de": "Belichtungskorrektur",
+  "fr": "Correction exposition",
+  "it": "Correzione esposizione",
+  "es": "Corrección exposición",
+  "jp": "露出補正",
+  "ru": "Коррекция эксп."
+ },
+ "Exposure · File": {
+  "de": "Belichtung · Datei",
+  "fr": "Exposition · Fichier",
+  "it": "Esposizione · File",
+  "es": "Exposición · Archivo",
+  "jp": "露出 · ファイル",
+  "ru": "Экспозиция · Файл"
+ },
+ "Failed: bad format": {
+  "de": "Fehler: Format",
+  "fr": "Échec : format",
+  "it": "Errore: formato",
+  "es": "Error: formato",
+  "jp": "失敗:形式不正",
+  "ru": "Сбой: формат"
+ },
+ "Failed: card write": {
+  "de": "Fehler: Kartenzugriff",
+  "fr": "Échec : écriture",
+  "it": "Errore: scrittura",
+  "es": "Error: escritura",
+  "jp": "失敗:書込エラー",
+  "ru": "Сбой: запись на карту"
+ },
+ "Failed: need 3 DNG": {
+  "de": "Fehler: 3 DNG nötig",
+  "fr": "Échec : 3 DNG requis",
+  "it": "Errore: servono 3 DNG",
+  "es": "Error: faltan 3 DNG",
+  "jp": "失敗:DNGが3枚必要",
+  "ru": "Сбой: нужно 3 DNG"
+ },
+ "Failed: no memory": {
+  "de": "Fehler: Speicher",
+  "fr": "Échec : mémoire",
+  "it": "Errore: memoria",
+  "es": "Error: memoria",
+  "jp": "失敗:メモリ不足",
+  "ru": "Сбой: нет памяти"
+ },
+ "Failed: no picture\nCheck battery and SD card": {
+  "de": "Fehler: kein Bild\nAkku / SD prüfen",
+  "fr": "Échec : aucune photo\nBatterie / SD",
+  "it": "Errore: nessuna foto\nBatteria / SD",
+  "es": "Error: sin foto\nBatería / SD",
+  "jp": "失敗:撮影できず\n電池・SD確認",
+  "ru": "Сбой: нет снимка\nБатарея / SD"
+ },
+ "Failed: read error": {
+  "de": "Fehler: Lesefehler",
+  "fr": "Échec : lecture",
+  "it": "Errore: lettura",
+  "es": "Error: lectura",
+  "jp": "失敗:読込エラー",
+  "ru": "Сбой: ошибка чтения"
+ },
+ "Failed: shots not OK": {
+  "de": "Fehler: Aufnahmen ungeeignet",
+  "fr": "Échec : photos non valides",
+  "it": "Errore: scatti non idonei",
+  "es": "Error: fotos no válidas",
+  "jp": "失敗:撮影条件が不適合",
+  "ru": "Сбой: снимки не подходят"
+ },
+ "Film look": {
+  "de": "Filmlook",
+  "fr": "Film",
+  "it": "Look film",
+  "es": "Look film",
+  "jp": "フィルム",
+  "ru": "Плёнка"
+ },
+ "Film simulation": {
+  "de": "Filmsimulation",
+  "fr": "Simulation film",
+  "it": "Simulazione film",
+  "es": "Simulación película",
+  "jp": "フィルム調",
+  "ru": "Имитация плёнки"
+ },
+ "Format": {
+  "de": "Format",
+  "fr": "Format",
+  "it": "Formato",
+  "es": "Formato",
+  "jp": "形式",
+  "ru": "Формат"
+ },
+ "Free, open source, unofficial": {
+  "de": "Frei, Open Source, inoffiziell",
+  "fr": "Libre, open source, non officiel",
+  "it": "Libero, open source, non ufficiale",
+  "es": "Libre, código abierto, no oficial",
+  "jp": "無料・オープンソース・非公式",
+  "ru": "Бесплатно, открытый код, неофиц."
+ },
+ "Functions": {
+  "de": "Funktionen",
+  "fr": "Fonctions",
+  "it": "Funzioni",
+  "es": "Funciones",
+  "jp": "機能",
+  "ru": "Функции"
+ },
+ "G ": {
+  "de": "G ",
+  "fr": "V ",
+  "it": "V ",
+  "es": "V ",
+  "jp": "緑",
+  "ru": "З "
+ },
+ "Grain": {
+  "de": "Körnung",
+  "fr": "Grain",
+  "it": "Grana",
+  "es": "Grano",
+  "jp": "グレイン",
+  "ru": "Зерно"
+ },
+ "Grain effect": {
+  "de": "Korneffekt",
+  "fr": "Effet de grain",
+  "it": "Effetto grana",
+  "es": "Efecto grano",
+  "jp": "グレイン効果",
+  "ru": "Эффект зерна"
+ },
+ "Heavy": {
+  "de": "Stark",
+  "fr": "Fort",
+  "it": "Forte",
+  "es": "Fuerte",
+  "jp": "強",
+  "ru": "Сильное"
+ },
+ "High ISO NR": {
+  "de": "Hoch-ISO-NR",
+  "fr": "Réd. bruit ISO élevé",
+  "it": "NR ISO alti",
+  "es": "RR ISO alto",
+  "jp": "高感度NR",
+  "ru": "ШП на высоком ISO"
+ },
+ "High quality JPG": {
+  "de": "JPG hohe Qualität",
+  "fr": "JPG haute qualité",
+  "it": "JPG alta qualità",
+  "es": "JPG alta calidad",
+  "jp": "JPG高画質",
+  "ru": "JPG высокого качества"
+ },
+ "Histogram  ": {
+  "de": "Histogramm  ",
+  "fr": "Histogramme  ",
+  "it": "Istogramma  ",
+  "es": "Histograma  ",
+  "jp": "ヒストグラム  ",
+  "ru": "Гистограмма  "
+ },
+ "Hold DELETE": {
+  "de": "DELETE halten",
+  "fr": "Maintenir DELETE",
+  "it": "Tieni premuto DELETE",
+  "es": "Mantén pulsado DELETE",
+  "jp": "DELETEを長押し",
+  "ru": "Удерживать DELETE"
+ },
+ "INFO layout": {
+  "de": "INFO-Layout",
+  "fr": "Affichage INFO",
+  "it": "Layout INFO",
+  "es": "Diseño INFO",
+  "jp": "INFOレイアウト",
+  "ru": "Макет INFO"
+ },
+ "Image quality": {
+  "de": "Bildqualität",
+  "fr": "Qualité d'image",
+  "it": "Qualità immagine",
+  "es": "Calidad de imagen",
+  "jp": "画質",
+  "ru": "Качество"
+ },
+ "JPG only, DNG unchanged": {
+  "de": "Nur JPG, DNG bleibt",
+  "fr": "JPG seul, DNG inchangé",
+  "it": "Solo JPG, DNG invariato",
+  "es": "Solo JPG, DNG igual",
+  "jp": "JPGのみ DNG不変",
+  "ru": "Только JPG, DNG без изм."
+ },
+ "Lens cap on, dial to 1/30 s\nReady: 3 shots by itself": {
+  "de": "Deckel drauf, 1/30 s\nBereit: 3 Aufnahmen",
+  "fr": "Bouchon, 1/30 s\nPrêt : 3 vues auto",
+  "it": "Tappo, 1/30 s\nPronto: 3 scatti auto",
+  "es": "Con tapa, 1/30 s\nListo: 3 fotos auto",
+  "jp": "キャップ装着・1/30秒\n準備完了で3枚自動",
+  "ru": "Крышка, 1/30 с\nГотово: 3 снимка"
+ },
+ "M ": {
+  "de": "M ",
+  "fr": "M ",
+  "it": "M ",
+  "es": "M ",
+  "jp": "赤紫",
+  "ru": "П "
+ },
+ "M D": {
+  "de": "M T",
+  "fr": "M J",
+  "it": "M G",
+  "es": "M D",
+  "jp": "月日",
+  "ru": "М Д"
+ },
+ "M D time": {
+  "de": "M T Uhr",
+  "fr": "M J h",
+  "it": "M G ora",
+  "es": "M D hora",
+  "jp": "月日時",
+  "ru": "М Д время"
+ },
+ "MENU: back": {
+  "de": "MENU: zurück",
+  "fr": "MENU : retour",
+  "it": "MENU: indietro",
+  "es": "MENU: atrás",
+  "jp": "MENU:戻る",
+  "ru": "MENU: назад"
+ },
+ "Medium": {
+  "de": "Mittel",
+  "fr": "Moyen",
+  "it": "Medio",
+  "es": "Medio",
+  "jp": "中",
+  "ru": "Средне"
+ },
+ "Negative": {
+  "de": "Negativ",
+  "fr": "Négatif",
+  "it": "Negativo",
+  "es": "Negativo",
+  "jp": "ネガ",
+  "ru": "Негатив"
+ },
+ "OK": {
+  "de": "OK",
+  "fr": "OK",
+  "it": "OK",
+  "es": "OK",
+  "jp": "OK",
+  "ru": "OK"
+ },
+ "Pixel mapping": {
+  "de": "Pixel-Mapping",
+  "fr": "Pixels défectueux",
+  "it": "Mappatura pixel",
+  "es": "Mapa de píxeles",
+  "jp": "ピクセルマッピング",
+  "ru": "Карта пикселей"
+ },
+ "Pixel mapping: detect": {
+  "de": "Pixel-Mapping: Erkennung",
+  "fr": "Pixels : détection",
+  "it": "Pixel: rilevamento",
+  "es": "Píxeles: detección",
+  "jp": "ピクセルマッピング・検出",
+  "ru": "Карта пикс.: поиск"
+ },
+ "Profile": {
+  "de": "Profil",
+  "fr": "Profil",
+  "it": "Profilo",
+  "es": "Perfil",
+  "jp": "プロファイル",
+  "ru": "Профиль"
+ },
+ "Quick controls": {
+  "de": "Schnellsteuerung",
+  "fr": "Commandes rapides",
+  "it": "Comandi rapidi",
+  "es": "Controles rápidos",
+  "jp": "クイック操作",
+  "ru": "Быстрое управление"
+ },
+ "Ready": {
+  "de": "Bereit",
+  "fr": "Prêt",
+  "it": "Pronto",
+  "es": "Listo",
+  "jp": "撮影OK",
+  "ru": "Готово"
+ },
+ "Retry": {
+  "de": "Wiederholen",
+  "fr": "Réessayer",
+  "it": "Riprova",
+  "es": "Reintentar",
+  "jp": "再試行",
+  "ru": "Повторить"
+ },
+ "Run mapping": {
+  "de": "Mapping starten",
+  "fr": "Lancer détection",
+  "it": "Avvia mappatura",
+  "es": "Iniciar mapeo",
+  "jp": "マッピング実行",
+  "ru": "Запустить"
+ },
+ "SET to save": {
+  "de": "SET: speichern",
+  "fr": "SET : valider",
+  "it": "SET: conferma",
+  "es": "SET: aceptar",
+  "jp": "SETで決定",
+  "ru": "SET: сохранить"
+ },
+ "SET: save   MENU: cancel": {
+  "de": "SET: speichern  MENU: Abbruch",
+  "fr": "SET : valider  MENU : annuler",
+  "it": "SET: salva  MENU: annulla",
+  "es": "SET: guardar  MENU: cancelar",
+  "jp": "SET:保存  MENU:取消",
+  "ru": "SET: сохранить  MENU: отмена"
+ },
+ "Save current": {
+  "de": "Aktuelle speichern",
+  "fr": "Enregistrer l'actuel",
+  "it": "Salva attuale",
+  "es": "Guardar actual",
+  "jp": "現在の設定を保存",
+  "ru": "Сохранить текущие"
+ },
+ "Saved settings": {
+  "de": "Gespeichert",
+  "fr": "Réglages enregistrés",
+  "it": "Impostazioni salvate",
+  "es": "Ajustes guardados",
+  "jp": "保存済み設定",
+  "ru": "Сохранённые настройки"
+ },
+ "Saving failed\nCheck the SD card": {
+  "de": "Speichern fehlgeschlagen\nSD-Karte prüfen",
+  "fr": "Échec enregistrement\nVérifier carte SD",
+  "it": "Salvataggio fallito\nControlla scheda SD",
+  "es": "Error al guardar\nComprueba tarjeta SD",
+  "jp": "保存失敗\nSDカードを確認",
+  "ru": "Ошибка сохранения\nПроверьте SD"
+ },
+ "Self-timer mode": {
+  "de": "Selbstauslöser",
+  "fr": "Retardateur",
+  "it": "Autoscatto",
+  "es": "Autodisparo",
+  "jp": "セルフタイマー",
+  "ru": "Автоспуск"
+ },
+ "Self-timer saved\nUsed at the self-timer position\nReleases at once, no countdown": {
+  "de": "Selbstauslöser gespeichert\nGilt für Selbstauslöser\nSofort, kein Countdown",
+  "fr": "Retardateur enregistré\nEn position retardateur\nImmédiat, sans délai",
+  "it": "Autoscatto salvato\nIn posizione autoscatto\nImmediato, senza attesa",
+  "es": "Autodisparo guardado\nEn posición autodisparo\nInmediato, sin espera",
+  "jp": "セルフタイマー保存\nセルフ位置で適用\n即撮影・待ち時間なし",
+  "ru": "Автоспуск сохранён\nВ положении автоспуска\nСразу, без таймера"
+ },
+ "Set the main switch\nto S, then Ready": {
+  "de": "Schalter auf S\n dann Bereit",
+  "fr": "Interrupteur sur S\npuis Prêt",
+  "it": "Interruttore su S\npoi Pronto",
+  "es": "Interruptor en S\ny Listo",
+  "jp": "主スイッチをSに\n準備完了を選択",
+  "ru": "Переключатель в S\nзатем Готово"
+ },
+ "Set the shutter dial\nto 1/30 s, then Ready": {
+  "de": "Zeitwahl 1/30 s\n dann Bereit",
+  "fr": "Molette 1/30 s\npuis Prêt",
+  "it": "Ghiera 1/30 s\npoi Pronto",
+  "es": "Dial 1/30 s\ny Listo",
+  "jp": "ダイヤル1/30秒に\n準備完了を選択",
+  "ru": "Диск 1/30 с\nзатем Готово"
+ },
+ "Shots left": {
+  "de": "Bilder frei",
+  "fr": "Vues restantes",
+  "it": "Scatti rimasti",
+  "es": "Fotos restantes",
+  "jp": "残り枚数",
+  "ru": "Осталось"
+ },
+ "Shutter": {
+  "de": "Verschluss",
+  "fr": "Vitesse",
+  "it": "Tempo",
+  "es": "Obturador",
+  "jp": "SS",
+  "ru": "Выдержка"
+ },
+ "Snapshot": {
+  "de": "Schnappschuss",
+  "fr": "Instantané",
+  "it": "Istantanea",
+  "es": "Instantánea",
+  "jp": "スナップ",
+  "ru": "Снимок"
+ },
+ "Switch exposure bracketing\noff first": {
+  "de": "Belichtungsreihe\nerst aus",
+  "fr": "Couper d'abord\nle bracketing",
+  "it": "Prima disattivare\nbracketing",
+  "es": "Desactiva antes\nla serie exp.",
+  "jp": "露出ブラケを\n先にオフに",
+  "ru": "Сначала отключить\nвилку эксп."
+ },
+ "Taking picture 1 of 3\nLeave the lens cap on": {
+  "de": "Aufnahme 1/3\nDeckel drauf",
+  "fr": "Prise 1/3\nBouchon en place",
+  "it": "Scatto 1/3\nTappo inserito",
+  "es": "Foto 1/3\nTapa puesta",
+  "jp": "撮影 1/3\nキャップ装着",
+  "ru": "Снимок 1/3\nКрышка надета"
+ },
+ "Taking picture 2 of 3\nLeave the lens cap on": {
+  "de": "Aufnahme 2/3\nDeckel drauf",
+  "fr": "Prise 2/3\nBouchon en place",
+  "it": "Scatto 2/3\nTappo inserito",
+  "es": "Foto 2/3\nTapa puesta",
+  "jp": "撮影 2/3\nキャップ装着",
+  "ru": "Снимок 2/3\nКрышка надета"
+ },
+ "Taking picture 3 of 3\nLeave the lens cap on": {
+  "de": "Aufnahme 3/3\nDeckel drauf",
+  "fr": "Prise 3/3\nBouchon en place",
+  "it": "Scatto 3/3\nTappo inserito",
+  "es": "Foto 3/3\nTapa puesta",
+  "jp": "撮影 3/3\nキャップ装着",
+  "ru": "Снимок 3/3\nКрышка надета"
+ },
+ "Timer": {
+  "de": "Selbstauslöser",
+  "fr": "Retardateur",
+  "it": "Autoscatto",
+  "es": "Autodisparo",
+  "jp": "セルフタイマー",
+  "ru": "Автоспуск"
+ },
+ "Up/down, wheel: letter   L/R: move": {
+  "de": "Auf/Ab, Rad: Zeichen   L/R: Cursor",
+  "fr": "Haut/bas, molette : lettre   G/D : curseur",
+  "it": "Su/giù, ghiera: lettera   S/D: sposta",
+  "es": "Arriba/abajo, rueda: letra   I/D: mover",
+  "jp": "上下・ダイヤル:文字  左右:移動",
+  "ru": "Вверх/вниз, колесо: буква  Влево/вправо"
+ },
+ "Use current": {
+  "de": "Aktuelle verwenden",
+  "fr": "Utiliser l'actuel",
+  "it": "Usa attuale",
+  "es": "Usar actual",
+  "jp": "現在の設定を使用",
+  "ru": "Использовать текущие"
+ },
+ "View only": {
+  "de": "Nur Anzeige",
+  "fr": "Lecture seule",
+  "it": "Sola lettura",
+  "es": "Solo lectura",
+  "jp": "表示のみ",
+  "ru": "Только просмотр"
+ },
+ "WB": {
+  "de": "WB",
+  "fr": "BdB",
+  "it": "BdB",
+  "es": "BB",
+  "jp": "WB",
+  "ru": "ББ"
+ },
+ "WB shift": {
+  "de": "WB-Korrektur",
+  "fr": "Décalage BdB",
+  "it": "Shift BdB",
+  "es": "Ajuste BB",
+  "jp": "WBシフト",
+  "ru": "Сдвиг ББ"
+ },
+ "Y M": {
+  "de": "J M",
+  "fr": "A M",
+  "it": "A M",
+  "es": "A M",
+  "jp": "年月",
+  "ru": "Г М"
+ },
+ "Y M D": {
+  "de": "J M T",
+  "fr": "A M J",
+  "it": "A M G",
+  "es": "A M D",
+  "jp": "年月日",
+  "ru": "Г М Д"
+ },
+ "pcs.": {
+  "de": "Stk.",
+  "fr": "vues",
+  "it": "foto",
+  "es": "fotos",
+  "jp": "枚",
+  "ru": "шт."
+ }
+}

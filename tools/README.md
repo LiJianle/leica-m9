@@ -7,6 +7,7 @@
 | 脚本 | 用途 |
 |---|---|
 | [m9fw.py](m9fw.py) | 固件 `.upd` 校验、拆包、打包、对比 |
+| [getfonts.py](getfonts.py) | 下载 F5.6 / Noto Sans / Noto Sans CJK 开源字库到 `work/fonts/`（SIL OFL 1.1） |
 | [mkdata.py](mkdata.py) | 从原厂固件生成改过的数据表（色调表、镜头表、空坏点表） |
 | [bfasm.py](bfasm.py) | 小型 Blackfin 汇编器，补丁代码都用它生成 |
 | [bfdis.sh](bfdis.sh) | 反汇编固件里的一段 Blackfin 代码 |
@@ -151,6 +152,8 @@
 | 141 | [recall141.py](recall141.py) | DELETE 面板重新打开时停在上次的功能，关机再开也记得（测试 [recall141test.py](recall141test.py)） |
 | 142 | [mailbox142.py](mailbox142.py) | 快速切换个人设定不再死机：消息信箱满时归还消息块，相机忙不过来时先不切（测试 [mailbox142test.py](mailbox142test.py)） |
 | 143 | [stubs143.py](stubs143.py) | 长按方向键不再死机：第 118、100 步盖住的两个原厂小函数改为跳到相同的另一个（测试 [hold143test.py](hold143test.py)） |
+| 144 | [i18n8.py](i18n8.py) | 新增的 91 条界面文字补齐八种相机语言（译文在 [i18n8.json](i18n8.json)；`trans_pack: 1` 紧凑翻译池） |
+| 145 | [openfont.py](openfont.py) | 全开源字体：F5.6 拉丁 + Noto Sans 重音/西里尔 + Noto Sans CJK 假名/汉字，拉丁字距收紧（先跑 `getfonts.py`） |
 
 ## 整版测试
 
