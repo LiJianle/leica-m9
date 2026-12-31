@@ -6,6 +6,8 @@
 
 | 文件 | 说明 |
 |---|---|
+| `m9-plus/mod-menu145.json` | **多语言 + 开源字体 PR**：第 144 步八语言译文 + 第 145 步 F5.6 / Noto Sans 字库（先跑 `tools/getfonts.py` 和 `tools/openfont.py`） |
+| `m9-plus/mod-menu144.json` | 第 143 步 + 八语言译文，无需额外字体即可打包 |
 | `m9-plus/mod-menu141.json` | **当前发布版**（v1.4 = 第 141 步） |
 | `m9-plus/mod-menu87.json` | v1.3 = 第 87 步 |
 | `m9-plus/mod-menu88.json` | v1.3 + EXIF 镜头型号（合并的 PR #4，RyanYuFish） |

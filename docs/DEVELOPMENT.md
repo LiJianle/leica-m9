@@ -66,10 +66,12 @@ tools/bfdis.sh BF547 0x9e400 0x9e510                               # 看某段�
 ```
 
 - `text`：按语言改译文。语言代码为 `de fr it es jp zh zh_s ru`（`zh` 是繁体）。键是英文原文，可以在预览器的「界面文字」表里查。英文本身是 BF547 程序里的查表键，暂不支持修改。
-- `text_add`：格式同 `text`，用来加原厂翻译表里没有的英文键（新菜单项的译文）；键已经存在时拒绝打包。
+- `text_add`：格式同 `text`，用来加原厂翻译表里没有的英文键（新菜单项的译文）；键已经存在时拒绝打包。八种语言都补齐时 `GUI/TRANS` 会增长约 23 KB，可在清单里加 `"trans_pack": 1` 把字符串池的 `0xFD` 填充从 4 字节降到 1 字节（省约 11 KB），让 `FONT1+FONT2+TRANS` 不碰到 `0x175b000` 的颗粒 / 日期缓冲区；默认仍为 4 字节，和原厂一致。
 - `replace`：整段替换，路径见 `m9fw.py list`。JPEG 只能换成 JPEG。
 - `patches`：按字节打补丁。BF547 用内存地址（加载基址 0x20000），其他段用 `offset`。`orig` 和现有字节不一致时拒绝打包。
 - `base` 可以省略，改用命令行的 `--base`。
+
+开源字体（第 145 步）用 `python3 tools/getfonts.py` 下载 F5.6 / Noto Sans / Noto Sans CJK 到 `work/fonts/`，再运行 `python3 tools/openfont.py mods/m9-plus/mod-menu144.json mods/m9-plus/mod-menu145.json` 生成 `mods/m9-plus/FONT1-aa`、`FONT2-aa` 和下一步清单；字库二进制在 `.gitignore` 里，不入库。
 
 ## 固件格式
 
